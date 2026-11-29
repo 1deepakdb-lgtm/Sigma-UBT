@@ -9,8 +9,8 @@ import BatchimRulesGuide from '@/components/BatchimRulesGuide';
 import HangeulAlphabetGuide, { getSpokenKoreanText } from '@/components/HangeulAlphabetGuide';
 
 export default function KoreanGrammarBookView({ materials = [], isAdmin = false, onUploadMaterial }) {
-  // Modes: "alphabet" | "basic_book" | "chapterwise" | "basic_advanced" | "comparisons" | "pdfs"
-  const [activeTab, setActiveTab] = useState("alphabet");
+  // Modes: "basic_book" | "chapterwise" | "basic_advanced" | "comparisons" | "pdfs"
+  const [activeTab, setActiveTab] = useState("basic_book");
 
   // Chapter-wise state
   const [chapterBookFilter, setChapterBookFilter] = useState("all"); // "all" | "book1" | "book2"
@@ -380,31 +380,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
           borderTop: "1px solid #f1f5f9",
           flexWrap: "wrap"
         }}>
-          {/* 1. VOWELS & CONSONANTS (FIRST TAB) */}
-          <button
-            type="button"
-            onClick={() => { setActiveTab("alphabet"); setSelectedChapterNum(null); }}
-            style={{
-              padding: "10px 18px",
-              borderRadius: "10px",
-              border: activeTab === "alphabet" ? "2px solid #2563eb" : "1.5px solid #cbd5e1",
-              backgroundColor: activeTab === "alphabet" ? "#2563eb" : "#ffffff",
-              color: activeTab === "alphabet" ? "#ffffff" : "#1e293b",
-              fontWeight: "800",
-              fontSize: "13.5px",
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              boxShadow: activeTab === "alphabet" ? "0 4px 12px rgba(37,99,235,0.25)" : "none",
-              transition: "all 0.15s ease"
-            }}
-          >
-            <span style={{ fontSize: "16px" }}>🔤</span>
-            <span>Vowels & Consonants (स्वर तथा व्यञ्जन ध्वनि)</span>
-          </button>
-
-          {/* 2. BASIC BOOK */}
+          {/* 1. BASIC BOOK (FIRST TAB: INCLUDES HANGEUL ALPHABET, PRONUNCIATION, BATCHIM & GRAMMAR) */}
           <button
             type="button"
             onClick={() => { setActiveTab("basic_book"); setSelectedChapterNum(null); }}
@@ -425,9 +401,10 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
             }}
           >
             <span style={{ fontSize: "16px" }}>📘</span>
-            <span>Basic Book (आधारभूत पुस्तक)</span>
+            <span>Basic Book (आधारभूत पुस्तक - वर्णमाला तथा व्याकरण)</span>
           </button>
 
+          {/* 2. CHAPTERWISE GRAMMAR */}
           <button
             type="button"
             onClick={() => { setActiveTab("chapterwise"); setSelectedChapterNum(null); }}
@@ -512,21 +489,9 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 0.0 VOWELS & CONSONANTS ALPHABET VIEW                             */}
+      {/* 0. BASIC BOOK VIEW (HANGEUL ALPHABET, PRONUNCIATION, BATCHIM & VST) */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {activeTab === "alphabet" && (
-        <div style={{ marginTop: "14px", width: "100%" }}>
-          <HangeulAlphabetGuide
-            handlePlayAudio={(url, id, text, lang, gender) => handleSpeak(text, id, gender)}
-            playingAudioId={speakingText}
-          />
-        </div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 0. BASIC BOOK VIEW (PRONUNCIATION, BATCHIM, VST & GRAMMAR RULES)    */}
-      {/* ═══════════════════════════════════════════════════════════════════ */}
-      {activeTab === "basic_book" && (
+      {(activeTab === "basic_book" || activeTab === "alphabet") && (
         <div style={{ marginTop: "14px", width: "100%" }}>
           <BatchimRulesGuide
             handlePlayAudio={(url, id, text, lang, gender) => handleSpeak(text, id, gender)}
