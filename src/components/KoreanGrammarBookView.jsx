@@ -401,7 +401,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
             }}
           >
             <span style={{ fontSize: "16px" }}>📘</span>
-            <span>Basic Book (आधारभूत पुस्तक - वर्णमाला तथा व्याकरण)</span>
+            <span>Basic Book (आधारभूत पुस्तक)</span>
           </button>
 
           {/* 2. CHAPTERWISE GRAMMAR */}
