@@ -1,5 +1,6 @@
 'use client';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
+import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
 import hangeulStaticAudioMap from '@/lib/hangeulAudioMap.json';
 import batchimAudioMap from '@/lib/batchimAudioMap.json';
 import batchimWordsList from '@/lib/batchimWordsList.json';
@@ -786,8 +787,12 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
 
     const playKey = audioId || cleanText;
 
-    // Fast static lookup: check batchimAudioMap and hangeulStaticAudioMap for 0ms nanosecond playback
+    // Fast static lookup: check universalKoreanAudioMap, batchimAudioMap and hangeulStaticAudioMap
     let finalUrl = audioUrl || 
+                   universalKoreanAudioMap[cleanText] ||
+                   universalKoreanAudioMap[rawText] ||
+                   (spokenClean && universalKoreanAudioMap[spokenClean]) ||
+                   (writtenClean && universalKoreanAudioMap[writtenClean]) ||
                    batchimAudioMap[cleanText] || 
                    (spokenClean && batchimAudioMap[spokenClean]) || 
                    (writtenClean && batchimAudioMap[writtenClean]) || 

@@ -9,6 +9,8 @@
  */
 
 // Global singletons across entire application lifetime
+import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
+
 let globalAudioCtx = null;
 const audioBufferCache = new Map(); // url -> AudioBuffer (0-latency Web Audio)
 const audioBlobCache = new Map();   // url -> Blob URL (instant HTML5 Audio fallback)
@@ -199,7 +201,25 @@ export async function playInstantAudio({
 
   stopAllAudio();
 
-  const finalUrl = url || buildStandardTtsUrl(text, lang, gender, { voice, model });
+  // Automatic high-speed static map lookup for 0ms nanosecond playback
+  let staticMappedUrl = url;
+  if (!staticMappedUrl && text) {
+    const raw = String(text).trim();
+    const clean = raw.replace(/^[~\-\s]+/, '').replace(/[~\-\s]+$/, '').replace(/\(으\)/g, '으').replace(/\//g, ', ').replace(/[#*`_~]/g, '');
+    staticMappedUrl = universalKoreanAudioMap[raw] ||
+                      universalKoreanAudioMap[clean] ||
+                      null;
+
+    if (!staticMappedUrl && clean.length === 1) {
+      const code = clean.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const hex = code.toString(16).toLowerCase();
+        staticMappedUrl = '/audio/hangeul/syl_' + hex + '.mp3';
+      }
+    }
+  }
+
+  const finalUrl = staticMappedUrl || buildStandardTtsUrl(text, lang, gender, { voice, model });
   const isJa = lang === 'ja' || (text && /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(text));
   const isMale = gender === 'male';
 

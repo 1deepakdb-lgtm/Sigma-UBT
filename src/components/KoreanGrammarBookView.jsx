@@ -8,6 +8,7 @@ import { renderRuleWithSymbols } from './KoreanMeaningBookView';
 import BatchimRulesGuide from '@/components/BatchimRulesGuide';
 import HangeulAlphabetGuide, { getSpokenKoreanText } from '@/components/HangeulAlphabetGuide';
 import grammarAudioMap from '@/lib/grammarAudioMap.json';
+import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
 import batchimAudioMap from '@/lib/batchimAudioMap.json';
 
 export default function KoreanGrammarBookView({ materials = [], isAdmin = false, onUploadMaterial }) {
@@ -47,7 +48,10 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
     const playKey = id || text;
 
     // Fast static audio mapping for 0ms nanosecond playback
-    let staticAudioUrl = grammarAudioMap[text] ||
+    let staticAudioUrl = universalKoreanAudioMap[text] ||
+                         universalKoreanAudioMap[cleanText] ||
+                         universalKoreanAudioMap[spokenKorean] ||
+                         grammarAudioMap[text] ||
                          grammarAudioMap[cleanText] ||
                          grammarAudioMap[spokenKorean] ||
                          batchimAudioMap[cleanText] ||

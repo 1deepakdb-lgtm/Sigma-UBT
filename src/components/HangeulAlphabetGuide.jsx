@@ -1,5 +1,6 @@
 'use client';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
+import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
 import hangeulStaticAudioMap from '@/lib/hangeulAudioMap.json';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -746,7 +747,11 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
     const playKey = id || text;
 
     // Direct Instant Static Audio Lookup (0ms load time)
-    let staticAudioUrl = hangeulStaticAudioMap[cleanText] || hangeulStaticAudioMap[spokenKorean] || null;
+    let staticAudioUrl = universalKoreanAudioMap[cleanText] ||
+                         universalKoreanAudioMap[spokenKorean] ||
+                         hangeulStaticAudioMap[cleanText] || 
+                         hangeulStaticAudioMap[spokenKorean] || 
+                         null;
 
     if (!staticAudioUrl && spokenKorean.length === 1) {
       const code = spokenKorean.charCodeAt(0);
