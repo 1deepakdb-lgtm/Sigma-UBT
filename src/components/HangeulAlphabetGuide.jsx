@@ -1696,11 +1696,26 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                     {/* Syllable Cells */}
                     {currentMatrixVowels.map(v => {
                       const syl = composeHangul(con.char, v.v);
+                      const sylHex = syl.charCodeAt(0).toString(16).toLowerCase();
+                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3`;
                       const isPlaying = isAudioPlaying(`matrix_${syl}`);
                       return (
                         <td
                           key={v.v}
-                          onMouseEnter={() => prefetchBatch([syl], 'ko', 'female')} onTouchStart={() => prefetchBatch([syl], 'ko', 'female')} onClick={() => onPlay(syl, `matrix_${syl}`)}
+                          onMouseEnter={() => prefetchBatch([neAudioUrl], 'ne', 'female')}
+                          onTouchStart={() => prefetchBatch([neAudioUrl], 'ne', 'female')}
+                          onClick={() => {
+                            playInstantAudio({
+                              url: neAudioUrl,
+                              text: syl,
+                              lang: 'ne',
+                              gender: 'female',
+                              id: `matrix_${syl}`,
+                              onStart: () => setLocalPlayingId(`matrix_${syl}`),
+                              onEnd: () => setLocalPlayingId(null),
+                              onError: () => setLocalPlayingId(null)
+                            });
+                          }}
                           style={{
                             padding: "8px 4px",
                             cursor: "pointer",
