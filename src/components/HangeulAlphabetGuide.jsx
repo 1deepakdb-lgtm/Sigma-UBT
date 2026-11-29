@@ -2,6 +2,7 @@
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
 import hangeulStaticAudioMap from '@/lib/hangeulAudioMap.json';
+import matrixNepaliMap from '@/lib/matrixNepaliMap.json';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 
@@ -1737,6 +1738,17 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                           }}>
                             {syl}
                           </div>
+                          {matrixNepaliMap[syl] && (
+                            <div style={{
+                              fontSize: "11px",
+                              fontWeight: "700",
+                              color: isPlaying ? "#1d4ed8" : "#475569",
+                              marginTop: "1px",
+                              lineHeight: "1.1"
+                            }}>
+                              {matrixNepaliMap[syl]}
+                            </div>
+                          )}
                           <div style={{ fontSize: "10px", color: isPlaying ? "#2563eb" : "#64748b", marginTop: "1px" }}>
                             {isPlaying ? "🔊" : "🔈"}
                           </div>
