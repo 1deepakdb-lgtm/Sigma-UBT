@@ -222,7 +222,7 @@ export async function playInstantAudio({
 
     if (!staticMappedUrl && clean.length === 1) {
       const code = clean.charCodeAt(0);
-      if (code >= 0xAC00 && code <= 0xD7A3) {
+      if (code >= 0xAC00 && code <= 0xD7A3 && ((code - 0xAC00) % 28 === 0)) {
         const hex = code.toString(16).toLowerCase();
         staticMappedUrl = '/audio/hangeul/syl_' + hex + '.mp3';
       }
