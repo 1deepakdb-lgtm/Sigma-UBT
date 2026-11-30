@@ -135,20 +135,29 @@ export async function prefetchAudio(url) {
  * Batch prefetch a list of URLs or text items to warm up the cache
  */
 export function prefetchBatch(items = [], lang = 'ko', gender = 'female') {
-  if (typeof window === 'undefined' || !Array.isArray(items)) return;
-  const runner = () => {
-    items.forEach((item) => {
-      const url = typeof item === 'string' && item.startsWith('/')
-        ? item
-        : buildStandardTtsUrl(typeof item === 'string' ? item : (item.text || item.korean || item.japanese || item.word || ''), lang, gender);
-      if (url) prefetchAudio(url);
+  if (typeof window === 'undefined' || !Array.isArray(items) || items.length === 0) return;
+  const urls = items.map((item) => {
+    if (typeof item === 'string' && item.startsWith('/')) return item;
+    const raw = String(typeof item === 'string' ? item : (item?.text || item?.korean || item?.japanese || item?.word || '')).trim();
+    if (!raw) return '';
+    const clean = raw.replace(/^[~\-\s]+/, '').replace(/[~\-\s]+$/, '').replace(/\(으\)/g, '으').replace(/\//g, ', ').replace(/[#*`_~]/g, '');
+    const mapped = universalKoreanAudioMap[raw] || universalKoreanAudioMap[clean] || null;
+    if (mapped) return mapped;
+    return buildStandardTtsUrl(clean || raw, lang, gender);
+  }).filter(Boolean);
+
+  // Deduplicate and prefetch in controlled chunks of 6 so browser/server never stalls
+  const uniqueUrls = Array.from(new Set(urls));
+  let idx = 0;
+  const nextChunk = () => {
+    const slice = uniqueUrls.slice(idx, idx + 6);
+    if (slice.length === 0) return;
+    idx += 6;
+    Promise.allSettled(slice.map((u) => prefetchAudio(u))).then(() => {
+      if (idx < uniqueUrls.length) setTimeout(nextChunk, 50);
     });
   };
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(runner, { timeout: 2000 });
-  } else {
-    setTimeout(runner, 150);
-  }
+  nextChunk();
 }
 
 /**
