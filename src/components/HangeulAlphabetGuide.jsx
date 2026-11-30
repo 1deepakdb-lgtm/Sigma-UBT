@@ -804,7 +804,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
   const getJamoAudioUrl = (jamoChar) => {
     if (!jamoChar) return null;
     const hex = String(jamoChar).trim().charCodeAt(0).toString(16).toLowerCase();
-    return `/audio/jamo_ne/jamo_${hex}.mp3`;
+    return `/audio/jamo_ne/jamo_${hex}.mp3?v=2`;
   };
 
   const playJamoNe = (jamoChar, id = null) => {
