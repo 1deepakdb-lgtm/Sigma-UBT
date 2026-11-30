@@ -811,8 +811,8 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
   return (
     <div style={{ width: "100%", marginBottom: "36px" }}>
-      {/* ── HEADER BANNER ──────────────────────────────────────────────── */}
-      <div style={{
+      {/* ── HEADER BANNER (Hidden as requested) ────────────────────────── */}
+      {false && (<div style={{
         backgroundColor: "#ffffff",
         border: "1.5px solid #bfdbfe",
         borderRadius: "14px",
@@ -903,10 +903,10 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
             </button>
           ))}
         </div>
-      </div>
+      </div>)}
 
-      {/* ── 0. FIRST: INTERACTIVE SYLLABLE BUILDER (अक्षर निर्माण अभ्यास) ──── */}
-      {(activeSubTab === "all" || activeSubTab === "builder") && (
+      {/* ── 0. FIRST: INTERACTIVE SYLLABLE BUILDER (Hidden as requested) ──── */}
+      {false && (
         <div style={{
           backgroundColor: "#ffffff",
           border: "2.5px solid #2563eb",
