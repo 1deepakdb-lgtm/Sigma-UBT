@@ -1457,6 +1457,15 @@ export default function KoreanMeaningBookView({
                         </span>
                         <button
                           type="button"
+                          className="meaning-speak-btn"
+                          onMouseEnter={() => {
+                            const isMale = ['아궁', '마두', '민수', '바트', '지훈', '반장님', '공장장님'].some(n => (dlg.speakerKo || '').includes(n));
+                            prefetchBatch([dlg.ko], 'ko', isMale ? 'male' : 'female');
+                          }}
+                          onTouchStart={() => {
+                            const isMale = ['아궁', '마두', '민수', '바트', '지훈', '반장님', '공장장님'].some(n => (dlg.speakerKo || '').includes(n));
+                            prefetchBatch([dlg.ko], 'ko', isMale ? 'male' : 'female');
+                          }}
                           onClick={() => {
                             const isMale = ['아궁', '마두', '민수', '바트', '지훈', '반장님', '공장장님'].some(n => (dlg.speakerKo || '').includes(n));
                             handleSpeak(dlg.ko, `dlg_${dIdx}`, isMale ? 'male' : 'female');
