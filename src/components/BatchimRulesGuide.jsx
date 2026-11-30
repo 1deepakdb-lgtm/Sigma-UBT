@@ -943,21 +943,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
         }
       ` }} />
 
-      {/* SECTION HEADER - KOREAN & NEPALI COMPREHENSIVE BANNER */}
-      <div style={{ marginBottom: "22px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "6px" }}>
-          <span style={{ fontSize: "24px" }}>📚</span>
-          <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "800", color: "#0f172a", letterSpacing: "-0.5px" }}>
-            한국어 발음, 숫자 & 문법 마스터 가이드
-            <span style={{ fontSize: "14px", color: "#1e40af", fontWeight: "700", marginLeft: "8px" }}>
-              (कोरियन उच्चारण, संख्या र व्याकरण कम्प्लिट गाइड)
-            </span>
-          </h3>
-        </div>
-        <p style={{ margin: 0, color: "#64748b", fontSize: "14px", lineHeight: "1.5" }}>
-          १. ㄱㄷㅂㅈ उच्चारण नियम, २. एकल फात्छिम, ३. ११ संयुक्त फात्छिम, ४. संयुक्त उच्चारणका ९ नियमहरू, ५. सिनो र नेटिभ संख्या र ६. क्रिया, VST, विभक्ति र कालहरू कोरियन र नेपालीमा सिक्नुहोस्।
-        </p>
-      </div>
+      {/* SECTION HEADER - KOREAN & NEPALI COMPREHENSIVE BANNER (Hidden as requested) */}
 
       {/* FILTER DROPDOWN & SEARCH INPUT */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "22px" }}>
