@@ -1,9 +1,9 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v101';
-const DATA_CACHE = 'examjk-data-v101';
-const MEDIA_CACHE = 'examjk-media-v90';
+const STATIC_CACHE = 'examjk-static-v102';
+const DATA_CACHE = 'examjk-data-v102';
+const MEDIA_CACHE = 'examjk-media-v91';
 
 const STATIC_ASSETS = [
   '/',

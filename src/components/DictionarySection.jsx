@@ -1882,7 +1882,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
         )}
 
         {/* 5. UNIFIED VOICE MODEL SELECTOR, PLAY & DOWNLOAD */}
-        <div ref={modelDropdownRef} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
+        <div ref={modelDropdownRef} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "4px", flexShrink: 0, margin: "0 auto" }}>
           {/* Model Picker Pill Button */}
           <button
             type="button"
