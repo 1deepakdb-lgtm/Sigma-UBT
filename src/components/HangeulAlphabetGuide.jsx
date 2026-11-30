@@ -804,7 +804,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
   const getJamoAudioUrl = (jamoChar) => {
     if (!jamoChar) return null;
     const hex = String(jamoChar).trim().charCodeAt(0).toString(16).toLowerCase();
-    return `/audio/jamo_ne/jamo_${hex}.mp3?v=2`;
+    return `/audio/jamo_ne/jamo_${hex}.mp3?v=3`;
   };
 
   const playJamoNe = (jamoChar, id = null) => {
@@ -1742,7 +1742,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                     {currentMatrixVowels.map(v => {
                       const syl = composeHangul(con.char, v.v);
                       const sylHex = syl.charCodeAt(0).toString(16).toLowerCase();
-                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=4`;
+                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=5`;
                       const isPlaying = isAudioPlaying(`matrix_${syl}`);
                       return (
                         <td
