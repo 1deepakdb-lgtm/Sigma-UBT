@@ -177,6 +177,39 @@ export default function KoreanMeaningBookView({
     return KOREAN_CHAPTER_BOOK_DATA[selectedChapter] || null;
   }, [selectedChapter]);
 
+  // Proactive pre-warming for instant 0ms nanosecond playback when a chapter is opened
+  useEffect(() => {
+    if (typeof window === 'undefined' || !selectedChapter) return;
+    const textsFemale = [];
+    const textsMale = [];
+
+    const chObj = combinedChapters.find(c => c.chapter === selectedChapter);
+    if (chObj && Array.isArray(chObj.words)) {
+      chObj.words.forEach(w => { if (w.korean) textsFemale.push(w.korean); });
+    }
+
+    const chBook = KOREAN_CHAPTER_BOOK_DATA[selectedChapter];
+    if (chBook) {
+      if (Array.isArray(chBook.words)) {
+        chBook.words.forEach(w => { if (w.korean) textsFemale.push(w.korean); });
+      }
+      if (Array.isArray(chBook.expressions)) {
+        chBook.expressions.forEach(e => { if (e.korean) textsFemale.push(e.korean); });
+      }
+      if (Array.isArray(chBook.dialogue)) {
+        chBook.dialogue.forEach(d => {
+          if (!d.ko) return;
+          const isMale = ['아궁', '마두', '민수', '바트', '지훈', '반장님', '공장장님'].some(n => (d.speakerKo || '').includes(n));
+          if (isMale) textsMale.push(d.ko);
+          else textsFemale.push(d.ko);
+        });
+      }
+    }
+
+    if (textsFemale.length > 0) prefetchBatch(textsFemale, 'ko', 'female');
+    if (textsMale.length > 0) prefetchBatch(textsMale, 'ko', 'male');
+  }, [selectedChapter, combinedChapters]);
+
   // Auto-fallback from PDF view to full textbook book view if no PDF has been uploaded
   useEffect(() => {
     if (chapterViewMode === 'pdf' && !currentChapterObj?.meaningPdfUrl && !isAdmin) {
