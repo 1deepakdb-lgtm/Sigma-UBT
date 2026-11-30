@@ -2,6 +2,7 @@
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
 import hangeulStaticAudioMap from '@/lib/hangeulAudioMap.json';
+import matrixNepaliMap from '@/lib/matrixNepaliMap.json';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 
@@ -1720,7 +1721,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                     {currentMatrixVowels.map(v => {
                       const syl = composeHangul(con.char, v.v);
                       const sylHex = syl.charCodeAt(0).toString(16).toLowerCase();
-                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=2`;
+                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=3`;
                       const isPlaying = isAudioPlaying(`matrix_${syl}`);
                       return (
                         <td
@@ -1760,7 +1761,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                           }}>
                             {syl}
                           </div>
-                          {BASIC_MATRIX_NEPALI_MAP[syl] && (
+                          {(matrixNepaliMap[syl] || BASIC_MATRIX_NEPALI_MAP[syl]) && (
                             <div style={{
                               fontSize: "11px",
                               fontWeight: "700",
@@ -1768,7 +1769,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                               marginTop: "1px",
                               lineHeight: "1.1"
                             }}>
-                              ({BASIC_MATRIX_NEPALI_MAP[syl]})
+                              ({matrixNepaliMap[syl] || BASIC_MATRIX_NEPALI_MAP[syl]})
                             </div>
                           )}
                           <div style={{ fontSize: "10px", color: isPlaying ? "#2563eb" : "#64748b", marginTop: "1px" }}>
