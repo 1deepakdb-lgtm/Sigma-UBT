@@ -297,6 +297,7 @@ button:active:not(:disabled),
 .dict-audio-circle-btn,
 .meaning-speak-btn,
 .jp-audio-circle-btn,
+.conjugation-audio-btn,
 button.audio-circle-btn,
 button[data-audio-btn="true"],
 .audio-square-btn {

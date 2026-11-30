@@ -6,6 +6,7 @@ import JapanesePronunciationGuide from '@/components/JapanesePronunciationGuide'
 import AiStudio from '@/components/AiStudio';
 import ClientErrorBoundary from '@/components/ClientErrorBoundary';
 import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
+import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 
 /**
  * Dynamic Avatar Icons for Female and Male voices
@@ -941,6 +942,39 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
   }
 
   function handlePlayAudio(url, id, text = '', lang = '', gender = '', targetModel = null) {
+    if (playingAudioId === id || loadingAudioId === id) {
+      setPlayingAudioId(null);
+      setLoadingAudioId(null);
+    }
+
+    const isTtsUrl = url && url.startsWith('/api/tts');
+    const resolvedLang = lang || (activeLang === 'ja' ? 'ja' : 'ko');
+    const resolvedGender = gender || 'female';
+
+    playInstantAudio({
+      url: isTtsUrl ? null : url,
+      text: text || '',
+      lang: resolvedLang,
+      gender: resolvedGender,
+      id,
+      voice: targetModel?.voice || (resolvedLang === 'ja'
+        ? (resolvedGender === 'male' ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural')
+        : (resolvedGender === 'male' ? 'ko-KR-InJoonNeural' : 'ko-KR-SunHiNeural')),
+      model: targetModel?.voiceProfileId || null,
+      onStart: () => {
+        setLoadingAudioId(null);
+        setPlayingAudioId(id);
+      },
+      onEnd: () => {
+        setPlayingAudioId(null);
+        setLoadingAudioId(null);
+      },
+      onError: () => {
+        setPlayingAudioId(null);
+        setLoadingAudioId(null);
+      }
+    });
+    return;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -2634,6 +2668,8 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                     {/* RIGHT PART: Circular Audio Button (Right side of meaning) */}
                     <button
                       type="button"
+                      onMouseEnter={() => prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], activeLang === 'ja' ? 'ja' : 'ko', 'female')}
+                      onTouchStart={() => prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], activeLang === 'ja' ? 'ja' : 'ko', 'female')}
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePlayCardWord(word, `card-${primaryWord}`);
