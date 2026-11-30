@@ -1721,7 +1721,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                     {currentMatrixVowels.map(v => {
                       const syl = composeHangul(con.char, v.v);
                       const sylHex = syl.charCodeAt(0).toString(16).toLowerCase();
-                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=3`;
+                      const neAudioUrl = `/audio/matrix_ne/syl_${sylHex}.mp3?v=4`;
                       const isPlaying = isAudioPlaying(`matrix_${syl}`);
                       return (
                         <td
