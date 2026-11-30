@@ -801,6 +801,27 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
   const isAudioPlaying = (id) => (localPlayingId === id || playingAudioId === id);
 
+  const getJamoAudioUrl = (jamoChar) => {
+    if (!jamoChar) return null;
+    const hex = String(jamoChar).trim().charCodeAt(0).toString(16).toLowerCase();
+    return `/audio/jamo_ne/jamo_${hex}.mp3`;
+  };
+
+  const playJamoNe = (jamoChar, id = null) => {
+    const url = getJamoAudioUrl(jamoChar);
+    if (!url || typeof window === 'undefined') return;
+    playInstantAudio({
+      url,
+      text: jamoChar,
+      lang: 'ne',
+      gender: 'male',
+      id: id || `jamo_${jamoChar}`,
+      onStart: () => setLocalPlayingId(id || `jamo_${jamoChar}`),
+      onEnd: () => setLocalPlayingId(null),
+      onError: () => setLocalPlayingId(null)
+    });
+  };
+
   const composedBuilderSyllable = useMemo(() => {
     return composeHangul(selectedBuilderC, selectedBuilderV);
   }, [selectedBuilderC, selectedBuilderV]);
@@ -1130,7 +1151,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
                     <button
                       type="button"
-                      onMouseEnter={() => prefetchBatch([c.nameKo], 'ko', 'female')} onTouchStart={() => prefetchBatch([c.nameKo], 'ko', 'female')} onClick={() => onPlay(c.nameKo, `single_c_${c.char}`)}
+                      onMouseEnter={() => prefetchBatch([getJamoAudioUrl(c.char)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(c.char)], 'ne', 'male')} onClick={() => playJamoNe(c.char, `single_c_${c.char}`)}
                       title={`${c.nameKo} उच्चारण सुन्नुहोस्`}
                       style={{
                         backgroundColor: isAudioPlaying(`single_c_${c.char}`) ? "#2563eb" : "#f1f5f9",
@@ -1265,7 +1286,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
                     <button
                       type="button"
-                      onMouseEnter={() => prefetchBatch([c.nameKo], 'ko', 'female')} onTouchStart={() => prefetchBatch([c.nameKo], 'ko', 'female')} onClick={() => onPlay(c.nameKo, `dual_c_${c.char}`)}
+                      onMouseEnter={() => prefetchBatch([getJamoAudioUrl(c.char)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(c.char)], 'ne', 'male')} onClick={() => playJamoNe(c.char, `dual_c_${c.char}`)}
                       title={`${c.nameKo} उच्चारण सुन्नुहोस्`}
                       style={{
                         backgroundColor: isAudioPlaying(`dual_c_${c.char}`) ? "#d97706" : "#fef3c7",
@@ -1401,7 +1422,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
                 <button
                   type="button"
-                  onMouseEnter={() => prefetchBatch([v.spokenChar], 'ko', 'female')} onTouchStart={() => prefetchBatch([v.spokenChar], 'ko', 'female')} onClick={() => onPlay(v.spokenChar, `single_v_${v.char}`)}
+                  onMouseEnter={() => prefetchBatch([getJamoAudioUrl(v.char)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(v.char)], 'ne', 'male')} onClick={() => playJamoNe(v.char, `single_v_${v.char}`)}
                   title={`${v.spokenChar} उच्चारण सुन्नुहोस्`}
                   style={{
                     backgroundColor: isAudioPlaying(`single_v_${v.char}`) ? "#16a34a" : "#f0fdf4",
@@ -1491,7 +1512,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
                 <button
                   type="button"
-                  onMouseEnter={() => prefetchBatch([v.spokenChar], 'ko', 'female')} onTouchStart={() => prefetchBatch([v.spokenChar], 'ko', 'female')} onClick={() => onPlay(v.spokenChar, `dual_v_${v.char}`)}
+                  onMouseEnter={() => prefetchBatch([getJamoAudioUrl(v.char)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(v.char)], 'ne', 'male')} onClick={() => playJamoNe(v.char, `dual_v_${v.char}`)}
                   title={`${v.spokenChar} उच्चारण सुन्नुहोस्`}
                   style={{
                     backgroundColor: isAudioPlaying(`dual_v_${v.char}`) ? "#9333ea" : "#faf5ff",
@@ -1638,7 +1659,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                     return (
                       <th
                         key={v.v}
-                        onMouseEnter={() => prefetchBatch([spokenVowel], 'ko', 'female')} onTouchStart={() => prefetchBatch([spokenVowel], 'ko', 'female')} onClick={() => onPlay(spokenVowel, `header_v_${v.v}`)}
+                        onMouseEnter={() => prefetchBatch([getJamoAudioUrl(v.v)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(v.v)], 'ne', 'male')} onClick={() => playJamoNe(v.v, `header_v_${v.v}`)}
                         style={{
                           padding: "10px 4px",
                           minWidth: "60px",
@@ -1695,7 +1716,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                   >
                     {/* Consonant Header Cell */}
                     <td
-                      onMouseEnter={() => prefetchBatch([con.soundSample || con.char], 'ko', 'female')} onTouchStart={() => prefetchBatch([con.soundSample || con.char], 'ko', 'female')} onClick={() => onPlay(con.soundSample || con.char, `matrix_c_${con.char}`)}
+                      onMouseEnter={() => prefetchBatch([getJamoAudioUrl(con.char)], 'ne', 'male')} onTouchStart={() => prefetchBatch([getJamoAudioUrl(con.char)], 'ne', 'male')} onClick={() => playJamoNe(con.char, `matrix_c_${con.char}`)}
                       style={{
                         padding: "8px 10px",
                         fontWeight: "900",
