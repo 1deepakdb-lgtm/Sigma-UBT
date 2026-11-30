@@ -105,6 +105,7 @@ export async function prefetchAudio(url) {
       const res = await fetch(url, { cache: 'force-cache' });
       if (!res.ok) return null;
       const arrayBuffer = await res.arrayBuffer();
+      if (!arrayBuffer || arrayBuffer.byteLength < 100) return null;
 
       // Save blob URL for instant standard Audio element fallback
       try {
