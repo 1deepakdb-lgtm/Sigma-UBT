@@ -290,17 +290,36 @@
       }
     }
 
+    function getSafeOrigin() {
+      var origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+      if (!origin || origin.indexOf('http') !== 0 || origin.startsWith('file:') || origin.startsWith('capacitor:')) {
+        return 'https://examjk.com';
+      }
+      return origin;
+    }
+
     function toAbsoluteUrl(u) {
       if (!u) return '';
       var clean = sanitizeUrl(u);
       if (/^https?:\/\//i.test(clean) || clean.startsWith('blob:') || clean.startsWith('data:')) {
         return clean;
       }
-      var origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
-      if (!origin || origin.indexOf('http') !== 0 || origin.includes('localhost') || origin.startsWith('file:') || origin.startsWith('capacitor:')) {
-        origin = 'https://examjk.com';
-      }
-      return origin + (clean.startsWith('/') ? clean : '/' + clean);
+      return getSafeOrigin() + (clean.startsWith('/') ? clean : '/' + clean);
+    }
+
+    function isPdfBuffer(buf) {
+      if (!buf) return false;
+      try {
+        var bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+        if (bytes.byteLength < 100) return false;
+        var limit = Math.min(bytes.byteLength - 4, 1024);
+        for (var i = 0; i <= limit; i++) {
+          if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46) {
+            return true;
+          }
+        }
+      } catch (e) {}
+      return false;
     }
 
     var params = new URLSearchParams(window.location.search);
@@ -365,12 +384,7 @@
     }
 
     try {
-      var baseOrigin = (typeof window !== 'undefined' && window.location && window.location.origin)
-        ? window.location.origin : 'https://examjk.com';
-      if (!baseOrigin || baseOrigin.indexOf('http') !== 0 || baseOrigin.includes('localhost') || baseOrigin.startsWith('file:') || baseOrigin.startsWith('capacitor:')) {
-        baseOrigin = 'https://examjk.com';
-      }
-      pdfjsLib.GlobalWorkerOptions.workerSrc = baseOrigin + '/pdf.worker.min.js';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = getSafeOrigin() + '/pdf.worker.min.js';
     } catch (e) {}
 
     function showError(msg) {
@@ -531,19 +545,42 @@
       } catch (e) {}
     }
 
+    var LARGE_PDF_STREAM_THRESHOLD = 12 * 1024 * 1024; // 12 MB: stream huge textbooks immediately via HTTP 206 Range
+    var lastActivityAt = Date.now();
+
     // COMPLETE DOCUMENT DOWNLOAD WITH LIVE PROGRESS INDICATOR
-    // Downloads all pages & 100% original binary data immediately in one request.
+    // Downloads all pages & 100% original binary data immediately in one request for <= 12 MB PDFs,
+    // or switches seamlessly to HTTP 206 Range streaming for larger full textbooks.
     function downloadCompletePdf(url, onProgress) {
       var fetchUrl = toAbsoluteUrl(url);
 
       return new Promise(function(resolve, reject) {
         function executeDownload(targetUrl, onFail) {
           var xhr = new XMLHttpRequest();
+          var switchedToRange = false;
           xhr.open('GET', targetUrl, true);
           xhr.responseType = 'arraybuffer';
-          xhr.timeout = 60000; // 60s network allowance
+          xhr.timeout = 180000; // 180s allowance for slow mobile networks
+
+          xhr.onreadystatechange = function() {
+            if (xhr.readyState === 2) {
+              lastActivityAt = Date.now();
+              try {
+                var lenHeader = parseInt(xhr.getResponseHeader('Content-Length') || '0', 10);
+                var acceptRanges = (xhr.getResponseHeader('Accept-Ranges') || '').toLowerCase();
+                var supportsRange = acceptRanges.indexOf('bytes') !== -1 || targetUrl.indexOf('/api/r2/') !== -1 || targetUrl.indexOf('/api/pdf/') !== -1;
+                if (xhr.status >= 200 && xhr.status < 300 && lenHeader > LARGE_PDF_STREAM_THRESHOLD && supportsRange) {
+                  switchedToRange = true;
+                  try { xhr.abort(); } catch (e) {}
+                  reject({ useRangeStreaming: true, totalBytes: lenHeader, url: targetUrl });
+                }
+              } catch (e) {}
+            }
+          };
 
           xhr.onprogress = function(e) {
+            if (switchedToRange) return;
+            lastActivityAt = Date.now();
             if (e.lengthComputable && e.total > 0 && onProgress) {
               var loadedBytes = e.loaded;
               var totalBytes = e.total;
@@ -560,7 +597,9 @@
           };
 
           xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300 && xhr.response && xhr.response.byteLength > 1000) {
+            if (switchedToRange) return;
+            lastActivityAt = Date.now();
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.response && isPdfBuffer(xhr.response)) {
               if (onProgress) onProgress(100);
               resolve(xhr.response);
             } else if (onFail) {
@@ -571,11 +610,13 @@
           };
 
           xhr.onerror = function() {
+            if (switchedToRange) return;
             if (onFail) onFail();
             else reject(new Error('Network connection failed.'));
           };
 
           xhr.ontimeout = function() {
+            if (switchedToRange) return;
             if (onFail) onFail();
             else reject(new Error('Download timed out.'));
           };
@@ -769,6 +810,8 @@
           wrapper.appendChild(newCanvas);
         }
 
+        wrapper.dataset.pageW = String(baseViewport.width);
+        wrapper.dataset.pageH = String(baseViewport.height);
         wrapper.style.minHeight = displayHeight + 'px';
         wrapper.style.width = displayWidth + 'px';
         renderedPages.add(pageNum);
@@ -798,11 +841,11 @@
     // Update all page wrapper placeholders to current target dimensions
     function updateAllWrapperDimensions() {
       if (!pdfDoc) return;
-      var dims = getTargetDimensions({ width: 595.28, height: 841.89 });
+      var defaultDims = getTargetDimensions({ width: 595.28, height: 841.89 });
       var screenWidth = container.clientWidth || window.innerWidth || 1000;
-      if (dims.width > screenWidth) {
+      if (defaultDims.width > screenWidth) {
         zoomLayer.style.alignItems = 'flex-start';
-        zoomLayer.style.width = dims.width + 'px';
+        zoomLayer.style.width = defaultDims.width + 'px';
       } else {
         zoomLayer.style.alignItems = 'center';
         zoomLayer.style.width = '100%';
@@ -810,6 +853,9 @@
       for (var p = 1; p <= pdfDoc.numPages; p++) {
         var el = document.getElementById('page-wrapper-' + p);
         if (el) {
+          var pw = parseFloat(el.dataset.pageW);
+          var ph = parseFloat(el.dataset.pageH);
+          var dims = (pw > 0 && ph > 0) ? getTargetDimensions({ width: pw, height: ph }) : defaultDims;
           el.style.width = dims.width + 'px';
           el.style.minHeight = dims.height + 'px';
           var cv = el.querySelector('canvas');
@@ -1389,8 +1435,7 @@
       renderedPages.clear();
       renderingPages.clear();
 
-      var baseOrigin = (window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
-        ? window.location.origin : 'https://examjk.com';
+      var baseOrigin = getSafeOrigin();
 
       var loadingParams = {
         cMapUrl: baseOrigin + '/cmaps/',
@@ -1401,8 +1446,13 @@
         useSystemFonts: false
       };
 
-      if (typeof pdfSource === 'string') {
+      var isStreamedUrl = (typeof pdfSource === 'string');
+      if (isStreamedUrl) {
         loadingParams.url = pdfSource;
+        loadingParams.rangeChunkSize = 262144;
+        loadingParams.disableRange = false;
+        loadingParams.disableStream = false;
+        loadingParams.disableAutoFetch = true;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);
         loadingParams.data = dataArray;
@@ -1411,9 +1461,11 @@
       currentLoadingTask = pdfjsLib.getDocument(loadingParams);
       if (currentLoadingTask.onProgress) {
         currentLoadingTask.onProgress = function(p) {
+          lastActivityAt = Date.now();
           if (loadingProgress && p.total > 0) {
             var pct = Math.min(99, Math.round((p.loaded / p.total) * 100));
             loadingProgress.textContent = 'Opening Document (' + pct + '%)...';
+            if (progressBarFill) progressBarFill.style.width = pct + '%';
           }
         };
       }
@@ -1429,7 +1481,7 @@
 
       // Instant UI unblock: hide loading spinner as soon as document resolves
       if (loadingView) loadingView.style.display = 'none';
-      if (offlineBadge) offlineBadge.style.display = 'inline-block';
+      if (offlineBadge) offlineBadge.style.display = isStreamedUrl ? 'none' : 'inline-block';
       initToolbarButtons();
       updateToolbarUI();
       updateAllWrapperDimensions();
@@ -1562,11 +1614,12 @@
 
     async function initViewer() {
       var targetDocUrl = sanitizeUrl(cleanUrl);
+      lastActivityAt = Date.now();
 
       // Strategy 1: Check in-memory RAM cache & persistent IndexedDB / CacheStorage (Instant 0ms opening!)
       try {
         var cachedBuffer = await loadCachedPdfBuffer(targetDocUrl);
-        if (cachedBuffer && (cachedBuffer.byteLength > 1000 || (cachedBuffer.buffer && cachedBuffer.buffer.byteLength > 1000))) {
+        if (cachedBuffer && isPdfBuffer(cachedBuffer)) {
           if (offlineBadge) offlineBadge.style.display = 'inline-block';
           if (progressBarFill) progressBarFill.style.width = '100%';
           var cachedSize = cachedBuffer.byteLength || (cachedBuffer.buffer ? cachedBuffer.buffer.byteLength : 0);
@@ -1580,10 +1633,10 @@
         console.warn('Cache lookup notice:', cacheErr);
       }
 
-      // Strategy 2: Complete Document Download Immediately with Live Progress
-      // Downloads all pages and 100% original binary data in one complete download.
+      // Strategy 2: Complete Document Download (<= 12 MB) or HTTP 206 Range Streaming (> 12 MB)
       try {
         var buffer = await downloadCompletePdf(targetDocUrl, function(pct, mbLoaded, mbTotal, mbRemaining) {
+          lastActivityAt = Date.now();
           if (progressBarFill && pct !== null) {
             progressBarFill.style.width = pct + '%';
           }
@@ -1607,7 +1660,7 @@
           }
         });
 
-        if (buffer && (buffer.byteLength > 1000 || (buffer.buffer && buffer.buffer.byteLength > 1000))) {
+        if (buffer && isPdfBuffer(buffer)) {
           var bufSize = buffer.byteLength || (buffer.buffer ? buffer.buffer.byteLength : 0);
           var finalMB = (bufSize / (1024 * 1024)).toFixed(2);
           if (progressBarFill) progressBarFill.style.width = '100%';
@@ -1636,6 +1689,20 @@
           return;
         }
       } catch (downloadErr) {
+        if (downloadErr && downloadErr.useRangeStreaming) {
+          try {
+            var streamMB = ((downloadErr.totalBytes || 0) / (1024 * 1024)).toFixed(1);
+            if (loadingProgress) loadingProgress.textContent = 'Streaming Textbook (' + streamMB + ' MB)...';
+            if (loadingSubtext) loadingSubtext.textContent = 'Opening Page 1 instantly via HTTP 206 streaming';
+            lastActivityAt = Date.now();
+            await startRenderingDoc(downloadErr.url || toAbsoluteUrl(targetDocUrl));
+            return;
+          } catch (streamErr) {
+            console.error('Range streaming PDF failure:', streamErr);
+            showError((streamErr && streamErr.message ? streamErr.message : 'Unable to open textbook.') + ' Tap Retry to reload.');
+            return;
+          }
+        }
         console.error('Complete PDF download failure:', downloadErr);
         var errMsg = 'Unable to download document.';
         if (!navigator.onLine) {
@@ -1649,17 +1716,23 @@
       }
     }
 
-    // Safety fallback: prevent indefinite loading spinner freeze
-    setTimeout(function() {
-      if (loadingView && loadingView.style.display !== 'none') {
-        if (pdfDoc && renderedPages.size > 0) {
-          loadingView.style.display = 'none';
-        } else if (!pdfDoc) {
-          var timeoutMsg = navigator.onLine ? 'Document is taking longer than expected. Tap Retry.' : 'Network connection lost. Please check your internet connection.';
-          showError(timeoutMsg);
-        }
+    // Safety fallback: prevent indefinite freeze ONLY if stalled with zero progress
+    var stallCheckInterval = setInterval(function() {
+      if (!loadingView || loadingView.style.display === 'none') {
+        clearInterval(stallCheckInterval);
+        return;
       }
-    }, 45000);
+      if (pdfDoc && renderedPages.size > 0) {
+        loadingView.style.display = 'none';
+        clearInterval(stallCheckInterval);
+        return;
+      }
+      if (!pdfDoc && (Date.now() - lastActivityAt > 45000)) {
+        clearInterval(stallCheckInterval);
+        var timeoutMsg = navigator.onLine ? 'Document is taking longer than expected. Tap Retry.' : 'Network connection lost. Please check your internet connection.';
+        showError(timeoutMsg);
+      }
+    }, 5000);
 
     // Auto-enter immersive fullscreen on user interaction to suppress mobile status bar
     function triggerImmersiveFullscreen() {

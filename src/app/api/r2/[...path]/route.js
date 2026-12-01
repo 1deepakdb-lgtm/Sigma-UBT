@@ -194,14 +194,16 @@ export async function GET(req, { params }) {
           headers.set('Access-Control-Allow-Origin', '*');
           headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
           headers.set('Access-Control-Allow-Headers', '*');
+          headers.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Encoding, ETag');
           headers.set('ETag', `"${stat.size}-${stat.mtimeMs}"`);
 
           if (rangeHeader) {
             const parts = rangeHeader.replace(/bytes=/, '').split('-');
             const start = parseInt(parts[0], 10);
-            const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+            const rawEnd = parts[1] ? parseInt(parts[1], 10) : stat.size - 1;
+            const end = Math.min(isNaN(rawEnd) ? stat.size - 1 : rawEnd, stat.size - 1);
 
-            if (start < stat.size) {
+            if (!isNaN(start) && start >= 0 && start < stat.size && end >= start) {
               const chunksize = end - start + 1;
               headers.set('Content-Range', `bytes ${start}-${end}/${stat.size}`);
               headers.set('Content-Length', String(chunksize));
@@ -247,6 +249,7 @@ export async function GET(req, { params }) {
     headers.set('Access-Control-Allow-Origin', '*');
     headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
     headers.set('Access-Control-Allow-Headers', '*');
+    headers.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Encoding, ETag');
 
     if (s3Res.ContentLength !== undefined) {
       headers.set('Content-Length', String(s3Res.ContentLength));
@@ -260,23 +263,43 @@ export async function GET(req, { params }) {
 
     const status = rangeHeader && s3Res.ContentRange ? 206 : 200;
 
-    // Background cache write when full file is requested (non-blocking)
-    if (!rangeHeader && s3Res.Body) {
-      try {
-        const streamData = await s3Res.Body.transformToByteArray();
-        fs.writeFile(cacheFile, Buffer.from(streamData), () => {});
-        return new NextResponse(streamData, {
-          status: 200,
-          headers,
-        });
-      } catch (e) {}
-    }
-
-    const stream = s3Res.Body?.transformToWebStream
+    const webStream = s3Res.Body?.transformToWebStream
       ? s3Res.Body.transformToWebStream()
       : s3Res.Body;
 
-    return new NextResponse(stream, {
+    // Stream immediately with 0ms buffering delay; atomically disk-cache files <= 25 MB in background
+    const contentLen = Number(s3Res.ContentLength || 0);
+    if (!rangeHeader && webStream && typeof webStream.tee === 'function' && contentLen > 0 && contentLen <= 25 * 1024 * 1024) {
+      const [clientStream, cacheStream] = webStream.tee();
+      (async () => {
+        const tmpFile = `${cacheFile}.${process.pid}.${Date.now()}.tmp`;
+        try {
+          const reader = cacheStream.getReader();
+          const chunks = [];
+          let total = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(Buffer.from(value));
+              total += value.byteLength;
+            }
+          }
+          if (total === contentLen) {
+            fs.writeFileSync(tmpFile, Buffer.concat(chunks));
+            fs.renameSync(tmpFile, cacheFile);
+          }
+        } catch (cacheErr) {
+          try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (e) {}
+        }
+      })();
+      return new NextResponse(clientStream, {
+        status,
+        headers,
+      });
+    }
+
+    return new NextResponse(webStream, {
       status,
       headers,
     });
@@ -314,6 +337,7 @@ export async function HEAD(req, { params }) {
           headers.set('Access-Control-Allow-Origin', '*');
           headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
           headers.set('Access-Control-Allow-Headers', '*');
+          headers.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Encoding, ETag');
           headers.set('Content-Length', String(stat.size));
           headers.set('ETag', `"${stat.size}-${stat.mtimeMs}"`);
           return new NextResponse(null, { status: 200, headers });
@@ -339,6 +363,7 @@ export async function HEAD(req, { params }) {
     headers.set('Access-Control-Allow-Origin', '*');
     headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
     headers.set('Access-Control-Allow-Headers', '*');
+    headers.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Length, Content-Range, Content-Encoding, ETag');
 
     if (s3Res.ContentLength !== undefined) {
       headers.set('Content-Length', String(s3Res.ContentLength));

@@ -2034,7 +2034,7 @@ export default function EpsBookReader({
     const fullUrl = (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
       ? `${window.location.origin}${trimmed}`
       : trimmed;
-    return `/pdfviewer.html?v=complete_download_v10&url=${encodeURIComponent(fullUrl)}`;
+    return `/pdfviewer.html?v=complete_download_v11&url=${encodeURIComponent(fullUrl)}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2113,6 +2113,10 @@ export default function EpsBookReader({
   };
 
   const closeMaterialFullScreen = (shouldPopHistory = true) => {
+    if (typeof document !== "undefined" && (document.fullscreenElement || document.webkitFullscreenElement)) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen().catch(() => {});
+    }
     if (shouldPopHistory && typeof window !== "undefined" && window.history.state?.epsReaderModal) {
       window.history.back();
     }
@@ -2404,7 +2408,7 @@ export default function EpsBookReader({
         if (selectedChapter) {
           closeFullScreen(true);
         } else if (viewingMaterial) {
-          setViewingMaterial(null);
+          closeMaterialFullScreen(true);
         } else if (viewingMeaningChapter) {
           setViewingMeaningChapter(null);
         } else if (isKoreanFolderOpen) {
@@ -2890,8 +2894,9 @@ export default function EpsBookReader({
           left: 0,
           right: 0,
           bottom: 0,
-          width: "100%",
-          height: "100%",
+          width: "100vw",
+          height: "100vh",
+          height: "100dvh",
           backgroundColor: "#ffffff",
           zIndex: 2147483640,
           display: "flex",
@@ -2901,16 +2906,22 @@ export default function EpsBookReader({
           overscrollBehaviorY: "none",
           overflow: "hidden",
           margin: 0,
-          padding: 0
+          padding: 0,
+          paddingTop: "env(safe-area-inset-top, 0px)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          paddingLeft: "env(safe-area-inset-left, 0px)",
+          paddingRight: "env(safe-area-inset-right, 0px)",
+          boxSizing: "border-box"
         }}
       >
-        <div style={{ flex: 1, width: "100%", height: "100%" }}>
+        <div style={{ flex: 1, minHeight: 0, position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
           <iframe
+            key={viewingMaterial.fileUrl || viewingMaterial.title}
             src={getCleanPdfUrl(viewingMaterial.fileUrl)}
             title={viewingMaterial.title}
             allow="fullscreen; autoplay; accelerometer; encrypted-media"
             allowFullScreen
-            style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+            style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none", display: "block", backgroundColor: "#ffffff" }}
           />
         </div>
       </div>
@@ -6054,7 +6065,10 @@ export default function EpsBookReader({
                             <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: "1px solid #f1f5f9" }}>
                               <button
                                 type="button"
-                                onClick={() => openMaterialFullScreen({ title: book.title, fileUrl: book.url })}
+                                onClick={(e) => {
+                                  if (e && e.stopPropagation) e.stopPropagation();
+                                  openMaterialFullScreen({ title: book.title, fileUrl: book.url });
+                                }}
                                 style={{
                                   width: "100%",
                                   padding: "9px 14px",
