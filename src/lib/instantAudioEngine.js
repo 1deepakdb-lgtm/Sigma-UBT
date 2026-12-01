@@ -10,6 +10,17 @@
 
 // Global singletons across entire application lifetime
 import universalKoreanAudioMap from '@/lib/universalKoreanAudioMap.json';
+import japaneseAudioMap from '@/lib/japaneseAudioMap.json';
+
+function lookupStaticAudioUrl(raw, clean) {
+  return (
+    universalKoreanAudioMap[raw] ||
+    universalKoreanAudioMap[clean] ||
+    japaneseAudioMap[raw] ||
+    japaneseAudioMap[clean] ||
+    null
+  );
+}
 
 let globalAudioCtx = null;
 const audioBufferCache = new Map(); // url -> AudioBuffer (0-latency Web Audio)
@@ -142,7 +153,7 @@ export function prefetchBatch(items = [], lang = 'ko', gender = 'female') {
     const raw = String(typeof item === 'string' ? item : (item?.text || item?.korean || item?.japanese || item?.word || '')).trim();
     if (!raw) return '';
     const clean = raw.replace(/^[~\-\s]+/, '').replace(/[~\-\s]+$/, '').replace(/\(으\)/g, '으').replace(/\//g, ', ').replace(/[#*`_~]/g, '');
-    const mapped = universalKoreanAudioMap[raw] || universalKoreanAudioMap[clean] || null;
+    const mapped = lookupStaticAudioUrl(raw, clean);
     if (mapped) return mapped;
     return buildStandardTtsUrl(clean || raw, lang, gender);
   }).filter(Boolean);
@@ -216,9 +227,7 @@ export async function playInstantAudio({
   if (!staticMappedUrl && text) {
     const raw = String(text).trim();
     const clean = raw.replace(/^[~\-\s]+/, '').replace(/[~\-\s]+$/, '').replace(/\(으\)/g, '으').replace(/\//g, ', ').replace(/[#*`_~]/g, '');
-    staticMappedUrl = universalKoreanAudioMap[raw] ||
-                      universalKoreanAudioMap[clean] ||
-                      null;
+    staticMappedUrl = lookupStaticAudioUrl(raw, clean);
 
     if (!staticMappedUrl && clean.length === 1) {
       const code = clean.charCodeAt(0);

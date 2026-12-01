@@ -1,7 +1,8 @@
 'use client';
-import { playInstantAudio } from '@/lib/instantAudioEngine';
+import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
+import japaneseAudioMap from '@/lib/japaneseAudioMap.json';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 // ── 1. The 5 Core Japanese Vowels (母音 - A, I, U, E, O) ─────────────
 export const JAPANESE_VOWELS = [
@@ -294,6 +295,22 @@ export default function JapanesePronunciationGuide({ handlePlayAudio, playingAud
   const [activeTab, setActiveTab] = useState('particles'); // 'particles' | 'sokuon' | 'choon' | 'dakuon' | 'yoon' | 'vowels' | 'devoice'
   const [copiedText, setCopiedText] = useState(null);
 
+  useEffect(() => {
+    try {
+      const items = [];
+      PARTICLE_SOUND_RULES.forEach(p => (p.examples || []).forEach(ex => ex.sentence && items.push(ex.sentence)));
+      SOKUON_RULES.forEach(r => (r.examples || []).forEach(ex => ex.written && items.push(ex.written)));
+      CHOON_RULES.forEach(r => (r.examples || []).forEach(ex => ex.written && items.push(ex.written)));
+      DAKUON_RULES.forEach(r => (r.examples || []).forEach(ex => ex.written && items.push(ex.written)));
+      YOON_RULES.forEach(r => (r.words || []).forEach(it => it.word && items.push(it.word)));
+      JAPANESE_VOWELS.forEach(v => (v.examples || []).forEach(ex => ex.written && items.push(ex.written)));
+      VOWEL_DEVOICING_RULES.forEach(r => (r.examples || []).forEach(ex => ex.written && items.push(ex.written)));
+      if (items.length > 0) {
+        prefetchBatch(items, 'ja', 'female');
+      }
+    } catch (_) {}
+  }, []);
+
   function copyToClipboard(text) {
     if (!text) return;
     try {
@@ -311,12 +328,14 @@ export default function JapanesePronunciationGuide({ handlePlayAudio, playingAud
   function playSample(text, id, gender = 'female') {
     const voice = gender === 'male' ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural';
     const model = gender === 'male' ? 'ja-male-1' : 'ja-female-1';
-    const url = '/api/tts?text=' + encodeURIComponent(text) + '&lang=ja&gender=' + gender + '&voice=' + voice + '&model=' + model;
+    const cleanText = String(text || '').trim();
+    const staticUrl = (gender !== 'male' && (japaneseAudioMap[cleanText] || japaneseAudioMap[cleanText.replace(/\s*\([^)]*\)/g, '').trim()])) || null;
+    const url = staticUrl || ('/api/tts?text=' + encodeURIComponent(text) + '&lang=ja&gender=' + gender + '&voice=' + voice + '&model=' + model);
     if (handlePlayAudio) {
-      handlePlayAudio(url, id, text, 'ja', gender);
+      handlePlayAudio(staticUrl || url, id, text, 'ja', gender);
     } else {
       playInstantAudio({
-        url,
+        url: staticUrl,
         text,
         lang: 'ja',
         gender,

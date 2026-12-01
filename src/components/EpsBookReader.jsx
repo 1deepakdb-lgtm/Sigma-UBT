@@ -1,5 +1,6 @@
 'use client';
-import { playInstantAudio, stopAllAudio } from '@/lib/instantAudioEngine';
+import { playInstantAudio, stopAllAudio, prefetchBatch } from '@/lib/instantAudioEngine';
+import japaneseAudioMap from '@/lib/japaneseAudioMap.json';
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -1083,11 +1084,37 @@ export default function EpsBookReader({
   const [kanjiVisibleLimit, setKanjiVisibleLimit] = useState(60);
   const [japaneseR2Data, setJapaneseR2Data] = useState(null);
 
+  // QuickPlay Preload: Warm up Japanese Kanji & Meaning static audio into RAM when Japanese section is active
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (studyLanguage !== 'japanese' && studyLanguage !== 'both') return;
+    try {
+      const priorityUrls = [];
+      JAPANESE_TOPIC_VOCABULARY.forEach(g => (g.words || []).forEach(w => {
+        if (w.jp && japaneseAudioMap[w.jp]) priorityUrls.push(japaneseAudioMap[w.jp]);
+      }));
+      JAPANESE_PARTICLES_GUIDE.forEach(p => {
+        if (p.exampleJp && japaneseAudioMap[p.exampleJp]) priorityUrls.push(japaneseAudioMap[p.exampleJp]);
+      });
+      if (Array.isArray(KANJI_1000_LIST)) {
+        KANJI_1000_LIST.slice(0, 80).forEach(k => {
+          const sp = (k.japaneseSpoken || k.kanji || '').trim();
+          if (sp && japaneseAudioMap[sp]) priorityUrls.push(japaneseAudioMap[sp]);
+        });
+      }
+      if (priorityUrls.length > 0) {
+        prefetchBatch(priorityUrls, 'ja', 'female');
+      }
+    } catch (_) {}
+  }, [studyLanguage, activeJapaneseFolder]);
+
   const handlePlayJpAudio = (arg1, arg2, arg3) => {
     if (typeof window === 'undefined') return;
     let id = arg1;
     let text = arg2;
-    if (typeof arg1 === 'string' && (arg1.startsWith('/api') || arg1.startsWith('http'))) {
+    let explicitStaticUrl = null;
+    if (typeof arg1 === 'string' && (arg1.startsWith('/api') || arg1.startsWith('/audio/') || arg1.startsWith('http'))) {
+      if (arg1.startsWith('/audio/')) explicitStaticUrl = arg1;
       id = arg2;
       text = arg3;
       if (!text) {
@@ -1112,7 +1139,12 @@ export default function EpsBookReader({
       return;
     }
 
+    const mappedJaUrl = !isKorean
+      ? (explicitStaticUrl || japaneseAudioMap[cleanText] || japaneseAudioMap[cleanText.replace(/\s*\([^)]*\)/g, '').trim()] || null)
+      : null;
+
     playInstantAudio({
+      url: mappedJaUrl,
       text: cleanText,
       lang: isKorean ? 'ko' : 'ja',
       gender: 'female',
@@ -6869,6 +6901,8 @@ export default function EpsBookReader({
                         {visibleKanji.map((k, idx) => (
                           <div
                             key={`${k.kanji}-${idx}`}
+                            onMouseEnter={() => prefetchBatch([k.japaneseSpoken || k.kanji], "ja", "female")}
+                            onTouchStart={() => prefetchBatch([k.japaneseSpoken || k.kanji], "ja", "female")}
                             onClick={() => setSelectedKanjiDetail(k)}
                             style={{
                               backgroundColor: "#ffffff",
@@ -7047,6 +7081,8 @@ export default function EpsBookReader({
 
                                     <button
                                       type="button"
+                                      onMouseEnter={() => prefetchBatch([w.jp], "ja", "female")}
+                                      onTouchStart={() => prefetchBatch([w.jp], "ja", "female")}
                                       onClick={() => handlePlayJpAudio(audioId, w.jp)}
                                       style={{
                                         border: isPlaying ? "1px solid #7c3aed" : "1px solid #cbd5e1",
@@ -7130,6 +7166,8 @@ export default function EpsBookReader({
 
                               <button
                                 type="button"
+                                onMouseEnter={() => prefetchBatch([p.exampleJp], "ja", "female")}
+                                onTouchStart={() => prefetchBatch([p.exampleJp], "ja", "female")}
                                 onClick={() => handlePlayJpAudio(`particle-${idx}`, p.exampleJp)}
                                 style={{
                                   border: isPlaying ? "1px solid #7c3aed" : "1px solid #ddd6fe",
@@ -7992,6 +8030,8 @@ export default function EpsBookReader({
                 {/* Audio Button */}
                 <button
                   type="button"
+                  onMouseEnter={() => prefetchBatch([selectedKanjiDetail.japaneseSpoken || selectedKanjiDetail.kanji], "ja", "female")}
+                  onTouchStart={() => prefetchBatch([selectedKanjiDetail.japaneseSpoken || selectedKanjiDetail.kanji], "ja", "female")}
                   onClick={() => handlePlayJpAudio(`detail-kanji-${selectedKanjiDetail.kanji}`, selectedKanjiDetail.japaneseSpoken || selectedKanjiDetail.kanji)}
                   style={{
                     marginBottom: "16px",
