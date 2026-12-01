@@ -1364,7 +1364,7 @@ export default function KoreanMeaningBookView({
                         )}
                       </div>
 
-                      <div style={{ fontSize: "14px", color: "#334155", lineHeight: "1.6", margin: "10px 0" }}>
+                      <div style={{ fontSize: "16px", fontWeight: "700", color: "#334155", lineHeight: "1.6", margin: "10px 0" }}>
                         <strong style={{ color: "#1d4ed8" }}>प्रयोग:</strong> {renderRuleWithSymbols(gm.usage)}
                       </div>
 
@@ -1374,7 +1374,8 @@ export default function KoreanMeaningBookView({
                           padding: "10px 14px",
                           borderRadius: "8px",
                           border: "1px solid #cbd5e1",
-                          fontSize: "13px",
+                          fontSize: "15px",
+                          fontWeight: "700",
                           color: "#0f172a",
                           margin: "10px 0",
                           whiteSpace: "pre-line"
@@ -1670,7 +1671,7 @@ export default function KoreanMeaningBookView({
                               )}
                             </div>
                             {q.explanation && (
-                              <div style={{ color: "#475569", marginTop: "3px" }}>
+                              <div style={{ fontSize: "15px", fontWeight: "700", color: "#475569", marginTop: "3px" }}>
                                 व्याख्या: {q.explanation}
                               </div>
                             )}

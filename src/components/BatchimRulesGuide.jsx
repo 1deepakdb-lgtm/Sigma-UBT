@@ -1072,7 +1072,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                     </span>
                   </div>
 
-                  <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 10px" }}>
+                  <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 10px" }}>
                     <strong style={{ color: "#15803d" }}>नियम:</strong> {rule.summaryNe}
                   </div>
 
@@ -1200,7 +1200,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                     </div>
                   </div>
 
-                  <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 12px" }}>
+                  <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 12px" }}>
                     <strong style={{ color: "#15803d" }}>नेपाली व्याख्या:</strong> {item.summaryNe}
                   </div>
 
@@ -1323,7 +1323,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                     </div>
                   </div>
 
-                  <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "8px 0 14px" }}>
+                  <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "8px 0 14px" }}>
                     <strong style={{ color: "#15803d" }}>नेपाली व्याख्या:</strong> {item.summaryNe}
                   </div>
 
@@ -1431,7 +1431,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                     </code>
                   </div>
 
-                  <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
+                  <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
                     <strong style={{ color: "#15803d" }}>नेपाली व्याख्या:</strong> {rule.summaryNe}
                   </div>
 
@@ -1548,7 +1548,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
               </span>
             </div>
 
-            <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
+            <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
               <strong style={{ color: "#15803d" }}>प्रयोग हुने क्षेत्रहरू:</strong> {KOREAN_NUMBERS_DATA.sino.usageNe}
             </div>
 
@@ -1626,11 +1626,11 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
               </span>
             </div>
 
-            <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 8px" }}>
+            <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 8px" }}>
               <strong style={{ color: "#15803d" }}>प्रयोग हुने क्षेत्रहरू:</strong> {KOREAN_NUMBERS_DATA.native.usageNe}
             </div>
 
-            <div style={{ fontSize: "13.5px", color: "#b45309", backgroundColor: "#fef3c7", padding: "8px 12px", borderRadius: "8px", border: "1px solid #fde68a", margin: "6px 0 14px", fontWeight: "700" }}>
+            <div style={{ fontSize: "15.5px", color: "#b45309", backgroundColor: "#fef3c7", padding: "8px 12px", borderRadius: "8px", border: "1px solid #fde68a", margin: "6px 0 14px", fontWeight: "700" }}>
               ⚠️ {KOREAN_NUMBERS_DATA.native.ruleNote}
             </div>
 
@@ -1731,7 +1731,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
               </span>
             </div>
 
-            <div style={{ fontSize: "14px", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
+            <div style={{ fontSize: "16px", fontWeight: "700", color: "#166534", lineHeight: "1.6", margin: "6px 0 14px" }}>
               <strong style={{ color: "#15803d" }}>नेपाली व्याख्या:</strong> {GRAMMAR_VERBS_DATA.vst.summaryNe}
             </div>
 
@@ -1789,7 +1789,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                       अर्थ: {pt.meaning}
                     </span>
                   </div>
-                  <div style={{ fontSize: "13.5px", color: "#475569", marginBottom: "10px", lineHeight: "1.5" }}>
+                  <div style={{ fontSize: "15.5px", fontWeight: "700", color: "#475569", marginBottom: "10px", lineHeight: "1.5" }}>
                     <strong>नियम:</strong> {pt.rule}
                   </div>
 
@@ -1848,7 +1848,7 @@ export default function BatchimRulesGuide({ handlePlayAudio, playingAudioId }) {
                       भाव: {ts.meaning}
                     </span>
                   </div>
-                  <div style={{ fontSize: "13.5px", color: "#475569", marginBottom: "10px", lineHeight: "1.5" }}>
+                  <div style={{ fontSize: "15.5px", fontWeight: "700", color: "#475569", marginBottom: "10px", lineHeight: "1.5" }}>
                     <strong>नियम:</strong> {ts.rule}
                   </div>
 

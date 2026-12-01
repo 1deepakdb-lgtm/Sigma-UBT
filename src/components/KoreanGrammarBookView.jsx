@@ -703,7 +703,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                       )}
 
                       {/* Rule Explanation */}
-                      <p style={{ margin: "0 0 16px 0", fontSize: "14px", color: "#334155", lineHeight: "1.6" }}>
+                      <p style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#334155", lineHeight: "1.6" }}>
                         {renderRuleWithSymbols(gp.ruleNe)}
                       </p>
 
@@ -1330,7 +1330,8 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                           padding: "8px 12px",
                           borderRadius: "6px",
                           border: "1px solid #e2e8f0",
-                          fontSize: "12px",
+                          fontSize: "14.5px",
+                          fontWeight: "700",
                           color: "#475569",
                           marginBottom: "14px"
                         }}>
@@ -1339,7 +1340,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                       )}
 
                       {/* Explanation */}
-                      <p style={{ margin: "0 0 16px 0", fontSize: "14px", color: "#334155", lineHeight: "1.6" }}>
+                      <p style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#334155", lineHeight: "1.6" }}>
                         {renderRuleWithSymbols(g.explanationNe)}
                       </p>
 
@@ -1415,7 +1416,8 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                           border: "1px solid #fde68a",
                           borderRadius: "8px",
                           padding: "10px 14px",
-                          fontSize: "13px",
+                          fontSize: "15px",
+                          fontWeight: "700",
                           color: "#92400e"
                         }}>
                           {renderRuleWithSymbols(g.examTip)}
@@ -1500,7 +1502,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                 <div style={{ fontSize: "16px", fontWeight: "700", color: "#dc2626" }}>
                   {selectedComparisonObj.titleNe}
                 </div>
-                <p style={{ margin: "8px 0 0 0", fontSize: "14px", color: "#475569", lineHeight: "1.6" }}>
+                <p style={{ margin: "8px 0 0 0", fontSize: "16px", fontWeight: "700", color: "#475569", lineHeight: "1.6" }}>
                   {selectedComparisonObj.summaryNe}
                 </p>
               </div>
@@ -1537,7 +1539,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                             [A] {selectedComparisonObj.patternA}
                           </span>
                         </div>
-                        <p style={{ margin: 0, fontSize: "14px", color: "#1e3a8a", lineHeight: "1.65", textAlign: "justify" }}>
+                        <p style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#1e3a8a", lineHeight: "1.65", textAlign: "justify" }}>
                           {selectedComparisonObj.patternA_paragraph}
                         </p>
                       </div>
@@ -1564,7 +1566,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                             [B] {selectedComparisonObj.patternB}
                           </span>
                         </div>
-                        <p style={{ margin: 0, fontSize: "14px", color: "#7f1d1d", lineHeight: "1.65", textAlign: "justify" }}>
+                        <p style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#7f1d1d", lineHeight: "1.65", textAlign: "justify" }}>
                           {selectedComparisonObj.patternB_paragraph}
                         </p>
                       </div>
@@ -1592,7 +1594,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                       गहन तुलनात्मक विश्लेषण तथा व्यावहारिक अन्तर (In-Depth Comparative Analysis):
                     </h4>
                   </div>
-                  <p style={{ margin: 0, fontSize: "14px", color: "#334155", lineHeight: "1.7", textAlign: "justify" }}>
+                  <p style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#334155", lineHeight: "1.7", textAlign: "justify" }}>
                     {selectedComparisonObj.inDepthComparisonParagraph}
                   </p>
                 </div>
@@ -1640,7 +1642,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                           <div style={{ fontSize: "12.5px", fontWeight: "800", color: "#1d4ed8", marginBottom: "4px" }}>
                             [A] {selectedComparisonObj.patternA}
                           </div>
-                          <div style={{ fontSize: "13.5px", color: "#1e3a8a", lineHeight: "1.55" }}>
+                          <div style={{ fontSize: "15.5px", fontWeight: "700", color: "#1e3a8a", lineHeight: "1.55" }}>
                             {renderRuleWithSymbols(r.ruleA)}
                           </div>
                         </div>
@@ -1649,7 +1651,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                           <div style={{ fontSize: "12.5px", fontWeight: "800", color: "#b91c1c", marginBottom: "4px" }}>
                             [B] {selectedComparisonObj.patternB}
                           </div>
-                          <div style={{ fontSize: "13.5px", color: "#7f1d1d", lineHeight: "1.55" }}>
+                          <div style={{ fontSize: "15.5px", fontWeight: "700", color: "#7f1d1d", lineHeight: "1.55" }}>
                             {renderRuleWithSymbols(r.ruleB)}
                           </div>
                         </div>
@@ -1777,7 +1779,7 @@ export default function KoreanGrammarBookView({ materials = [], isAdmin = false,
                       EPS-TOPIK परीक्षा ट्र्याप र गोल्डेन नियम (Exam Strategy & Warning):
                     </strong>
                   </div>
-                  <p style={{ margin: 0, fontSize: "14px", color: "#881337", lineHeight: "1.65", textAlign: "justify" }}>
+                  <p style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#881337", lineHeight: "1.65", textAlign: "justify" }}>
                     {renderRuleWithSymbols(selectedComparisonObj.examTrapParagraph || selectedComparisonObj.examTrapNe)}
                   </p>
                 </div>
