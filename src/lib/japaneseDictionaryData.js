@@ -95,7 +95,7 @@ export function romajiToNepaliPhonetic(romaji) {
 /**
  * 120+ Curated Core Japanese Vocabulary for JLPT N5/N4, JFT-Basic & Daily Work/Life
  */
-export const JAPANESE_VOCABULARY = [
+const JAPANESE_CORE_VOCABULARY = [
   // ── 1. Greetings & Etiquette (挨拶 · अभिवादन) ─────────────────────
   {
     japanese: "こんにちは",
@@ -1570,6 +1570,12 @@ export const JAPANESE_VOCABULARY = [
 ];
 
 import { KANJI_1000_LIST } from './kanji1000Data.js';
+import { JAPANESE_EXTENDED_VOCABULARY } from './japaneseVocab1000Data.js';
+
+export const JAPANESE_VOCABULARY = [
+  ...JAPANESE_CORE_VOCABULARY.map(v => ({ jlpt: 5, ...v })),
+  ...JAPANESE_EXTENDED_VOCABULARY
+];
 
 export const JAPANESE_KANJI_LIST = KANJI_1000_LIST;
 
@@ -1589,10 +1595,16 @@ export function searchJapaneseDictionary(query, filter = 'all') {
     source = JAPANESE_VOCABULARY;
   } else if (filter && /^n[1-5]$/i.test(filter)) {
     const targetJlpt = parseInt(filter.replace(/^n/i, ''), 10);
-    source = KANJI_1000_LIST.filter(k => k.jlpt === targetJlpt);
+    source = [
+      ...JAPANESE_VOCABULARY.filter(v => v.jlpt === targetJlpt),
+      ...KANJI_1000_LIST.filter(k => k.jlpt === targetJlpt)
+    ];
   } else if (filter?.startsWith('jlpt-')) {
     const targetJlpt = parseInt(filter.replace('jlpt-', ''), 10);
-    source = KANJI_1000_LIST.filter(k => k.jlpt === targetJlpt);
+    source = [
+      ...JAPANESE_VOCABULARY.filter(v => v.jlpt === targetJlpt),
+      ...KANJI_1000_LIST.filter(k => k.jlpt === targetJlpt)
+    ];
   }
 
   if (!query || !query.trim()) return source;

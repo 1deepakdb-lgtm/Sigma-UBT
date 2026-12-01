@@ -760,15 +760,17 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
   function handleFilterChange(newFilter) {
     setJapaneseFilter(newFilter);
+    setDisplayLimit(24);
     fetchDictionary(searchQuery.trim(), activeLang, newFilter);
   }
 
   async function fetchDictionary(q, langOverride, filterOverride) {
     const targetLang = langOverride !== undefined ? langOverride : activeLang;
     const targetFilter = filterOverride !== undefined ? filterOverride : japaneseFilter;
+    const fetchLimit = targetLang === 'ja' ? 3500 : 120;
     setLoading(true);
     try {
-      const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}&lang=${targetLang}&filter=${encodeURIComponent(targetFilter)}&limit=120`);
+      const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}&lang=${targetLang}&filter=${encodeURIComponent(targetFilter)}&limit=${fetchLimit}`);
       const data = await res.json();
       if (data.results && data.results.length > 0) {
         setResults(data.results);
@@ -778,7 +780,10 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
         // Save to offline storage for instantaneous access without internet
         try {
           if (!q && (targetFilter === 'all' || !targetFilter)) {
-            localStorage.setItem(`offline_dict_cache_${targetLang}`, JSON.stringify(data.results));
+            const cachePayload = targetLang === 'ja'
+              ? data.results.map(({ audio, ...rest }) => rest)
+              : data.results;
+            localStorage.setItem(`offline_dict_cache_${targetLang}`, JSON.stringify(cachePayload));
           }
         } catch (e) {}
 
@@ -2427,14 +2432,14 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
             width: "100%"
           }}>
             {[
-              { id: 'all', label: 'All' },
+              { id: 'all', label: 'All (2,940)' },
               { id: 'kanji', label: '1000 Kanji' },
-              { id: 'n5', label: 'N5 (81)' },
-              { id: 'n4', label: 'N4 (168)' },
-              { id: 'n3', label: 'N3 (321)' },
-              { id: 'n2', label: 'N2 (254)' },
-              { id: 'n1', label: 'N1 (182)' },
-              { id: 'vocab', label: 'Vocabulary' }
+              { id: 'n5', label: 'N5 (591)' },
+              { id: 'n4', label: 'N4 (577)' },
+              { id: 'n3', label: 'N3 (737)' },
+              { id: 'n2', label: 'N2 (630)' },
+              { id: 'n1', label: 'N1 (405)' },
+              { id: 'vocab', label: 'Vocabulary (1,934)' }
             ].map((f) => {
               const isActive = japaneseFilter === f.id;
               return (
