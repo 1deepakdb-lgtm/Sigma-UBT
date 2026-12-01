@@ -1084,30 +1084,6 @@ export default function EpsBookReader({
   const [kanjiVisibleLimit, setKanjiVisibleLimit] = useState(60);
   const [japaneseR2Data, setJapaneseR2Data] = useState(null);
 
-  // QuickPlay Preload: Warm up Japanese Kanji & Meaning static audio into RAM when Japanese section is active
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (studyLanguage !== 'japanese' && studyLanguage !== 'both') return;
-    try {
-      const priorityUrls = [];
-      JAPANESE_TOPIC_VOCABULARY.forEach(g => (g.words || []).forEach(w => {
-        if (w.jp && japaneseAudioMap[w.jp]) priorityUrls.push(japaneseAudioMap[w.jp]);
-      }));
-      JAPANESE_PARTICLES_GUIDE.forEach(p => {
-        if (p.exampleJp && japaneseAudioMap[p.exampleJp]) priorityUrls.push(japaneseAudioMap[p.exampleJp]);
-      });
-      if (Array.isArray(KANJI_1000_LIST)) {
-        KANJI_1000_LIST.slice(0, 80).forEach(k => {
-          const sp = (k.japaneseSpoken || k.kanji || '').trim();
-          if (sp && japaneseAudioMap[sp]) priorityUrls.push(japaneseAudioMap[sp]);
-        });
-      }
-      if (priorityUrls.length > 0) {
-        prefetchBatch(priorityUrls, 'ja', 'female');
-      }
-    } catch (_) {}
-  }, [studyLanguage, activeJapaneseFolder]);
-
   const handlePlayJpAudio = (arg1, arg2, arg3) => {
     if (typeof window === 'undefined') return;
     let id = arg1;
@@ -1304,6 +1280,30 @@ export default function EpsBookReader({
       return true;
     });
   }, [kanjiLevelFilter, kanjiSearchQuery]);
+
+  // QuickPlay Preload: Warm up Japanese Kanji & Meaning static audio into RAM when Japanese section is active
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (studyLanguage !== 'japanese' && studyLanguage !== 'both') return;
+    try {
+      const priorityUrls = [];
+      JAPANESE_TOPIC_VOCABULARY.forEach(g => (g.words || []).forEach(w => {
+        if (w.jp && japaneseAudioMap[w.jp]) priorityUrls.push(japaneseAudioMap[w.jp]);
+      }));
+      JAPANESE_PARTICLES_GUIDE.forEach(p => {
+        if (p.exampleJp && japaneseAudioMap[p.exampleJp]) priorityUrls.push(japaneseAudioMap[p.exampleJp]);
+      });
+      if (Array.isArray(filteredKanji)) {
+        filteredKanji.slice(0, kanjiVisibleLimit).forEach(k => {
+          const sp = (k.japaneseSpoken || k.kanji || '').trim();
+          if (sp && japaneseAudioMap[sp]) priorityUrls.push(japaneseAudioMap[sp]);
+        });
+      }
+      if (priorityUrls.length > 0) {
+        prefetchBatch(priorityUrls, 'ja', 'female');
+      }
+    } catch (_) {}
+  }, [studyLanguage, activeJapaneseFolder, filteredKanji, kanjiVisibleLimit]);
 
   // Multi-Folder Books Library State
   const DEFAULT_FOLDERS = [
@@ -6898,11 +6898,16 @@ export default function EpsBookReader({
                         gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
                         gap: "12px"
                       }}>
-                        {visibleKanji.map((k, idx) => (
+                        {visibleKanji.map((k, idx) => {
+                          const textToSpeak = k.japaneseSpoken || k.kanji;
+                          const kanjiAudioId = `kanji-card-${k.kanji}-${idx}`;
+                          const isPlaying = playingJpAudioId === kanjiAudioId;
+
+                          return (
                           <div
                             key={`${k.kanji}-${idx}`}
-                            onMouseEnter={() => prefetchBatch([k.japaneseSpoken || k.kanji], "ja", "female")}
-                            onTouchStart={() => prefetchBatch([k.japaneseSpoken || k.kanji], "ja", "female")}
+                            onMouseEnter={() => prefetchBatch([textToSpeak], "ja", "female")}
+                            onTouchStart={() => prefetchBatch([textToSpeak], "ja", "female")}
                             onClick={() => setSelectedKanjiDetail(k)}
                             style={{
                               backgroundColor: "#ffffff",
@@ -6931,9 +6936,42 @@ export default function EpsBookReader({
                                 JLPT N{k.jlpt}
                               </span>
 
-                              <span style={{ fontSize: "12.5px", color: "#475569", fontWeight: "700" }}>
-                                {k.strokes} 画
-                              </span>
+                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                <span style={{ fontSize: "12.5px", color: "#475569", fontWeight: "700" }}>
+                                  {k.strokes} 画
+                                </span>
+                                <button
+                                  type="button"
+                                  onMouseEnter={() => prefetchBatch([textToSpeak], "ja", "female")}
+                                  onTouchStart={() => prefetchBatch([textToSpeak], "ja", "female")}
+                                  onClick={(e) => {
+                                    if (e && e.stopPropagation) e.stopPropagation();
+                                    handlePlayJpAudio(kanjiAudioId, textToSpeak);
+                                  }}
+                                  title="उच्चारण सुन्नुहोस्"
+                                  style={{
+                                    width: "28px",
+                                    height: "28px",
+                                    minWidth: "28px",
+                                    minHeight: "28px",
+                                    borderRadius: "50%",
+                                    border: isPlaying ? "1.5px solid #1d4ed8" : "1.5px solid #cbd5e1",
+                                    backgroundColor: isPlaying ? "#2563eb" : "#ffffff",
+                                    color: isPlaying ? "#ffffff" : "#2563eb",
+                                    boxShadow: isPlaying ? "0 0 0 3px rgba(37,99,235,0.25)" : "0 1px 3px rgba(0,0,0,0.06)",
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: "11px",
+                                    flexShrink: 0,
+                                    padding: 0,
+                                    transition: "all 0.15s ease"
+                                  }}
+                                >
+                                  {isPlaying ? "🔊" : "🔈"}
+                                </button>
+                              </div>
                             </div>
 
                             {/* Big Character Display */}
@@ -6981,7 +7019,8 @@ export default function EpsBookReader({
                               </div>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {/* Load More Button */}
