@@ -5728,7 +5728,7 @@ export default function EpsBookReader({
       {/* ============================================================== */}
       {(studyLanguage === "japanese" || studyLanguage === "both") && (
         <div style={{ marginTop: studyLanguage === "both" ? "40px" : "0" }}>
-          {studyLanguage === "both" && (
+          {studyLanguage === "both" && !isJapaneseFolderOpen && (
             <div style={{
               display: "flex",
               alignItems: "center",
@@ -5752,7 +5752,8 @@ export default function EpsBookReader({
             </div>
           )}
 
-          {/* Japanese Folder Selection Tabs */}
+          {/* Japanese Folder Selection Tabs (Shown when NO folder is entered) */}
+          {!isJapaneseFolderOpen && (
           <div
             className="book-tabs-container"
             style={{
@@ -5788,6 +5789,9 @@ export default function EpsBookReader({
                   onClick={() => {
                     setActiveJapaneseFolder(folder.name);
                     setIsJapaneseFolderOpen(true);
+                    if (typeof window !== "undefined") {
+                      window.history.pushState({ epsFolderOpen: true }, "");
+                    }
                   }}
                   style={{
                     display: "flex",
@@ -5884,8 +5888,49 @@ export default function EpsBookReader({
             })}
             </div>
           </div>
+          )}
 
-          {/* ACTIVE JAPANESE FOLDER CONTENT VIEWS */}
+          {/* ACTIVE JAPANESE FOLDER CONTENT VIEWS (Opened in dedicated page over this tab) */}
+          {isJapaneseFolderOpen && (
+          <div id="japanese-book-active-content">
+            {/* TOP NAVIGATION: BACK BUTTON ONLY (HIDDEN ON MOBILE APPS - USES MOBILE GESTURE NAVIGATION) */}
+            {!isMobileApp && (
+              <div className="back-to-books-container hide-on-mobile-apps" style={{ marginBottom: "20px", display: "flex", alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="back-to-books-btn hide-on-mobile-apps"
+                  data-btn="back-to-books"
+                  onClick={() => setIsJapaneseFolderOpen(false)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "10px 22px",
+                    backgroundColor: "#1e3a8a",
+                    backgroundImage: "linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "10px",
+                    fontWeight: "800",
+                    fontSize: "14px",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                    boxShadow: "0 3px 10px rgba(30, 58, 138, 0.3)"
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#172554";
+                    e.currentTarget.style.backgroundImage = "linear-gradient(135deg, #172554 0%, #1e3a8a 100%)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "#1e3a8a";
+                    e.currentTarget.style.backgroundImage = "linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)";
+                  }}
+                >
+                  <span style={{ fontSize: "16px", fontWeight: "900" }}>←</span>
+                  <span>Back to Books</span>
+                </button>
+              </div>
+            )}
           {(() => {
             // ─────────────────────────────────────────────────────────
             // 1. JLPT N5 & N4 (Minna no Nihongo 50 Lessons)
@@ -7826,6 +7871,8 @@ export default function EpsBookReader({
 
             return null;
           })()}
+          </div>
+          )}
 
           {/* Interactive Minna no Nihongo Lesson Detail Modal */}
           {viewingMinnaLesson && (
