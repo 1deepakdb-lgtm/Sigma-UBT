@@ -2153,7 +2153,7 @@ const StudentDashboard = () => {
 
       {/* Top Navbar */}
       <div style={topNavStyle} className="unified-app-top-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minWidth: "150px", maxWidth: "220px", marginRight: "16px" }}>
+        <div className="student-nav-brand" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minWidth: "150px", maxWidth: "220px", marginRight: "16px" }}>
           {logoWatermark && (
             <img src={logoWatermark} alt="Institute Logo" style={{ height: "28px", borderRadius: "4px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }} />
           )}
@@ -2229,6 +2229,7 @@ const StudentDashboard = () => {
         {/* Dark / Light Theme Toggle Button in Menu Bar */}
         <button
           type="button"
+          className="student-theme-toggle"
           onClick={toggleTheme}
           title={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
           aria-label={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
@@ -2541,14 +2542,43 @@ const StudentDashboard = () => {
           }
         }
         @media (max-width: 1024px) {
-          :global(.student-desktop-tabs) {
-            display: none !important;
+          :global(.unified-app-top-header) {
+            flex-wrap: wrap !important;
+            row-gap: 6px !important;
+            padding-left: 12px !important;
+            padding-right: 12px !important;
+          }
+          :global(.student-nav-brand) {
+            min-width: 0 !important;
+            max-width: calc(100% - 140px) !important;
+            margin-right: 8px !important;
+            order: 1 !important;
+          }
+          :global(.student-theme-toggle) {
+            order: 2 !important;
+            margin-left: auto !important;
           }
           :global(.student-desktop-logout) {
-            display: none !important;
+            display: inline-flex !important;
+            order: 3 !important;
+          }
+          :global(.student-desktop-tabs) {
+            display: flex !important;
+            order: 4 !important;
+            flex: 1 0 100% !important;
+            width: 100% !important;
+            justify-content: flex-start !important;
+            overflow-x: auto !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+            padding-top: 6px !important;
+            margin-left: 0 !important;
+            scrollbar-width: none !important;
+          }
+          :global(.student-desktop-tabs::-webkit-scrollbar) {
+            display: none;
           }
           :global(.student-mobile-menu-btn) {
-            display: inline-flex !important;
+            display: none !important;
           }
           :global(.student-bottom-nav) {
             display: flex !important;
@@ -4684,7 +4714,7 @@ const StudentDashboard = () => {
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             <polyline points="9 22 9 12 15 12 15 22"/>
           </svg>
-          <span style={{ fontSize: "11px", fontWeight: activeTab === "home" ? 800 : 600, marginTop: "2px" }}>Home</span>
+          <span style={{ fontSize: "11px", fontWeight: activeTab === "home" ? 800 : 600, marginTop: "2px" }}>Dashboard</span>
         </button>
 
         {/* 2. Exams / Mock */}

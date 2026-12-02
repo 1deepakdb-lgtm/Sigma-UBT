@@ -243,6 +243,7 @@ export default function Navbar({
     >
       {/* Left Section: Brand / Logo Section */}
       <div
+        className="navbar-brand-slot"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -300,6 +301,7 @@ export default function Navbar({
 
       {/* Right Section: Desktop Navigation & Mobile 3-line Menu Button */}
       <div
+        className="navbar-right-group"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -815,7 +817,7 @@ export default function Navbar({
                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                 <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
-              <span style={getBottomLabelStyle(activeTab === 'home')}>Home</span>
+              <span style={getBottomLabelStyle(activeTab === 'home')}>Dashboard</span>
             </button>
 
             <button
@@ -877,7 +879,7 @@ export default function Navbar({
 
       {/* Global Responsive Styles for Navbar */}
       <style jsx>{`
-        @media (min-width: 860px) {
+        @media (min-width: 1025px) {
           :global(.desktop-nav-menu) {
             display: flex !important;
           }
@@ -894,29 +896,60 @@ export default function Navbar({
             display: none !important;
           }
         }
-        @media (max-width: 859px) {
-          :global(.desktop-nav-menu) {
-            display: none !important;
+        @media (max-width: 1024px) {
+          :global(.unified-app-top-header) {
+            flex-wrap: wrap !important;
+            row-gap: 6px !important;
+            padding-left: 12px !important;
+            padding-right: 12px !important;
+          }
+          :global(.navbar-brand-slot) {
+            order: 1 !important;
+            margin-right: 8px !important;
+            min-width: 0 !important;
+            max-width: calc(100% - 95px) !important;
+          }
+          :global(.navbar-brand-slot > div:last-child) {
+            overflow: hidden !important;
+          }
+          :global(.navbar-brand-slot > div:last-child > div) {
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }
+          :global(.navbar-right-group) {
+            display: contents !important;
+          }
+          :global(.desktop-logout-btn) {
+            display: inline-flex !important;
+            order: 2 !important;
+            margin-left: auto !important;
           }
           :global(.desktop-divider) {
             display: none !important;
           }
-          :global(.desktop-logout-btn) {
-            display: none !important;
+          :global(.desktop-nav-menu) {
+            display: flex !important;
+            order: 3 !important;
+            flex: 1 0 100% !important;
+            width: 100% !important;
+            flex-wrap: nowrap !important;
+            justify-content: flex-start !important;
+            overflow-x: auto !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+            padding: 6px 0 2px 0 !important;
+            scrollbar-width: none !important;
+          }
+          :global(.desktop-nav-menu::-webkit-scrollbar) {
+            display: none;
           }
           :global(.mobile-hamburger-btn) {
-            display: inline-flex !important;
+            display: none !important;
           }
           :global(.navbar-bottom-nav) {
             display: flex !important;
           }
           :global(body) {
             padding-bottom: 68px !important;
-          }
-        }
-        @media (min-width: 860px) {
-          :global(.navbar-bottom-nav) {
-            display: none !important;
           }
         }
         :global(.navbar-bottom-nav button),
