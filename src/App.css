@@ -126,20 +126,14 @@ body.pdf-open .institute-mobile-menu-btn {
 }
 
 /* =========================================================================
-   ZERO-FLASH RESPONSIVE NAVIGATION RULES (Always keep Top Menubar & Logout visible)
+   ZERO-FLASH RESPONSIVE NAVIGATION RULES (Prevents Menus Leaking on Refresh)
    ========================================================================= */
 
-/* Always show top navigation tab bars, menu bars, and Logout buttons across all devices, app & web (except PDF fullscreen) */
-body:not(.pdf-open) .desktop-nav-menu,
-body:not(.pdf-open) .student-desktop-tabs,
-body:not(.pdf-open) .institute-desktop-tabs {
-  display: flex !important;
-}
-
-body:not(.pdf-open) .desktop-logout-btn,
-body:not(.pdf-open) .student-desktop-logout,
-body:not(.pdf-open) .institute-desktop-logout {
-  display: inline-flex !important;
+/* Default desktop display for tab bars and nav menus */
+.desktop-nav-menu,
+.student-desktop-tabs,
+.institute-desktop-tabs {
+  display: flex;
 }
 
 /* Default hidden for bottom bars and mobile drawer toggles */
@@ -152,16 +146,22 @@ body:not(.pdf-open) .institute-desktop-logout {
   display: none;
 }
 
-/* On mobile / tablet screens (< 1025px): Keep top navigation bar + Logout visible cleanly AND show bottom bar */
+/* On mobile / tablet screens (< 1025px): NEVER show desktop navigation menus, even during initial paint/refresh */
 @media (max-width: 1024px) {
-  .desktop-divider {
+  .desktop-nav-menu,
+  .student-desktop-tabs,
+  .institute-desktop-tabs,
+  .desktop-divider,
+  .desktop-logout-btn,
+  .student-desktop-logout,
+  .institute-desktop-logout {
     display: none !important;
   }
 
   .mobile-hamburger-btn,
   .student-mobile-menu-btn,
   .institute-mobile-menu-btn {
-    display: none !important;
+    display: inline-flex !important;
   }
 
   body:not(.pdf-open) .navbar-bottom-nav,
@@ -169,6 +169,24 @@ body:not(.pdf-open) .institute-desktop-logout {
   body:not(.pdf-open) .institute-bottom-nav {
     display: flex !important;
   }
+}
+
+/* In Mobile Apps, PWA standalone, and Native APK: strictly enforce mobile view and NEVER leak desktop menus */
+.is-mobile-app .desktop-nav-menu,
+.is-mobile-app .student-desktop-tabs,
+.is-mobile-app .institute-desktop-tabs,
+.is-mobile-app .desktop-divider,
+.is-mobile-app .desktop-logout-btn,
+.is-mobile-app .student-desktop-logout,
+.is-mobile-app .institute-desktop-logout,
+.is-pwa-standalone .desktop-nav-menu,
+.is-pwa-standalone .student-desktop-tabs,
+.is-pwa-standalone .institute-desktop-tabs,
+.is-pwa-standalone .desktop-divider,
+.is-pwa-standalone .desktop-logout-btn,
+.is-pwa-standalone .student-desktop-logout,
+.is-pwa-standalone .institute-desktop-logout {
+  display: none !important;
 }
 
 @media (min-width: 1025px) {

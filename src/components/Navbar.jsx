@@ -910,53 +910,17 @@ export default function Navbar({
           }
         }
         @media (max-width: 1024px) {
-          :global(.unified-app-top-header) {
-            flex-wrap: wrap !important;
-            row-gap: 6px !important;
-            padding-left: 12px !important;
-            padding-right: 12px !important;
-          }
-          :global(.navbar-brand-slot) {
-            order: 1 !important;
-            margin-right: 8px !important;
-            min-width: 0 !important;
-            max-width: calc(100% - 95px) !important;
-          }
-          :global(.navbar-brand-slot > div:last-child) {
-            overflow: hidden !important;
-          }
-          :global(.navbar-brand-slot > div:last-child > div) {
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-          }
-          :global(.navbar-right-group) {
-            display: contents !important;
-          }
-          :global(.desktop-logout-btn) {
-            display: inline-flex !important;
-            order: 2 !important;
-            margin-left: auto !important;
+          :global(.desktop-nav-menu) {
+            display: none !important;
           }
           :global(.desktop-divider) {
             display: none !important;
           }
-          :global(.desktop-nav-menu) {
-            display: flex !important;
-            order: 3 !important;
-            flex: 1 0 100% !important;
-            width: 100% !important;
-            flex-wrap: nowrap !important;
-            justify-content: flex-start !important;
-            overflow-x: auto !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-            padding: 6px 0 2px 0 !important;
-            scrollbar-width: none !important;
-          }
-          :global(.desktop-nav-menu::-webkit-scrollbar) {
-            display: none;
+          :global(.desktop-logout-btn) {
+            display: none !important;
           }
           :global(.mobile-hamburger-btn) {
-            display: none !important;
+            display: inline-flex !important;
           }
           :global(.navbar-bottom-nav) {
             display: flex !important;

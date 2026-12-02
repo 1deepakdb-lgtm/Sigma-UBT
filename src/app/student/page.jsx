@@ -2542,43 +2542,14 @@ const StudentDashboard = () => {
           }
         }
         @media (max-width: 1024px) {
-          :global(.unified-app-top-header) {
-            flex-wrap: wrap !important;
-            row-gap: 6px !important;
-            padding-left: 12px !important;
-            padding-right: 12px !important;
-          }
-          :global(.student-nav-brand) {
-            min-width: 0 !important;
-            max-width: calc(100% - 140px) !important;
-            margin-right: 8px !important;
-            order: 1 !important;
-          }
-          :global(.student-theme-toggle) {
-            order: 2 !important;
-            margin-left: auto !important;
+          :global(.student-desktop-tabs) {
+            display: none !important;
           }
           :global(.student-desktop-logout) {
-            display: inline-flex !important;
-            order: 3 !important;
-          }
-          :global(.student-desktop-tabs) {
-            display: flex !important;
-            order: 4 !important;
-            flex: 1 0 100% !important;
-            width: 100% !important;
-            justify-content: flex-start !important;
-            overflow-x: auto !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-            padding-top: 6px !important;
-            margin-left: 0 !important;
-            scrollbar-width: none !important;
-          }
-          :global(.student-desktop-tabs::-webkit-scrollbar) {
-            display: none;
+            display: none !important;
           }
           :global(.student-mobile-menu-btn) {
-            display: none !important;
+            display: inline-flex !important;
           }
           :global(.student-bottom-nav) {
             display: flex !important;

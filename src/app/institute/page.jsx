@@ -4388,53 +4388,22 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         }
 
         @media (max-width: 1024px) {
-          :global(.institute-top-nav) {
-            position: sticky !important;
-            height: auto !important;
-            min-height: 64px !important;
-            max-height: none !important;
-            padding: 8px 12px !important;
-            padding-top: var(--app-header-top-clearance, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
-            overflow-x: visible !important;
-          }
-          :global(.institute-nav-spacer) {
+          :global(.institute-desktop-tabs) {
             display: none !important;
+          }
+          :global(.institute-desktop-logout) {
+            display: none !important;
+          }
+          :global(.institute-mobile-menu-btn) {
+            display: inline-flex !important;
+          }
+          :global(.institute-top-nav) {
+            padding: 0 14px !important;
+            overflow-x: visible !important;
           }
           :global(.institute-nav-inner) {
             min-width: 0 !important;
             width: 100% !important;
-            flex-wrap: wrap !important;
-            row-gap: 6px !important;
-          }
-          :global(.institute-nav-left) {
-            order: 1 !important;
-            margin-right: 8px !important;
-            max-width: calc(100% - 145px) !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-          }
-          :global(.institute-desktop-logout) {
-            display: flex !important;
-            order: 2 !important;
-            margin-left: auto !important;
-          }
-          :global(.institute-desktop-tabs) {
-            display: flex !important;
-            order: 3 !important;
-            flex: 1 0 100% !important;
-            width: 100% !important;
-            justify-content: flex-start !important;
-            overflow-x: auto !important;
-            margin-left: 0 !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
-            padding-top: 6px !important;
-            scrollbar-width: none !important;
-          }
-          :global(.institute-desktop-tabs::-webkit-scrollbar) {
-            display: none;
-          }
-          :global(.institute-mobile-menu-btn) {
-            display: none !important;
           }
           :global(.institute-bottom-nav) {
             display: flex !important;
@@ -4469,6 +4438,27 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         }
 
         @media (max-width: 1024px) and (orientation: landscape) and (max-height: 550px) and (pointer: coarse) {
+          :global(.institute-landscape-menu-toggle) {
+            display: inline-flex !important;
+          }
+          :global(.institute-top-nav) {
+            transform: translateY(-100%) !important;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+          }
+          :global(.institute-top-nav.revealed) {
+            transform: translateY(0) !important;
+          }
+          :global(.institute-bottom-nav) {
+            transform: translateY(100%) !important;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+          }
+          :global(.institute-bottom-nav.revealed) {
+            transform: translateY(0) !important;
+          }
+          :global(.institute-nav-spacer) {
+            height: 0px !important;
+            min-height: 0px !important;
+          }
           :global(body) {
             padding-bottom: 80px !important;
           }
