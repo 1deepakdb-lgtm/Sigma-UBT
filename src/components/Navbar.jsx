@@ -78,6 +78,7 @@ export default function Navbar({
   ];
 
   const instituteTabs = [
+    { id: 'dashboard', label: 'Dashboard' },
     { id: 'billing', label: 'Billing' },
     { id: 'listening', label: 'Study Materials' },
     { id: 'dictionary', label: 'Dictionary' },
@@ -742,6 +743,18 @@ export default function Navbar({
 
         {role === 'institute' && (
           <>
+            <button
+              type="button"
+              onClick={() => { setMobileMenuOpen(false); onTabChange ? onTabChange('dashboard') : router.push('/institute?tab=dashboard'); }}
+              style={getBottomNavStyle(activeTab === 'dashboard')}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill={activeTab === 'dashboard' ? '#38bdf8' : 'none'} stroke={activeTab === 'dashboard' ? '#38bdf8' : '#94a3b8'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+              <span style={getBottomLabelStyle(activeTab === 'dashboard')}>Dashboard</span>
+            </button>
+
             <button
               type="button"
               onClick={() => { setMobileMenuOpen(false); onTabChange ? onTabChange('billing') : router.push('/institute?tab=billing'); }}

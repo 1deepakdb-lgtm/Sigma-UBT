@@ -1748,6 +1748,10 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           </div>
 
           <div style={menuContainerStyle} className="institute-desktop-tabs">
+            <button onClick={() => handleTabChange("dashboard")} style={getNavBtnStyle("dashboard")}>
+              Dashboard
+            </button>
+
             <button onClick={() => handleTabChange("billing")} style={getNavBtnStyle("billing")}>
               Billing
             </button>
@@ -1942,6 +1946,14 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
             </button>
 
             <button
+              onClick={() => { handleTabChange("dashboard"); setMobileMenuOpen(false); }}
+              style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "dashboard" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "dashboard" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "dashboard" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
+            >
+              <span>📊</span>
+              <span>Dashboard</span>
+            </button>
+
+            <button
               onClick={() => { handleTabChange("billing"); setMobileMenuOpen(false); }}
               style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "billing" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "billing" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "billing" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
             >
@@ -2049,6 +2061,55 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <span>Auto Rotate</span>
               <span>🔄</span>
             </button>
+          </div>
+        )}
+
+        {activeTab === "dashboard" && (
+          <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+            <div style={{ textAlign: "center", marginBottom: "22px" }}>
+              <h1 style={{ color: "#111827", margin: "0 0 8px 0", fontSize: "24px", fontWeight: "800" }}>
+                Dashboard
+              </h1>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "5px 16px", backgroundColor: "#eff6ff", borderRadius: "20px", border: "1px solid #bfdbfe" }}>
+                <span style={{ fontSize: "13px", color: "#1e3a8a", fontWeight: "700" }}>
+                  Welcome, {instituteName || "Institute"}
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px" }}>
+              {[
+                { tab: "billing", title: "Billing", icon: "💳", bg: "linear-gradient(145deg, #dcfce7 0%, #bbf7d0 100%)", border: "#86efac" },
+                { tab: "listening", title: "Study Materials", icon: "🎧", bg: "linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%)", border: "#93c5fd" },
+                { tab: "dictionary", title: "Dictionary", icon: "📖", bg: "linear-gradient(145deg, #f3e8ff 0%, #e9d5ff 100%)", border: "#d8b4fe" },
+                { tab: "news", title: "Notice", icon: "📢", bg: "linear-gradient(145deg, #ede9fe 0%, #ddd6fe 100%)", border: "#c4b5fd" },
+                ...(userRole !== "staff" ? [{ tab: "students", title: "Manage Students", icon: "👥", bg: "linear-gradient(145deg, #fef3c7 0%, #fde68a 100%)", border: "#fcd34d" }] : []),
+                { tab: "about", title: "About Us", icon: "ℹ️", bg: "linear-gradient(145deg, #f1f5f9 0%, #e2e8f0 100%)", border: "#cbd5e1" }
+              ].map((card) => (
+                <button
+                  key={card.tab}
+                  type="button"
+                  onClick={() => handleTabChange(card.tab)}
+                  style={{
+                    background: card.bg,
+                    border: `1.5px solid ${card.border}`,
+                    borderRadius: "16px",
+                    padding: "22px 14px",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "10px",
+                    cursor: "pointer",
+                    boxShadow: "0 4px 12px rgba(15, 23, 42, 0.06)",
+                    transition: "transform 0.15s ease"
+                  }}
+                >
+                  <span style={{ fontSize: "30px", lineHeight: 1 }}>{card.icon}</span>
+                  <span style={{ fontSize: "15px", fontWeight: "800", color: "#0f172a" }}>{card.title}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -4155,6 +4216,29 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           WebkitBackdropFilter: 'blur(12px)'
         }}
       >
+        <button
+          type="button"
+          onClick={() => handleTabChange("dashboard")}
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '4px 0',
+            color: activeTab === 'dashboard' ? '#38bdf8' : '#94a3b8'
+          }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill={activeTab === 'dashboard' ? '#38bdf8' : 'none'} stroke={activeTab === 'dashboard' ? '#38bdf8' : '#94a3b8'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          <span style={{ fontSize: '10.5px', fontWeight: activeTab === 'dashboard' ? 800 : 600, marginTop: '3px' }}>Dashboard</span>
+        </button>
+
         <button
           type="button"
           onClick={() => handleTabChange("billing")}

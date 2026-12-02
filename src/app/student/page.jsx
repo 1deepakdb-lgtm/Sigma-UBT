@@ -2642,7 +2642,7 @@ const StudentDashboard = () => {
             {/* Screen Title */}
             <div style={{ textAlign: "center", marginBottom: "16px" }}>
               <h1 style={{ color: "#111827", margin: "0 0 12px 0", fontSize: "24px", fontWeight: "800", letterSpacing: "-0.3px" }}>
-                Home
+                Dashboard
               </h1>
 
               {/* User Welcome Badge */}
