@@ -3773,12 +3773,12 @@ export default function EpsBookReader({
               alignItems: "center",
               justifyContent: "center",
               background: isPlaying
-                ? "rgba(5, 150, 105, 0.28)" // Transparent Emerald Green when playing
-                : "rgba(30, 58, 138, 0.25)", // Transparent Royal Blue by default
+                ? "rgba(37, 99, 235, 0.48)" // Transparent Blue when playing
+                : "rgba(37, 99, 235, 0.40)", // Transparent Blue tint by default
               backdropFilter: "blur(6px)",
               WebkitBackdropFilter: "blur(6px)",
               color: "#ffffff",
-              border: isPlaying ? "2px solid rgba(110, 231, 183, 0.55)" : "2px solid rgba(147, 197, 253, 0.5)",
+              border: isPlaying ? "2px solid rgba(147, 197, 253, 0.78)" : "2px solid rgba(147, 197, 253, 0.6)",
               boxShadow: isPlaying
                 ? "0 0 24px rgba(16, 185, 129, 0.8), 0 6px 16px rgba(0, 0, 0, 0.4)"
                 : "0 8px 24px rgba(37, 99, 235, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)",
