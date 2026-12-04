@@ -59,14 +59,20 @@ export async function GET(req) {
       );
 
       if (hasRealInstitute) {
-        // Enrolled institute child inherits institute package access
-        isGoogleOrFree = false;
-        if (user.batch && !isShiftOnly && !user.batch.toLowerCase().includes('google') && !user.batch.toLowerCase().includes('free')) {
+        // Enrolled institute child uses institute-assigned package (or Free Student Access if explicitly cleared to free)
+        const isExplicitFreeBatch = Boolean(user.batch && user.batch.toLowerCase().includes('free'));
+        if (isExplicitFreeBatch) {
+          studentPackage = 'Free Student Access';
+          isGoogleOrFree = true;
+        } else if (user.batch && !isShiftOnly && !user.batch.toLowerCase().includes('google')) {
           studentPackage = user.batch;
+          isGoogleOrFree = false;
         } else if (user.institute?.examPackage) {
           studentPackage = user.institute.examPackage;
+          isGoogleOrFree = false;
         } else {
           studentPackage = (user.institute?.language === 'japanese' || user.language === 'japanese') ? 'Full Mock Test' : 'Full Set UBT';
+          isGoogleOrFree = false;
         }
       } else {
         // Self-registered / Google student

@@ -362,9 +362,25 @@ const StudentExam = () => {
         (typeof examId === "string" && id?.toString() === decodeURIComponent(examId))
       );
 
-      // All UBT exams have free access for all students unconditionally
-      const isExamSetFree = true;
-      const hasPaidExam = true;
+      // Strictly enforce Super Admin Free status or paid/assigned package in offline fallback too
+      const isExamSetFree = Boolean(
+        currentExamSet?.isFree === true ||
+        currentExamSet?.setType === 'FREE' ||
+        (currentExamSet?.name || '').toLowerCase().includes('free demo')
+      );
+      const hasPaidPackageOffline = Boolean(
+        !isFreeGuest &&
+        (
+          (buyerInfo && (buyerInfo.packageName || (Array.isArray(buyerInfo.packages) && buyerInfo.packages.length > 0))) ||
+          (savedPkg && !savedPkg.toLowerCase().includes("free") && !savedPkg.toLowerCase().includes("google"))
+        )
+      );
+
+      if (!isExamSetFree && !isSetIndividuallyUnlocked && !hasPaidPackageOffline) {
+        alert(`Access Restricted: "${targetSetName}" requires purchase (Rs. 30) or an active assigned package.`);
+        router.push("/student");
+        return;
+      }
 
       // Check Package Expiry Date Authorization (bypassed if individually unlocked or free demo)
       if (!isExamSetFree && !isSetIndividuallyUnlocked) {

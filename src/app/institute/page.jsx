@@ -1213,7 +1213,9 @@ const InstituteDashboard = () => {
     const calculatedExpiryDate = calculateExpiryDate(formData.expiryDuration, formData.customExpiryDate);
 
     const chosenLanguage = formData.language || (instituteLanguage === "both" ? "both" : instituteLanguage);
-    const finalBatch = (selectedPackagesList.length > 0 ? selectedPackagesList.join(", ") : formData.assignedPackage) || (instituteLanguage === "japanese" ? "Full Mock Test" : "Full Set UBT");
+    const finalBatch = selectedPackagesList.length > 0
+      ? selectedPackagesList.join(", ")
+      : "Free Student Access";
 
     const activeInstId = instId || (typeof window !== "undefined" ? localStorage.getItem("currentInstituteId") : undefined);
 
@@ -1255,8 +1257,11 @@ const InstituteDashboard = () => {
 
   const handleEdit = (student) => {
     const rawAssigned = student.assignedPackage || student.batch || (instituteLanguage === "japanese" ? "Full Mock Test" : "Full Set UBT");
-    const items = rawAssigned.split(",").map(s => s.trim().replace(/^Specific Exam:\s*/i, "")).filter(Boolean);
-    setSelectedPackagesList(items.length > 0 ? items : [rawAssigned]);
+    const isFreeAssigned = rawAssigned.toLowerCase().includes("free");
+    const items = isFreeAssigned
+      ? []
+      : rawAssigned.split(",").map(s => s.trim().replace(/^Specific Exam:\s*/i, "")).filter(Boolean);
+    setSelectedPackagesList(items);
     setFormData({
       name: student.name,
       phone: student.phone,

@@ -59,8 +59,12 @@ export async function POST(req, { params }) {
     const setNameLower = (examSet.name || '').toLowerCase();
     const setPkgLower = (examSet.packageName || examSet.package?.name || '').toLowerCase();
 
-    // Access authorization check for student: All UBT exams have 100% free access for everyone unconditionally
-    const isFree = true;
+    // Strictly only Super Admin marked free/FREE sets are unconditionally free
+    const isFree = Boolean(
+      examSet.isFree === true ||
+      examSet.setType === 'FREE' ||
+      setNameLower.includes('free demo')
+    );
 
     // Optional session check for free sets, required session check for paid sets
     const { session: realSession } = await requireStudent(req).catch(() => ({ session: null }));
@@ -119,18 +123,9 @@ export async function POST(req, { params }) {
               ]
             }
           });
-          const normStr = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const sPkgNorm = normStr(examSet.packageName || examSet.package?.name || '');
-          const sNameNorm = normStr(examSet.name || '');
-          const covering = pkgTxs.find(pt => {
-            const pNorm = normStr(pt.itemName || pt.itemId || '');
-            if (pNorm === sPkgNorm || pNorm === sNameNorm) return true;
-            if (pNorm.includes('chapter') && (sPkgNorm.includes('chapter') || sNameNorm.includes('chapter'))) return true;
-            if (pNorm.includes('100') && (sPkgNorm.includes('100') || sNameNorm.includes('100'))) return true;
-            if (pNorm.includes('full') && !pNorm.includes('mock') && !sPkgNorm.includes('chapter')) return true;
-            if ((pNorm.includes('full') || pNorm.includes('all')) && pNorm.includes('mock')) return true;
-            return false;
-          });
+          const covering = pkgTxs.find(pt =>
+            isSetCoveredByPackage(examSet, pt.itemName || pt.itemId || '')
+          );
           if (covering) approvedTx = covering;
         } catch (pkgTxErr) {
           console.warn('[Start Exam] package transaction check notice:', pkgTxErr.message);
@@ -218,7 +213,10 @@ export async function POST(req, { params }) {
 
       if (!approvedTx) {
         if (isInstituteStudent) {
-          const assignedPkg = (studentBatch && !shiftNames.includes(studentBatch.toLowerCase().trim()) && !studentBatch.toLowerCase().includes('free'))
+          const isExplicitFreeBatch = Boolean(studentBatch && studentBatch.toLowerCase().includes('free'));
+          const assignedPkg = isExplicitFreeBatch
+            ? null
+            : (studentBatch && !shiftNames.includes(studentBatch.toLowerCase().trim()) && !studentBatch.toLowerCase().includes('google'))
             ? studentBatch
             : (studentUser?.institute?.examPackage || null);
 

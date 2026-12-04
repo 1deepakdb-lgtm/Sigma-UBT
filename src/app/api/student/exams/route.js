@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireStudent } from '@/lib/rbac';
+import { isSetCoveredByPackage } from '@/lib/packageAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,7 @@ export async function GET(req) {
   try {
     const { session } = await requireStudent(req);
 
-    // If no active student session, return all public sets with free access enabled
+    // If no active student session, return published sets with strict DB free status only
     if (!session) {
       const publicSets = await prisma.examSet.findMany({
         where: { isPublished: true, isPrivate: false },
@@ -20,6 +21,11 @@ export async function GET(req) {
       });
 
       const mapped = publicSets.map(set => {
+        const setIsFree = Boolean(
+          set.isFree === true ||
+          set.setType === 'FREE' ||
+          (set.name || '').toLowerCase().includes('free demo')
+        );
         return {
           id: set.id,
           name: set.name,
@@ -29,12 +35,12 @@ export async function GET(req) {
           creatorInstituteName: set.creatorInstituteName,
           isPrivate: set.isPrivate,
           isPublished: set.isPublished,
-          isFree: true,
-          price: 0,
+          isFree: setIsFree,
+          price: setIsFree ? 0 : 30,
           setType: set.setType,
           duration: set.duration,
           questionsCount: set._count?.questions || 40,
-          isUnlocked: true,
+          isUnlocked: setIsFree,
           isInstituteSet: false
         };
       });
@@ -69,10 +75,16 @@ export async function GET(req) {
     const studentBatch = studentUser?.batch || null;
     const shiftNames = ['morning', 'day', 'evening', 'night', 'afternoon'];
 
-    // For institute student: their assigned package or institute's package
-    // For self-registered student: ONLY if Super Admin explicitly assigned a package to studentBatch
+    const isExplicitFreeBatch = Boolean(studentBatch && studentBatch.toLowerCase().includes('free'));
+
+    // For institute student: their assigned package (or institute package if shift-only/unset; null if explicitly Free only)
+    // For self-registered student: ONLY if Super Admin explicitly assigned a paid package to studentBatch
     const assignedPkg = isInstituteStudent
-      ? ((studentBatch && !shiftNames.includes(studentBatch.toLowerCase().trim()) && !studentBatch.toLowerCase().includes('free')) ? studentBatch : (studentUser?.institute?.examPackage || null))
+      ? (isExplicitFreeBatch
+          ? null
+          : (studentBatch && !shiftNames.includes(studentBatch.toLowerCase().trim()) && !studentBatch.toLowerCase().includes('google'))
+          ? studentBatch
+          : (studentUser?.institute?.examPackage || null))
       : ((studentBatch && !shiftNames.includes(studentBatch.toLowerCase().trim()) && !studentBatch.toLowerCase().includes('free') && !studentBatch.toLowerCase().includes('google') && !studentBatch.toLowerCase().includes('student')) ? studentBatch : null);
 
     // Filter sets based on strict institute isolation:
@@ -168,6 +180,29 @@ export async function GET(req) {
         );
 
         const isExplicitlyReleasedToInstitute = instituteReleasedSetIds.has(set.id);
+        const setIsFree = Boolean(
+          set.isFree === true ||
+          set.setType === 'FREE' ||
+          (set.name || '').toLowerCase().includes('free demo')
+        );
+
+        const sIdLower = String(set.id || '').toLowerCase().trim();
+        const sNameLower = String(set.name || '').toLowerCase().trim();
+        const sPkgLower = String(set.packageName || set.package?.name || '').toLowerCase().trim();
+        const isIndividuallyPaid = Boolean(
+          releasedSetKeys.has(sIdLower) ||
+          releasedSetKeys.has(sNameLower) ||
+          (sPkgLower && releasedPkgKeys.has(sPkgLower)) ||
+          Array.from(releasedPkgKeys).some((pkg) => isSetCoveredByPackage(set, pkg))
+        );
+
+        const hasPackageUnlock = Boolean(assignedPkg && isSetCoveredByPackage(set, assignedPkg));
+        const hasInstituteSetAccess = Boolean(
+          isInstituteStudent && (isCreatedByMyInstitute || isExplicitlyReleasedToInstitute)
+        );
+        const isUnlocked = Boolean(
+          setIsFree || isIndividuallyPaid || hasPackageUnlock || hasInstituteSetAccess
+        );
 
         return {
           id: set.id,
@@ -178,12 +213,12 @@ export async function GET(req) {
           creatorInstituteName: set.creatorInstituteName,
           isPrivate: set.isPrivate,
           isPublished: set.isPublished,
-          isFree: true,
-          price: 0,
+          isFree: setIsFree,
+          price: isUnlocked ? 0 : 30,
           setType: set.setType,
           duration: set.duration,
           questionsCount: set._count?.questions || 40,
-          isUnlocked: true,
+          isUnlocked,
           isInstituteSet: isCreatedByMyInstitute || isExplicitlyReleasedToInstitute
         };
       });

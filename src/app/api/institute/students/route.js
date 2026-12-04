@@ -135,7 +135,7 @@ export async function POST(req) {
       username,
       password = '1234',
       phone = '',
-      batch = 'Full Set UBT',
+      batch = 'Free Student Access',
       status = 'Active',
       language = 'both',
       instituteId: reqInstId,

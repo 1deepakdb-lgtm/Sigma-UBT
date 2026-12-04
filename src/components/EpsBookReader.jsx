@@ -1,6 +1,7 @@
 'use client';
 import { playInstantAudio, stopAllAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import japaneseAudioMap from '@/lib/japaneseAudioMap.json';
+import { isSetCoveredByPackage } from '@/lib/packageAccess';
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -1619,19 +1620,87 @@ export default function EpsBookReader({
     }
   };
 
+  const checkUbtSetIsFree = (set) => {
+    if (!set) return false;
+    return Boolean(
+      set?.isFree === true ||
+      set?.isFree === "true" ||
+      set?.isFree === 1 ||
+      set?.isFree === "1" ||
+      set?.setType === "FREE" ||
+      set?.distributionMode === "free" ||
+      (set?.name && set.name.toLowerCase().includes("free demo"))
+    );
+  };
+
   const isModelBankUnlocked = () => {
-    // Model Question Bank is fully open and unlocked for all users
-    return true;
+    if (isInstitute || mode === "admin" || isAdmin) return true;
+    if (isPackageExpired) return false;
+    const pkgs = activeStudentPackages?.length > 0 ? activeStudentPackages : (studentPackage ? [studentPackage] : []);
+    return pkgs.some((p) => {
+      const lower = String(p || "").toLowerCase();
+      return lower.includes("all package") || lower.includes("full package") || lower.includes("model");
+    });
   };
 
   const isSetUnlocked = (set) => {
-    // All UBT sets have 100% free access for all students unconditionally
-    return true;
+    if (!set) return false;
+    if (isInstitute || mode === "admin" || isAdmin) return true;
+    if (checkUbtSetIsFree(set)) return true;
+    if (set.isUnlocked === true) return true;
+
+    const setId = set.id?.toString();
+    const setName = set.name?.toString();
+    const encodedName = typeof set.name === "string" ? encodeURIComponent(set.name) : "";
+
+    if (
+      Array.isArray(unlockedSets) &&
+      unlockedSets.some((id) =>
+        id?.toString() === setId ||
+        id?.toString() === setName ||
+        (encodedName && id?.toString() === encodedName)
+      )
+    ) {
+      return true;
+    }
+
+    if (typeof window !== "undefined") {
+      try {
+        const u1 = JSON.parse(localStorage.getItem("unlockedStudentExamSets") || "[]");
+        const u2 = JSON.parse(localStorage.getItem("releasedStudentExamSets") || "[]");
+        if (
+          Array.isArray(u1) && u1.some(id => id?.toString() === setId || id?.toString() === setName || (encodedName && id?.toString() === encodedName)) ||
+          Array.isArray(u2) && u2.some(id => id?.toString() === setId || id?.toString() === setName || (encodedName && id?.toString() === encodedName))
+        ) {
+          return true;
+        }
+      } catch (e) {}
+    }
+
+    if (
+      Array.isArray(pendingQueries) &&
+      pendingQueries.some((q) =>
+        (q.status === "Released" || q.status === "COMPLETE") &&
+        q.itemType !== "package" &&
+        ((q.itemId && q.itemId.toString() === setId) || (q.itemName && q.itemName.toString() === setName))
+      )
+    ) {
+      return true;
+    }
+
+    if (isPackageExpired) return false;
+    const pkgs = [
+      ...(Array.isArray(activeStudentPackages) ? activeStudentPackages : []),
+      ...(Array.isArray(purchasedPackages) ? purchasedPackages : []),
+      ...(studentPackage && !String(studentPackage).toLowerCase().includes("free") ? [studentPackage] : [])
+    ].filter(Boolean);
+
+    return pkgs.some((pkgName) => isSetCoveredByPackage(set, pkgName));
   };
 
   const handleStartUbtSet = (set) => {
-    const isFree = true;
-    const unlocked = true;
+    const isFree = checkUbtSetIsFree(set);
+    const unlocked = isFree || isSetUnlocked(set);
 
     if (!unlocked) {
       if (mode === "institute") {
@@ -1639,7 +1708,18 @@ export default function EpsBookReader({
         return;
       }
 
-      const msg = `Exam set is not included in "${studentPackage || 'Full Set UBT'}". Please go to Packages to unlock this exam set.`;
+      if (onOpenEsewaModal) {
+        onOpenEsewaModal({
+          id: set.id || set.name,
+          name: set.name,
+          price: 30,
+          type: "set",
+          packageName: set.packageName || "UBT Set"
+        });
+        return;
+      }
+
+      const msg = `Exam set is not included in "${studentPackage || 'Free Student Access'}". Please go to Packages or Buy Rs. 30 to unlock this exam set.`;
       if (onNavigateTab) {
         if (confirm(`${msg}\n\nDo you want to go to Packages now?`)) {
           onNavigateTab("buyExam");
@@ -1655,7 +1735,7 @@ export default function EpsBookReader({
       return;
     }
 
-    // Direct exam launch for student (bypasses paywall for free sets)
+    // Direct exam launch for unlocked/free/purchased student set
     enforceLandscapeMode();
     router.push(`/student/exam/${set.id || encodeURIComponent(set.name)}`);
   };
@@ -5263,27 +5343,7 @@ export default function EpsBookReader({
                     gap: "20px"
                   }}>
                     {filteredUbtSets.map((set, idx) => {
-                      const isFree = Boolean(
-                        set?.isFree === true ||
-                        set?.isFree === "true" ||
-                        set?.isFree === 1 ||
-                        set?.isFree === "1" ||
-                        set?.setType === "FREE" ||
-                        set?.distributionMode === "free" ||
-                        set?.isFreeForInstituteStudents === true ||
-                        set?.price === 0 ||
-                        set?.price === "0" ||
-                        set?.price === "Rs. 0" ||
-                        (typeof set?.price === "string" && set.price.toLowerCase().includes("free")) ||
-                        (set?.name && set.name.toLowerCase().includes("free")) ||
-                        (set?.title && set.title.toLowerCase().includes("free")) ||
-                        (set?.packageName && set.packageName.toLowerCase().includes("free")) ||
-                        (set?.packageName && set.packageName.toLowerCase().includes("model")) ||
-                        activeFolder === "Model Question Bank" ||
-                        set?.folder === "Model Question Bank" ||
-                        set?.source === "model_question_bank" ||
-                        (set?.name && set.name.toLowerCase().includes("model"))
-                      );
+                      const isFree = checkUbtSetIsFree(set);
                       const unlocked = isFree || isSetUnlocked(set);
 
                       return (

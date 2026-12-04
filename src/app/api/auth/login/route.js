@@ -355,7 +355,9 @@ export async function POST(req) {
       );
 
       if (hasRealInstitute) {
-        if (user.batch && !isShiftOnly && !user.batch.toLowerCase().includes('google') && !user.batch.toLowerCase().includes('free')) {
+        if (user.batch && user.batch.toLowerCase().includes('free')) {
+          studentPackage = 'Free Student Access';
+        } else if (user.batch && !isShiftOnly && !user.batch.toLowerCase().includes('google')) {
           studentPackage = user.batch;
         } else if (user.institute?.examPackage) {
           studentPackage = user.institute.examPackage;

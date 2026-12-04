@@ -114,7 +114,16 @@ const BuildingIcon = ({ size = 20, color = "#0f766e" }) => (
 const SHIFT_NAMES = ['morning', 'day', 'evening', 'night', 'afternoon'];
 const isShift = (str) => SHIFT_NAMES.includes((str || '').toLowerCase().trim());
 
-export const checkSetIsFree = (s) => true; // All UBT exams have free access for all students unconditionally
+export const checkSetIsFree = (s) => Boolean(
+  s && (
+    s.isFree === true ||
+    s.isFree === "true" ||
+    s.isFree === 1 ||
+    s.isFree === "1" ||
+    s.setType === "FREE" ||
+    (typeof s.name === "string" && s.name.toLowerCase().includes("free demo"))
+  )
+);
 
 const StudentDashboard = () => {
   const router = useRouter();
@@ -344,8 +353,18 @@ const StudentDashboard = () => {
   const activeStudentPackages = (() => {
     let list = [];
 
-    // 1. From student's institute: Enrolled students inherit their institute's active package (ONLY for accredited institutes)
-    if (isEnrolledInstituteStudent) {
+    // 1. From student's institute: If student is enrolled under an accredited institute AND was not overridden with a specific paid package or explicit Free-only access, inherit institute's active package
+    const hasExplicitStudentPkg = Boolean(
+      studentPackage &&
+      !isShift(studentPackage) &&
+      !studentPackage.toLowerCase().includes("google")
+    );
+    const isExplicitFreeStudent = Boolean(
+      isGoogleOrFree ||
+      (studentPackage && studentPackage.toLowerCase().includes("free"))
+    );
+
+    if (isEnrolledInstituteStudent && !hasExplicitStudentPkg && !isExplicitFreeStudent) {
       const instPkg = studentInstitutePackage || (typeof window !== "undefined" ? (localStorage.getItem("currentInstitutePackage") || localStorage.getItem("instituteExamPackage")) : null);
       if (instPkg && !list.includes(instPkg)) {
         list.push(instPkg);
@@ -1265,8 +1284,6 @@ const StudentDashboard = () => {
 
     const savedSets = safeJsonArray(localStorage.getItem("examSets"), []);
 
-    const checkSetIsFree = (s) => true; // All UBT exams have free access for all students unconditionally
-
     // Fetch packages and sets from server API to guarantee data is never empty
     fetch("/api/admin/packages")
       .then((res) => res.json())
@@ -1280,12 +1297,12 @@ const StudentDashboard = () => {
             const idx = mergedSets.findIndex(
               (s) => s.id === srvSet.id || (s.name && srvSet.name && s.name.trim().toUpperCase() === srvSet.name.trim().toUpperCase())
             );
-            const srvIsFree = checkSetIsFree(srvSet);
+            const srvIsFree = srvSet.isFree !== undefined ? Boolean(srvSet.isFree) : checkSetIsFree(srvSet);
             if (idx >= 0) {
               mergedSets[idx] = {
                 ...mergedSets[idx],
                 ...srvSet,
-                isFree: srvIsFree || checkSetIsFree(mergedSets[idx])
+                isFree: srvIsFree
               };
             } else {
               mergedSets.push({
@@ -1379,7 +1396,7 @@ const StudentDashboard = () => {
               if (!existingIds.has(s.id) && !existingNames.has(sNameNorm)) {
                 updatedPrev.push({
                   ...s,
-                  isFree: Boolean(s.isFree) || checkSetIsFree(s),
+                  isFree: s.isFree !== undefined ? Boolean(s.isFree) : checkSetIsFree(s),
                   isUnlocked: Boolean(s.isUnlocked)
                 });
               }
