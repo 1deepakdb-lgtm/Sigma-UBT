@@ -759,6 +759,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         "ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"
       ];
       prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3?v=3`), "ne", "male");
+      prefetchBatch(["च", "अ", "स"], "ne", "female");
     } catch (e) {}
   }, []);
 
@@ -815,8 +816,28 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
   };
 
   const playJamoNe = (jamoChar, id = null) => {
+    if (!jamoChar || typeof window === 'undefined') return;
+    const neOverrideMap = {
+      'ㅊ': 'च',
+      'ㅇ': 'अ',
+      'ㅆ': 'स'
+    };
+    const overrideText = neOverrideMap[jamoChar];
+    if (overrideText) {
+      playInstantAudio({
+        url: null,
+        text: overrideText,
+        lang: 'ne',
+        gender: 'female',
+        id: id || `jamo_${jamoChar}`,
+        onStart: () => setLocalPlayingId(id || `jamo_${jamoChar}`),
+        onEnd: () => setLocalPlayingId(null),
+        onError: () => setLocalPlayingId(null)
+      });
+      return;
+    }
     const url = getJamoAudioUrl(jamoChar);
-    if (!url || typeof window === 'undefined') return;
+    if (!url) return;
     playInstantAudio({
       url,
       text: jamoChar,
@@ -932,6 +953,89 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
           ))}
         </div>
       </div>)}
+
+      {/* ── QUICK 2-ROW CLICK-TO-PRONOUNCE BAR (व्यञ्जनवर्ण र स्वरवर्ण) ──── */}
+      <div style={{
+        backgroundColor: "#ffffff",
+        border: "1.5px solid #e2e8f0",
+        borderRadius: "12px",
+        padding: "12px 14px",
+        marginBottom: "18px",
+        boxShadow: "0 2px 8px rgba(15, 23, 42, 0.04)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px"
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "12px", fontWeight: "800", color: "#1e3a8a", minWidth: "90px" }}>
+            व्यञ्जनवर्ण:
+          </span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", flex: 1 }}>
+            {["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ","ㄲ","ㄸ","ㅃ","ㅆ","ㅉ"].map((ch) => {
+              const active = isAudioPlaying(`top_c_${ch}`);
+              return (
+                <button
+                  key={`top-c-${ch}`}
+                  type="button"
+                  onClick={() => playJamoNe(ch, `top_c_${ch}`)}
+                  style={{
+                    minWidth: "32px",
+                    height: "32px",
+                    padding: "0 6px",
+                    borderRadius: "8px",
+                    border: active ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
+                    backgroundColor: active ? "#2563eb" : "#f8fafc",
+                    color: active ? "#ffffff" : "#0f172a",
+                    fontSize: "15px",
+                    fontWeight: "800",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}
+                >
+                  {ch}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <span style={{ fontSize: "12px", fontWeight: "800", color: "#0f766e", minWidth: "90px" }}>
+            स्वरवर्ण:
+          </span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", flex: 1 }}>
+            {["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ","ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"].map((ch) => {
+              const active = isAudioPlaying(`top_v_${ch}`);
+              return (
+                <button
+                  key={`top-v-${ch}`}
+                  type="button"
+                  onClick={() => playJamoNe(ch, `top_v_${ch}`)}
+                  style={{
+                    minWidth: "32px",
+                    height: "32px",
+                    padding: "0 6px",
+                    borderRadius: "8px",
+                    border: active ? "1.5px solid #0d9488" : "1px solid #cbd5e1",
+                    backgroundColor: active ? "#0d9488" : "#f0fdfa",
+                    color: active ? "#ffffff" : "#0f172a",
+                    fontSize: "15px",
+                    fontWeight: "800",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}
+                >
+                  {ch}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       {/* ── 0. FIRST: INTERACTIVE SYLLABLE BUILDER (Hidden as requested) ──── */}
       {false && (
