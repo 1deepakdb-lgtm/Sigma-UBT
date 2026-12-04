@@ -101,7 +101,7 @@ const InstituteDashboard = () => {
       if (params.get("instId")) setInstId(params.get("instId"));
 
       if (params.get("tab")) setActiveTab(params.get("tab"));
-      else if (localStorage.getItem("role") === "staff" || params.get("superadmin") === "true") setActiveTab("billing");
+      else if (localStorage.getItem("role") === "staff" || params.get("superadmin") === "true") setActiveTab("dashboard");
 
       if (params.get("superadmin") === "true") setIsStudentsUnlocked(true);
       else setIsStudentsUnlocked(sessionStorage.getItem("instituteStudentsUnlocked") === "true");
