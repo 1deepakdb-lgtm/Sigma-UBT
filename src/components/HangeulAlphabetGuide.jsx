@@ -752,6 +752,13 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         "애", "얘", "에", "예", "와", "왜", "외", "워", "웨", "위", "의"
       ];
       prefetchBatch(coreWarmList, "ko", "female");
+      const allJamoChars = [
+        "ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ",
+        "ㄲ","ㄸ","ㅃ","ㅆ","ㅉ",
+        "ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ",
+        "ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"
+      ];
+      prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3?v=3`), "ne", "male");
     } catch (e) {}
   }, []);
 
@@ -1159,6 +1166,10 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                         border: "1.5px solid #cbd5e1",
                         width: "36px",
                         height: "36px",
+                        minWidth: "36px",
+                        minHeight: "36px",
+                        padding: 0,
+                        flexShrink: 0,
                         borderRadius: "50%",
                         cursor: "pointer",
                         display: "flex",
@@ -1294,6 +1305,10 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                         border: "1.5px solid #fde68a",
                         width: "36px",
                         height: "36px",
+                        minWidth: "36px",
+                        minHeight: "36px",
+                        padding: 0,
+                        flexShrink: 0,
                         borderRadius: "50%",
                         cursor: "pointer",
                         display: "flex",
