@@ -370,15 +370,17 @@ export async function POST(req) {
         }, { status: 403 });
       }
 
-      const safeRunDelete = async (label, op) => {
+      const safeRunDelete = async (label, tableName, op) => {
         try {
           await op();
           return true;
         } catch (err) {
-          console.warn(`[packages/delete_set] ${label} initial error (${err?.message}), running REINDEX and retrying...`);
+          console.warn(`[packages/delete_set] ${label} initial error (${err?.message}), running REINDEX "${tableName}" and retrying...`);
           try {
-            await prisma.$executeRawUnsafe('REINDEX;');
-          } catch (reErr) {}
+            await prisma.$executeRawUnsafe(`REINDEX "${tableName}";`);
+          } catch (reErr) {
+            try { await prisma.$executeRawUnsafe('REINDEX;'); } catch (_) {}
+          }
           try {
             await op();
             return true;
@@ -393,12 +395,12 @@ export async function POST(req) {
         await prisma.$executeRawUnsafe('PRAGMA foreign_keys = OFF;');
       } catch (e) {}
       try {
-        await safeRunDelete('examResult', () => prisma.examResult.deleteMany({ where: { examSetId: targetSet.id } }));
-        await safeRunDelete('examSession', () => prisma.examSession.deleteMany({ where: { examSetId: targetSet.id } }));
-        await safeRunDelete('question', () => prisma.question.deleteMany({ where: { examSetId: targetSet.id } }));
-        await safeRunDelete('instituteExamSet', () => prisma.instituteExamSet.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('examResult', 'ExamResult', () => prisma.examResult.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('examSession', 'ExamSession', () => prisma.examSession.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('question', 'Question', () => prisma.question.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('instituteExamSet', 'InstituteExamSet', () => prisma.instituteExamSet.deleteMany({ where: { examSetId: targetSet.id } }));
 
-        const deletedViaPrisma = await safeRunDelete('examSet', () => prisma.examSet.delete({ where: { id: targetSet.id } }));
+        const deletedViaPrisma = await safeRunDelete('examSet', 'ExamSet', () => prisma.examSet.delete({ where: { id: targetSet.id } }));
         if (!deletedViaPrisma) {
           await prisma.$executeRawUnsafe('DELETE FROM ExamSet WHERE id = ?;', targetSet.id);
         }

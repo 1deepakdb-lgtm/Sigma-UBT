@@ -196,12 +196,53 @@ async function runDeployTasks(repoDir, forceRestore = false) {
     }
     addLog(`✅ SQLite schema columns verified.`);
 
-    // Rebuild SQLite B-tree indexes cleanly to prevent SqliteError 11 index mismatch
+    // Verify SQLite B-tree integrity and repair malformed indexes safely if needed
     try {
-      await prismaClient.$executeRawUnsafe('REINDEX;');
-      addLog(`🔧 SQLite indexes rebuilt cleanly.`);
+      const qcRows = await prismaClient.$queryRawUnsafe('PRAGMA quick_check(20);');
+      const qcMessages = Array.isArray(qcRows) ? qcRows.map((r) => Object.values(r || {})[0]).filter(Boolean) : [];
+      const isClean = qcMessages.length === 1 && String(qcMessages[0]).toLowerCase() === 'ok';
+      if (isClean) {
+        addLog(`✅ SQLite integrity quick_check: ok`);
+      } else {
+        addLog(`⚠️ SQLite quick_check detected issues: ${qcMessages.slice(0, 5).join(' | ')}`);
+        const tables = ['User', 'Institute', 'ExamPackage', 'ExamSet', 'InstituteExamSet', 'Question', 'ExamSession', 'ExamResult', 'BillingProfile', 'BillRecord', 'PaymentTransaction', 'Notice'];
+        for (const tbl of tables) {
+          try {
+            await prismaClient.$executeRawUnsafe(`REINDEX "${tbl}";`);
+          } catch (tblErr) {
+            addLog(`ℹ️ REINDEX ${tbl} notice: ${tblErr.message}`);
+          }
+        }
+        const qcAfter = await prismaClient.$queryRawUnsafe('PRAGMA quick_check(10);');
+        const afterMsgs = Array.isArray(qcAfter) ? qcAfter.map((r) => Object.values(r || {})[0]).filter(Boolean) : [];
+        if (afterMsgs.length === 1 && String(afterMsgs[0]).toLowerCase() === 'ok') {
+          addLog(`🔧 SQLite per-table REINDEX repaired database cleanly.`);
+        } else {
+          // Attempt verified non-destructive sqlite3 .recover if binary is available
+          try {
+            const repairedPath = `${dbPath}.repaired_tmp`;
+            if (fs.existsSync(repairedPath)) fs.unlinkSync(repairedPath);
+            await prismaClient.$disconnect().catch(() => {});
+            await execAsync(`sqlite3 "${dbPath}" ".recover" | sqlite3 "${repairedPath}"`, execOpts);
+            if (fs.existsSync(repairedPath) && fs.statSync(repairedPath).size > 50000) {
+              const { stdout: checkOut } = await execAsync(`sqlite3 "${repairedPath}" "PRAGMA quick_check;"`, execOpts);
+              const { stdout: countsOut } = await execAsync(`sqlite3 "${repairedPath}" "SELECT (SELECT COUNT(*) FROM User), (SELECT COUNT(*) FROM ExamSet);"`, execOpts);
+              const [uCnt, sCnt] = (countsOut || '').trim().split('|').map((n) => parseInt(n, 10) || 0);
+              if (String(checkOut || '').trim().toLowerCase() === 'ok' && uCnt >= 1 && sCnt >= 1) {
+                fs.copyFileSync(repairedPath, dbPath);
+                addLog(`🎉 SQLite recovered cleanly via sqlite3 .recover! (Users: ${uCnt}, Sets: ${sCnt})`);
+              } else {
+                addLog(`ℹ️ Repaired DB verification skipped (check=${String(checkOut).trim()}, users=${uCnt}, sets=${sCnt})`);
+              }
+            }
+            if (fs.existsSync(repairedPath)) fs.unlinkSync(repairedPath);
+          } catch (recErr) {
+            addLog(`ℹ️ SQLite .recover notice: ${recErr.message}`);
+          }
+        }
+      }
     } catch (reErr) {
-      addLog(`ℹ️ SQLite REINDEX notice: ${reErr.message}`);
+      addLog(`ℹ️ SQLite integrity notice: ${reErr.message}`);
     }
 
     // Ensure authoritative Sigma Google Sheet webhook in SQLite database
