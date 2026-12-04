@@ -4668,12 +4668,9 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
-                          प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)
+                        <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
+                          예비편 (प्रारम्भिक पाठ — कोरियन वर्णमाला र अभिवादन)
                         </h3>
-                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
-                          예비편 (한글과 인사말)
-                        </p>
                       </div>
                     </div>
 
@@ -4756,14 +4753,9 @@ export default function EpsBookReader({
                         </div>
 
                         <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                          <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
-                            {c.titleNe || `अध्याय ${c.chapter}`}
+                          <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
+                            {c.titleKo ? `${c.titleKo} (${c.titleNe || `अध्याय ${c.chapter}`})` : (c.titleNe || `अध्याय ${c.chapter}`)}
                           </h3>
-                          {c.titleKo && (
-                            <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
-                              {c.titleKo}
-                            </p>
-                          )}
                         </div>
                       </div>
 
@@ -4853,12 +4845,9 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
-                          परिशिष्ट
+                        <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
+                          부록 (परिशिष्ट)
                         </h3>
-                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
-                          부록
-                        </p>
                       </div>
                     </div>
 
