@@ -146,7 +146,7 @@ export async function prefetchAudio(url) {
 /**
  * Batch prefetch a list of URLs or text items to warm up the cache
  */
-export function prefetchBatch(items = [], lang = 'ko', gender = 'female') {
+export function prefetchBatch(items = [], lang = 'ko', gender = 'female', options = {}) {
   if (typeof window === 'undefined' || !Array.isArray(items) || items.length === 0) return;
   const urls = items.map((item) => {
     if (typeof item === 'string' && item.startsWith('/')) return item;
@@ -155,7 +155,7 @@ export function prefetchBatch(items = [], lang = 'ko', gender = 'female') {
     const clean = raw.replace(/^[~\-\s]+/, '').replace(/[~\-\s]+$/, '').replace(/\(으\)/g, '으').replace(/\//g, ', ').replace(/[#*`_~]/g, '');
     const mapped = lookupStaticAudioUrl(raw, clean);
     if (mapped) return mapped;
-    return buildStandardTtsUrl(clean || raw, lang, gender);
+    return buildStandardTtsUrl(clean || raw, lang, gender, options);
   }).filter(Boolean);
 
   // Deduplicate and prefetch in controlled chunks of 6 so browser/server never stalls

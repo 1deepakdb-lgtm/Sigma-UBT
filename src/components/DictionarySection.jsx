@@ -394,6 +394,12 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
     if (rawTrack === "japanese") {
       setActiveLang("ja");
+      let savedJaVoice = null;
+      try {
+        const sv = localStorage.getItem('sigma_selected_voice_model_ja');
+        if (sv) savedJaVoice = JSON.parse(sv);
+      } catch (e) {}
+      setSelectedVoiceModel(savedJaVoice?.id ? savedJaVoice : JAPANESE_FEMALE_VOICE_MODELS[0]);
       setSelectedFemaleModel(JAPANESE_FEMALE_VOICE_MODELS[0]);
       setSelectedMaleModel(JAPANESE_MALE_VOICE_MODELS[0]);
       fetchDictionary('', 'ja', 'all');
@@ -412,6 +418,20 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     try {
       const femaleList = activeLang === 'ja' ? JAPANESE_FEMALE_VOICE_MODELS : KOREAN_FEMALE_VOICE_MODELS;
       const maleList = activeLang === 'ja' ? JAPANESE_MALE_VOICE_MODELS : KOREAN_MALE_VOICE_MODELS;
+
+      if (activeLang === 'ja') {
+        let savedVoice = null;
+        try {
+          const sv = localStorage.getItem('sigma_selected_voice_model_ja');
+          if (sv) {
+            const parsedVoice = JSON.parse(sv);
+            if (parsedVoice?.id && (parsedVoice.lang === 'ja' || String(parsedVoice.id).startsWith('ja-'))) {
+              savedVoice = parsedVoice;
+            }
+          }
+        } catch (e) {}
+        setSelectedVoiceModel(savedVoice || femaleList[0]);
+      }
 
       const sf = localStorage.getItem(`sigma_selected_female_model_${activeLang}`);
       if (sf) {
@@ -581,6 +601,31 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       if (!activeModel || activeModel.isCustom) return;
       const isMale = activeModel?.gender === 'male';
 
+      if (activeLang === 'ja') {
+        // Warm Japanese Dictionary words directly into Web Audio RAM (instantAudioEngine) for sub-millisecond playback
+        const jaItems = [];
+        const qText = searchQuery?.trim();
+        if (qText) jaItems.push(qText);
+        if (selectedWord) {
+          const selSpoken = selectedWord.japaneseSpoken || selectedWord.spoken || selectedWord.japanese || selectedWord.kanji;
+          if (selSpoken) jaItems.push(selSpoken);
+        }
+        (results || []).slice(0, Math.max(displayLimit, 24)).forEach((word) => {
+          if (!word) return;
+          const spoken = word.japaneseSpoken || word.spoken || word.japanese || word.kanji;
+          if (spoken) jaItems.push(spoken);
+        });
+        if (jaItems.length > 0) {
+          const jaVoiceProfId = activeModel?.voiceProfileId || (isMale ? 'ja-male-1' : 'ja-female-1');
+          const jaVoiceName = activeModel?.voice || (isMale ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural');
+          prefetchBatch(jaItems, 'ja', isMale ? 'male' : 'female', {
+            voice: jaVoiceName,
+            model: jaVoiceProfId,
+          });
+        }
+        return;
+      }
+
       const buildTtsUrl = (spokenText, langCode) => {
         const voiceProfId = activeModel?.voiceProfileId || (langCode === 'ja' ? (isMale ? 'ja-male-1' : 'ja-female-1') : (isMale ? 'ko-male-1' : 'ko-female-1'));
         return `/api/tts?text=${encodeURIComponent(spokenText)}&lang=${langCode}&gender=${isMale ? 'male' : 'female'}&model=${encodeURIComponent(voiceProfId)}&voice=${encodeURIComponent(activeModel?.voice || '')}`;
@@ -615,7 +660,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     }, 120);
 
     return () => clearTimeout(timer);
-  }, [results, selectedWord, searchQuery, activeLang, selectedVoiceModel, selectedFemaleModel, showAiStudio]);
+  }, [results, selectedWord, searchQuery, activeLang, displayLimit, selectedVoiceModel, selectedFemaleModel, showAiStudio]);
 
   // Load Voice Library from LocalStorage on mount
   useEffect(() => {
@@ -751,7 +796,13 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     if (newLang === 'ja') {
       let savedFem = null;
       let savedMale = null;
+      let savedActive = null;
       try {
+        const sv = localStorage.getItem('sigma_selected_voice_model_ja');
+        if (sv) {
+          const pv = JSON.parse(sv);
+          if (pv?.id && (pv.lang === 'ja' || String(pv.id).startsWith('ja-'))) savedActive = pv;
+        }
         const sf = localStorage.getItem('sigma_selected_female_model_ja');
         if (sf) {
           const p = JSON.parse(sf);
@@ -763,13 +814,21 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
           if (p?.gender === 'male' || (!/(?:^|[-_])female/i.test(p?.id || '') && /(?:^|[-_])male/i.test(p?.id || ''))) savedMale = p;
         }
       } catch (e) {}
-      setSelectedFemaleModel(savedFem || JAPANESE_FEMALE_VOICE_MODELS[0]);
+      const nextJaFem = savedFem || JAPANESE_FEMALE_VOICE_MODELS[0];
+      setSelectedFemaleModel(nextJaFem);
       setSelectedMaleModel(savedMale || JAPANESE_MALE_VOICE_MODELS[0]);
+      setSelectedVoiceModel(savedActive || nextJaFem);
       fetchDictionary('', 'ja', 'all');
     } else {
       let savedFem = null;
       let savedMale = null;
+      let savedActive = null;
       try {
+        const sv = localStorage.getItem('sigma_selected_voice_model_ko');
+        if (sv) {
+          const pv = JSON.parse(sv);
+          if (pv?.id && (pv.lang === 'ko' || String(pv.id).startsWith('ko-'))) savedActive = pv;
+        }
         const sf = localStorage.getItem('sigma_selected_female_model_ko');
         if (sf) {
           const p = JSON.parse(sf);
@@ -781,8 +840,10 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
           if (p?.gender === 'male' || (!/(?:^|[-_])female/i.test(p?.id || '') && /(?:^|[-_])male/i.test(p?.id || ''))) savedMale = p;
         }
       } catch (e) {}
-      setSelectedFemaleModel(savedFem || KOREAN_FEMALE_VOICE_MODELS[0]);
+      const nextKoFem = savedFem || KOREAN_FEMALE_VOICE_MODELS[0];
+      setSelectedFemaleModel(nextKoFem);
       setSelectedMaleModel(savedMale || KOREAN_MALE_VOICE_MODELS[0]);
+      setSelectedVoiceModel(savedActive || nextKoFem);
       fetchDictionary('', 'ko', 'all');
     }
   }
@@ -818,14 +879,29 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
         // Background prefetch audio for top items so first click plays within milliseconds
         if (typeof window !== 'undefined' && Array.isArray(data.results)) {
-          data.results.slice(0, 8).forEach(item => {
-            const wordText = item.japanese || item.korean || '';
-            if (wordText) {
-              const langCode = targetLang === 'ja' ? 'ja' : 'ko';
-              const fUrl = `/api/tts?text=${encodeURIComponent(wordText)}&lang=${langCode}&gender=female&voice=${encodeURIComponent(selectedFemaleModel?.voice || (langCode === 'ja' ? 'ja-JP-NanamiNeural' : 'ko-KR-SunHiNeural'))}`;
-              prefetchAudio(fUrl);
+          if (targetLang === 'ja') {
+            const activeJaModel = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+            const isJaMale = activeJaModel?.gender === 'male';
+            const jaWarmItems = data.results
+              .slice(0, 24)
+              .map(item => item.japaneseSpoken || item.spoken || item.japanese || '')
+              .filter(Boolean);
+            if (jaWarmItems.length > 0) {
+              prefetchBatch(jaWarmItems, 'ja', isJaMale ? 'male' : 'female', {
+                voice: activeJaModel?.voice || (isJaMale ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural'),
+                model: activeJaModel?.voiceProfileId || (isJaMale ? 'ja-male-1' : 'ja-female-1'),
+              });
             }
-          });
+          } else {
+            data.results.slice(0, 8).forEach(item => {
+              const wordText = item.japanese || item.korean || '';
+              if (wordText) {
+                const langCode = 'ko';
+                const fUrl = `/api/tts?text=${encodeURIComponent(wordText)}&lang=${langCode}&gender=female&voice=${encodeURIComponent(selectedFemaleModel?.voice || 'ko-KR-SunHiNeural')}`;
+                prefetchAudio(fUrl);
+              }
+            });
+          }
         }
       } else {
         setResults([]);
@@ -1223,10 +1299,10 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       textToSpeak = customModel.sampleSentence;
     } else {
       const primarySelected = activeLang === 'ja'
-        ? (selectedWord?.japanese || selectedWord?.korean)
+        ? (selectedWord?.japaneseSpoken || selectedWord?.japanese || selectedWord?.korean)
         : (selectedWord?.korean || selectedWord?.japanese);
       const primaryFallback = activeLang === 'ja'
-        ? (results[0]?.japanese || results[0]?.korean)
+        ? (results[0]?.japaneseSpoken || results[0]?.japanese || results[0]?.korean)
         : (results[0]?.korean || results[0]?.japanese);
 
       textToSpeak = queryText || primarySelected || (results.length > 0 ? primaryFallback : '');
@@ -1854,6 +1930,63 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       {title && (
         <div style={{ marginBottom: "6px" }}>
           <h2 style={{ margin: 0, color: "#0f172a", fontSize: "19px", fontWeight: "800", letterSpacing: "-0.5px" }}>{title}</h2>
+        </div>
+      )}
+
+      {/* Language Track Selector when Dual Track ("both") is enabled */}
+      {instLang === 'both' && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px",
+            marginBottom: "10px",
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => handleSwitchLanguage('ko')}
+            style={{
+              padding: "6px 14px",
+              borderRadius: "20px",
+              border: activeLang === 'ko' ? "1.5px solid #2563eb" : "1.5px solid #cbd5e1",
+              backgroundColor: activeLang === 'ko' ? "#2563eb" : "#ffffff",
+              color: activeLang === 'ko' ? "#ffffff" : "#334155",
+              fontSize: "12.5px",
+              fontWeight: "800",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: activeLang === 'ko' ? "0 2px 6px rgba(37,99,235,0.28)" : "none",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <span>🇰🇷 Korean Dictionary</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchLanguage('ja')}
+            style={{
+              padding: "6px 14px",
+              borderRadius: "20px",
+              border: activeLang === 'ja' ? "1.5px solid #9333ea" : "1.5px solid #cbd5e1",
+              backgroundColor: activeLang === 'ja' ? "#9333ea" : "#ffffff",
+              color: activeLang === 'ja' ? "#ffffff" : "#334155",
+              fontSize: "12.5px",
+              fontWeight: "800",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              boxShadow: activeLang === 'ja' ? "0 2px 6px rgba(147,51,234,0.28)" : "none",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <span>🇯🇵 Japanese Dictionary</span>
+          </button>
         </div>
       )}
 
@@ -2568,6 +2701,26 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                 return (
                   <div
                     key={`${primaryWord}-${idx}`}
+                    onMouseEnter={() => {
+                      if (activeLang === 'ja') {
+                        const activeJa = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+                        const isJaM = activeJa?.gender === 'male';
+                        prefetchBatch([spokenWord || primaryWord], 'ja', isJaM ? 'male' : 'female', {
+                          voice: activeJa?.voice,
+                          model: activeJa?.voiceProfileId,
+                        });
+                      }
+                    }}
+                    onTouchStart={() => {
+                      if (activeLang === 'ja') {
+                        const activeJa = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+                        const isJaM = activeJa?.gender === 'male';
+                        prefetchBatch([spokenWord || primaryWord], 'ja', isJaM ? 'male' : 'female', {
+                          voice: activeJa?.voice,
+                          model: activeJa?.voiceProfileId,
+                        });
+                      }
+                    }}
                     onClick={() => {
                       setSelectedWord(word);
                       handlePlayCardWord(word, `card-${primaryWord}`);
@@ -2703,8 +2856,30 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                     {/* RIGHT PART: Circular Audio Button (Right side of meaning) */}
                     <button
                       type="button"
-                      onMouseEnter={() => prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], activeLang === 'ja' ? 'ja' : 'ko', 'female')}
-                      onTouchStart={() => prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], activeLang === 'ja' ? 'ja' : 'ko', 'female')}
+                      onMouseEnter={() => {
+                        if (activeLang === 'ja') {
+                          const activeJa = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+                          const isJaM = activeJa?.gender === 'male';
+                          prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], 'ja', isJaM ? 'male' : 'female', {
+                            voice: activeJa?.voice,
+                            model: activeJa?.voiceProfileId,
+                          });
+                        } else {
+                          prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], 'ko', 'female');
+                        }
+                      }}
+                      onTouchStart={() => {
+                        if (activeLang === 'ja') {
+                          const activeJa = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+                          const isJaM = activeJa?.gender === 'male';
+                          prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], 'ja', isJaM ? 'male' : 'female', {
+                            voice: activeJa?.voice,
+                            model: activeJa?.voiceProfileId,
+                          });
+                        } else {
+                          prefetchBatch([word.japaneseSpoken || word.spoken || primaryWord], 'ko', 'female');
+                        }
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePlayCardWord(word, `card-${primaryWord}`);

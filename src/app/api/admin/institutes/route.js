@@ -67,49 +67,111 @@ export async function POST(req) {
       language = 'both'
     } = await req.json();
 
-    if (!name || !username || !password) {
+    const cleanName = String(name || '').trim();
+    const cleanUsername = String(username || '').trim().toLowerCase();
+
+    if (!cleanName || !cleanUsername || !password) {
       return NextResponse.json({ error: 'Name, username and password are required' }, { status: 400 });
     }
 
-    // Check unique username
-    const existing = await prisma.user.findUnique({ where: { username } });
-    if (existing) {
-      return NextResponse.json({ error: 'Username is already taken' }, { status: 400 });
+    // Case-insensitive lookup for existing User and Institute records matching this ID
+    const allUsers = await prisma.user.findMany({
+      include: { institute: true }
+    });
+    const matchedUsers = allUsers.filter(
+      (u) => (u.username || '').trim().toLowerCase() === cleanUsername
+    );
+
+    // Prevent overwriting Super Admin account
+    if (matchedUsers.some((u) => u.role === 'admin')) {
+      return NextResponse.json({ error: 'This username belongs to a Super Admin account.' }, { status: 400 });
     }
+
+    const allInstitutes = await prisma.institute.findMany();
+    const matchedInstitutes = allInstitutes.filter(
+      (inst) => (inst.username || '').trim().toLowerCase() === cleanUsername
+    );
 
     const expireDate = calculateExpiry(entryDate, subscription);
     const passwordHash = await hashPassword(password);
     const validLang = ['korean', 'japanese', 'both'].includes((language || '').toLowerCase()) ? language.toLowerCase() : 'both';
 
-    const institute = await prisma.institute.create({
-      data: {
-        name,
-        username,
-        subscription,
-        entryDate,
-        expireDate,
-        examPackage,
-        status: 'Active',
-        watermarkText,
-        language: validLang
+    // Accept previously taken or deleted/orphaned institute ID cleanly without error
+    let institute;
+    if (matchedInstitutes.length > 0) {
+      const primaryInst = matchedInstitutes[0];
+      // Clean up any extra duplicate case-variant institute records if present
+      if (matchedInstitutes.length > 1) {
+        const extraIds = matchedInstitutes.slice(1).map((i) => i.id);
+        await prisma.institute.deleteMany({ where: { id: { in: extraIds } } }).catch(() => {});
       }
-    });
+      institute = await prisma.institute.update({
+        where: { id: primaryInst.id },
+        data: {
+          name: cleanName,
+          username: cleanUsername,
+          subscription,
+          entryDate,
+          expireDate,
+          examPackage,
+          status: 'Active',
+          watermarkText,
+          language: validLang
+        }
+      });
+    } else {
+      institute = await prisma.institute.create({
+        data: {
+          name: cleanName,
+          username: cleanUsername,
+          subscription,
+          entryDate,
+          expireDate,
+          examPackage,
+          status: 'Active',
+          watermarkText,
+          language: validLang
+        }
+      });
+    }
 
-    await prisma.user.create({
-      data: {
-        username,
-        passwordHash,
-        role: 'institute',
-        name,
-        instituteId: institute.id,
-        status: 'Active'
+    if (matchedUsers.length > 0) {
+      const primaryUser = matchedUsers[0];
+      // Clean up any extra duplicate case-variant user records if present
+      if (matchedUsers.length > 1) {
+        const extraUserIds = matchedUsers.slice(1).map((u) => u.id);
+        await prisma.user.deleteMany({ where: { id: { in: extraUserIds } } }).catch(() => {});
       }
-    });
+      await prisma.user.update({
+        where: { id: primaryUser.id },
+        data: {
+          username: cleanUsername,
+          passwordHash,
+          role: 'institute',
+          name: cleanName,
+          language: validLang,
+          instituteId: institute.id,
+          status: 'Active'
+        }
+      });
+    } else {
+      await prisma.user.create({
+        data: {
+          username: cleanUsername,
+          passwordHash,
+          role: 'institute',
+          name: cleanName,
+          language: validLang,
+          instituteId: institute.id,
+          status: 'Active'
+        }
+      });
+    }
 
     return NextResponse.json({ success: true, institute });
   } catch (err) {
     console.error('Error creating institute:', err);
-    return NextResponse.json({ error: 'Failed to create institute' }, { status: 500 });
+    return NextResponse.json({ error: `Failed to create institute: ${err?.message || 'Unknown error'}` }, { status: 500 });
   }
 }
 
@@ -289,13 +351,15 @@ export async function DELETE(req) {
       }
     }
 
-    // Also delete any remaining users with instituteId = instId or instUsername
+    // Also delete any remaining users with instituteId = instId or case-insensitive username match
+    const cleanInstUsername = (instUsername || '').trim().toLowerCase();
     await prisma.user.deleteMany({
       where: {
         OR: [
           { instituteId: instId },
           { instituteId: instUsername },
-          { username: instUsername }
+          { username: instUsername },
+          ...(cleanInstUsername ? [{ username: cleanInstUsername }] : [])
         ]
       }
     }).catch(e => console.warn('Clean remaining users:', e.message));
@@ -350,12 +414,13 @@ export async function DELETE(req) {
       data: { creatorInstituteId: null, creatorInstituteName: null }
     }).catch(e => console.warn('Unlink examPackage:', e.message));
 
-    // 7. Delete the Institute itself
+    // 7. Delete the Institute itself (including case-normalized username)
     await prisma.institute.deleteMany({
       where: {
         OR: [
           { id: instId },
-          { username: instUsername }
+          { username: instUsername },
+          ...(cleanInstUsername ? [{ username: cleanInstUsername }] : [])
         ]
       }
     });
