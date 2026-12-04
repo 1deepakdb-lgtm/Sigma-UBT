@@ -78,10 +78,28 @@ export default function AdminDashboardPage() {
           console.warn("Failed to load student breakdown:", e);
         }
 
-        const qRes = await fetch("/api/admin/questions");
+        const qRes = await fetch("/api/admin/questions?all=true");
         if (qRes.ok) {
           const qData = await qRes.json();
-          setTotalQuestions(qData.questions?.length || 0);
+          const allQs = Array.isArray(qData.questions) ? qData.questions : [];
+          // Count only active UBT/Chapterwise questions (keep Japanese questions untouched in DB, exclude them from this UBT count)
+          const uniqueUbtSlots = new Set();
+          allQs.forEach((q) => {
+            const setName = String(q?.examSet?.name || q?.set || "").toLowerCase();
+            const pkgName = String(q?.examSet?.packageName || q?.package || "").toLowerCase();
+            const isJapanese =
+              setName.includes("jlpt") ||
+              setName.includes("jft") ||
+              setName.includes("nat") ||
+              setName.includes("mock") ||
+              pkgName.includes("jlpt") ||
+              pkgName.includes("jft") ||
+              pkgName.includes("mock");
+            if (isJapanese) return;
+            const slotKey = `${q.examSetId || setName}::${q.qIndex || q.id}`;
+            uniqueUbtSlots.add(slotKey);
+          });
+          setTotalQuestions(uniqueUbtSlots.size);
         } else {
           const localQ = JSON.parse(localStorage.getItem("questionBank") || "[]");
           setTotalQuestions(localQ.length);
