@@ -38,9 +38,39 @@ export default function GlobalPullToRefreshLock() {
           -webkit-overscroll-behavior-y: none !important;
           overscroll-behavior: none !important;
         }
+        body {
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+        body.pdf-open {
+          padding-top: 0 !important;
+        }
       `;
       document.head.appendChild(styleTag);
     }
+
+    // Request native status bar hide / immersive fullscreen on mobile app & smartboard bridges
+    try {
+      const bridges = [
+        window.AndroidApp,
+        window.SmartboardApp,
+        window.SmartBoardApp,
+        window.SmartBoard,
+        window.BoardApp,
+        window.Android,
+        window.android,
+        window.webApp
+      ];
+      bridges.forEach((b) => {
+        if (!b) return;
+        try {
+          if (typeof b.hideStatusBar === 'function') b.hideStatusBar();
+          if (typeof b.setStatusBarVisible === 'function') b.setStatusBarVisible(false);
+          if (typeof b.hideSystemUI === 'function') b.hideSystemUI();
+          if (typeof b.setSystemUIVisible === 'function') b.setSystemUIVisible(false);
+          if (typeof b.setImmersiveFullscreen === 'function') b.setImmersiveFullscreen(true);
+        } catch (e) {}
+      });
+    } catch (e) {}
 
     try {
       document.documentElement.style.overscrollBehavior = 'none';
