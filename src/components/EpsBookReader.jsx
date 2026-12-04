@@ -4638,7 +4638,7 @@ export default function EpsBookReader({
                           fontWeight: "800",
                           display: "inline-block"
                         }}>
-                          प्रारम्भिक
+                          Preliminary
                         </span>
                       </div>
 
@@ -4733,7 +4733,7 @@ export default function EpsBookReader({
                             boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
                             border: c.chapter <= 30 ? "1px solid #bfdbfe" : "1px solid #fde68a"
                           }}>
-                            च्याप्टर {c.chapter}
+                            Unit {c.chapter}
                           </span>
                         </div>
 
@@ -4823,7 +4823,7 @@ export default function EpsBookReader({
                           fontWeight: "800",
                           display: "inline-block"
                         }}>
-                          परिशिष्ट
+                          Appendix
                         </span>
                       </div>
 
