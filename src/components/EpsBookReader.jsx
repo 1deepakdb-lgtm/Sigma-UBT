@@ -3773,10 +3773,12 @@ export default function EpsBookReader({
               alignItems: "center",
               justifyContent: "center",
               background: isPlaying
-                ? "linear-gradient(135deg, #059669 0%, #10b981 100%)" // Vibrant Emerald Green when playing!
-                : "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)", // Crisp Royal Blue by default!
+                ? "rgba(5, 150, 105, 0.28)" // Transparent Emerald Green when playing
+                : "rgba(30, 58, 138, 0.25)", // Transparent Royal Blue by default
+              backdropFilter: "blur(6px)",
+              WebkitBackdropFilter: "blur(6px)",
               color: "#ffffff",
-              border: isPlaying ? "3px solid #6ee7b7" : "3px solid #93c5fd",
+              border: isPlaying ? "2px solid rgba(110, 231, 183, 0.55)" : "2px solid rgba(147, 197, 253, 0.5)",
               boxShadow: isPlaying
                 ? "0 0 24px rgba(16, 185, 129, 0.8), 0 6px 16px rgba(0, 0, 0, 0.4)"
                 : "0 8px 24px rgba(37, 99, 235, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)",
@@ -4123,15 +4125,15 @@ export default function EpsBookReader({
             display: flex !important;
             flex-direction: row !important;
             align-items: center !important;
-            justifyContent: space-between !important;
-            padding: 12px 14px !important;
+            justify-content: space-between !important;
+            padding: 10px 12px !important;
             border-radius: 14px !important;
             border: 1.5px solid #e2e8f0 !important;
             background-color: #ffffff !important;
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
             width: 100% !important;
             box-sizing: border-box !important;
-            gap: 12px !important;
+            gap: 8px !important;
             min-height: auto !important;
             cursor: pointer !important;
             -webkit-tap-highlight-color: transparent !important;
@@ -4207,13 +4209,13 @@ export default function EpsBookReader({
           .chapter-unit-action-btn {
             display: inline-flex !important;
             align-items: center !important;
-            justifyContent: center !important;
+            justify-content: center !important;
             background-color: #0f3b82 !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
-            padding: 9px 22px !important;
-            font-size: 14px !important;
+            padding: 7px 14px !important;
+            font-size: 13px !important;
             font-weight: 700 !important;
             cursor: pointer !important;
             box-shadow: 0 2px 6px rgba(15, 59, 130, 0.3) !important;
@@ -4677,7 +4679,7 @@ export default function EpsBookReader({
                       </div>
                     </div>
 
-                    <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
+                    <button className="chapter-unit-action-btn" type="button">Open</button>
                   </div>
                 )}
                 {filteredChapters.map((c) => {
@@ -4767,7 +4769,7 @@ export default function EpsBookReader({
                         </div>
                       </div>
 
-                      <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
+                      <button className="chapter-unit-action-btn" type="button">Open</button>
                     </div>
                   );
                 })}
@@ -4862,7 +4864,7 @@ export default function EpsBookReader({
                       </div>
                     </div>
 
-                    <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
+                    <button className="chapter-unit-action-btn" type="button">Open</button>
                   </div>
                 )}
               </div>

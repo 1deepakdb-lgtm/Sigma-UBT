@@ -2062,9 +2062,25 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
 
       <div className="institute-content-area" style={contentAreaStyle}>
 
-        {/* Landscape orientation reminder banner on mobile portrait for wide tables */}
-        {(activeTab === "billing" || activeTab === "students") && isPortraitMobile && (
-          <div style={{
+        {/* Landscape orientation reminder banner on mobile portrait for wide tables (shown once for 5 seconds) */}
+        {(activeTab === "billing" || activeTab === "students") && isPortraitMobile && (() => {
+          if (typeof window !== "undefined") {
+            if (!window.__examjkRotateTimerStarted) {
+              const alreadyShown = localStorage.getItem("examjk_rotate_notice_shown") === "1";
+              if (!alreadyShown) {
+                window.__examjkRotateTimerStarted = true;
+                localStorage.setItem("examjk_rotate_notice_shown", "1");
+                setTimeout(() => {
+                  const el = document.getElementById("examjk-rotate-notice-banner");
+                  if (el) el.style.display = "none";
+                }, 5000);
+              } else {
+                return null;
+              }
+            }
+          }
+          return (
+          <div id="examjk-rotate-notice-banner" style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -2105,7 +2121,8 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <span>🔄</span>
             </button>
           </div>
-        )}
+          );
+        })()}
 
         {activeTab === "dashboard" && (
           <div style={{ maxWidth: "760px", margin: "0 auto" }}>
