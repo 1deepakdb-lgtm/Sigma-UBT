@@ -3881,132 +3881,9 @@ export default function EpsBookReader({
               position: "relative",
               width: "100%",
               height: "100%",
-              overflow: "hidden"
+              overflow: "hidden",
+              backgroundColor: "#ffffff"
             }}>
-              {/* Floating Step-by-Step Back Button (Works on Phones, Smart Boards, Tablets & Desktop) */}
-              <button
-                type="button"
-                aria-label="पछाडि जानुहोस्"
-                title="पछाडि जानुहोस्"
-                onClick={() => closeFullScreen(true)}
-                style={{
-                  position: "fixed",
-                  top: "calc(env(safe-area-inset-top, 0px) + 10px)",
-                  left: "calc(env(safe-area-inset-left, 0px) + 10px)",
-                  zIndex: 2147483646,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  padding: "7px 12px",
-                  borderRadius: "999px",
-                  border: "1px solid rgba(255,255,255,0.22)",
-                  backgroundColor: "rgba(15, 23, 42, 0.72)",
-                  backdropFilter: "blur(6px)",
-                  color: "#ffffff",
-                  fontSize: "13px",
-                  fontWeight: "700",
-                  cursor: "pointer",
-                  boxShadow: "0 2px 10px rgba(0,0,0,0.22)",
-                  WebkitTapHighlightColor: "transparent"
-                }}
-              >
-                <span style={{ fontSize: "15px", lineHeight: 1 }}>←</span>
-                <span>पछाडि</span>
-              </button>
-
-              {/* Compact Floating Zoom Controls for Smart Boards & Small Screens */}
-              <div
-                style={{
-                  position: "fixed",
-                  bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  zIndex: 2147483645,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: "4px 6px",
-                  borderRadius: "999px",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  backgroundColor: "rgba(15, 23, 42, 0.68)",
-                  backdropFilter: "blur(6px)",
-                  boxShadow: "0 2px 10px rgba(0,0,0,0.2)"
-                }}
-              >
-                <button
-                  type="button"
-                  aria-label="Zoom Out"
-                  onClick={() => {
-                    try {
-                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_OUT", "*");
-                    } catch (e) {}
-                  }}
-                  style={{
-                    width: "30px",
-                    height: "30px",
-                    borderRadius: "50%",
-                    border: "none",
-                    backgroundColor: "rgba(255,255,255,0.14)",
-                    color: "#ffffff",
-                    fontSize: "17px",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center"
-                  }}
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  aria-label="Reset Zoom"
-                  onClick={() => {
-                    try {
-                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_RESET", "*");
-                    } catch (e) {}
-                  }}
-                  style={{
-                    height: "30px",
-                    padding: "0 9px",
-                    borderRadius: "999px",
-                    border: "none",
-                    backgroundColor: "transparent",
-                    color: "#e2e8f0",
-                    fontSize: "11px",
-                    fontWeight: "700",
-                    cursor: "pointer"
-                  }}
-                >
-                  Fit
-                </button>
-                <button
-                  type="button"
-                  aria-label="Zoom In"
-                  onClick={() => {
-                    try {
-                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_IN", "*");
-                    } catch (e) {}
-                  }}
-                  style={{
-                    width: "30px",
-                    height: "30px",
-                    borderRadius: "50%",
-                    border: "none",
-                    backgroundColor: "rgba(255,255,255,0.14)",
-                    color: "#ffffff",
-                    fontSize: "17px",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center"
-                  }}
-                >
-                  +
-                </button>
-              </div>
-
               <iframe
                 id="eps-pdf-reader-iframe"
                 key={selectedChapter.chapter !== undefined ? `eps-ch-${selectedChapter.chapter}` : (selectedChapter.id || selectedChapter.folder || selectedChapter.pdfUrl)}
@@ -4791,9 +4668,12 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                        <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
                           प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)
                         </h3>
+                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                          예비편 (한글과 인사말)
+                        </p>
                       </div>
                     </div>
 
@@ -4876,9 +4756,14 @@ export default function EpsBookReader({
                         </div>
 
                         <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                          <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                          <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
                             {c.titleNe || `अध्याय ${c.chapter}`}
                           </h3>
+                          {c.titleKo && (
+                            <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                              {c.titleKo}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -4968,9 +4853,12 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                        <h3 style={{ margin: "0 0 3px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a" }}>
                           परिशिष्ट
                         </h3>
+                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                          부록
+                        </p>
                       </div>
                     </div>
 
