@@ -758,11 +758,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         "ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ",
         "ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"
       ];
-      prefetchBatch([
-        "ग","न","द","र","म","ब","स","अ","ज","छ","ख","थ","फ","ह",
-        "क","त","प","च",
-        "आ","या","य","ओ","यो","उ","यु","इ","ए","ये","वा","वे","व","वी","उइ"
-      ], "ne", "female");
+      prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne_v2/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3`), "ne", "female");
     } catch (e) {}
   }, []);
 
@@ -815,7 +811,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
   const getJamoAudioUrl = (jamoChar) => {
     if (!jamoChar) return null;
     const hex = String(jamoChar).trim().charCodeAt(0).toString(16).toLowerCase();
-    return `/audio/jamo_ne/jamo_${hex}.mp3?v=3`;
+    return `/audio/jamo_ne_v2/jamo_${hex}.mp3`;
   };
 
   const playJamoNe = (jamoChar, id = null) => {
@@ -833,7 +829,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
     const spoken = pureLetterSoundMap[jamoChar] || jamoChar;
     const playKey = id || `jamo_${jamoChar}`;
     playInstantAudio({
-      url: null,
+      url: getJamoAudioUrl(jamoChar),
       text: spoken,
       lang: 'ne',
       gender: 'female',
