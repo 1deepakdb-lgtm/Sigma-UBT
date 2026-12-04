@@ -786,7 +786,7 @@
         // ULTRA-SHARP CLARITY ENGINE:
         // Guarantees 100% razor-sharp, crystal-clear readability for Korean EPS-TOPIK book text, furigana & vocabulary.
         // Backing scale dynamically adapts based on device profile (1.5x on low RAM <= 1.5GB, up to 2.5x-3.0x on HD/4K smartboards & Retina).
-        var backingScale = isLowResourceDevice ? Math.min(dpr, 1.5) : Math.min(Math.max(dpr, 2.0), 3.0);
+        var backingScale = isLowResourceDevice ? Math.min(Math.max(dpr, 1.75), 2.0) : Math.min(Math.max(dpr, 2.25), 3.0);
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
@@ -1071,7 +1071,7 @@
           e.preventDefault();
           e.stopPropagation();
         }
-        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 85);
+        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 68);
         var maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
         if (wheelTargetTop === null) wheelTargetTop = container.scrollTop;
         wheelTargetTop = Math.max(0, Math.min(maxScrollTop, wheelTargetTop + clampedDelta));
@@ -1084,8 +1084,8 @@
               return;
             }
             // Limit per-frame step so even rapid scrolling progresses at a steady comfortable pace
-            var step = diff * 0.28;
-            if (Math.abs(step) > 26) step = Math.sign(step) * 26;
+            var step = diff * 0.22;
+            if (Math.abs(step) > 18) step = Math.sign(step) * 18;
             container.scrollTop += step;
             wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
           };
@@ -1583,6 +1583,10 @@
         var initialWrap3 = document.getElementById('page-wrapper-3');
         if (initialWrap3) renderPage(3, initialWrap3).catch(function() {});
       }
+      if (totalPages >= 4) {
+        var initialWrap4 = document.getElementById('page-wrapper-4');
+        if (initialWrap4) renderPage(4, initialWrap4).catch(function() {});
+      }
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
@@ -1603,7 +1607,7 @@
 
       function pruneDistantPages(activePage) {
         if (!pdfDoc) return;
-        var maxKeep = isLowResourceDevice ? 5 : 10; // Keep generous nearby pages rendered for seamless smooth scrolling without blank flashes
+        var maxKeep = isLowResourceDevice ? 6 : 12; // Keep generous nearby pages rendered for seamless smooth scrolling without blank flashes
         var toUnrender = [];
         renderedPages.forEach(function(p) {
           if (Math.abs(p - activePage) > maxKeep) {
