@@ -4153,6 +4153,7 @@ export default function EpsBookReader({
           .chapter-unit-badge-wrap {
             margin: 0 !important;
             flex-shrink: 0 !important;
+            width: auto !important;
           }
           .chapter-unit-badge {
             font-size: 11px !important;
