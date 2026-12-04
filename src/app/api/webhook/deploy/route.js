@@ -196,6 +196,14 @@ async function runDeployTasks(repoDir, forceRestore = false) {
     }
     addLog(`✅ SQLite schema columns verified.`);
 
+    // Rebuild SQLite B-tree indexes cleanly to prevent SqliteError 11 index mismatch
+    try {
+      await prismaClient.$executeRawUnsafe('REINDEX;');
+      addLog(`🔧 SQLite indexes rebuilt cleanly.`);
+    } catch (reErr) {
+      addLog(`ℹ️ SQLite REINDEX notice: ${reErr.message}`);
+    }
+
     // Ensure authoritative Sigma Google Sheet webhook in SQLite database
     try {
       const targetWebhook = 'https://script.google.com/macros/s/AKfycbxL8QJVF4_IzcCPSbIwOcQorTX19KPVgb6Y0xOMfOQOLQcmCwblhStD0nEgmXirXoreFQ/exec';

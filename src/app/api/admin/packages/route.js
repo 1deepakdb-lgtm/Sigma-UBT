@@ -370,15 +370,38 @@ export async function POST(req) {
         }, { status: 403 });
       }
 
+      const safeRunDelete = async (label, op) => {
+        try {
+          await op();
+          return true;
+        } catch (err) {
+          console.warn(`[packages/delete_set] ${label} initial error (${err?.message}), running REINDEX and retrying...`);
+          try {
+            await prisma.$executeRawUnsafe('REINDEX;');
+          } catch (reErr) {}
+          try {
+            await op();
+            return true;
+          } catch (retryErr) {
+            console.warn(`[packages/delete_set] ${label} retry warning:`, retryErr?.message);
+            return false;
+          }
+        }
+      };
+
       try {
         await prisma.$executeRawUnsafe('PRAGMA foreign_keys = OFF;');
       } catch (e) {}
       try {
-        await prisma.examResult.deleteMany({ where: { examSetId: targetSet.id } });
-        await prisma.examSession.deleteMany({ where: { examSetId: targetSet.id } });
-        await prisma.question.deleteMany({ where: { examSetId: targetSet.id } });
-        await prisma.instituteExamSet.deleteMany({ where: { examSetId: targetSet.id } });
-        await prisma.examSet.delete({ where: { id: targetSet.id } });
+        await safeRunDelete('examResult', () => prisma.examResult.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('examSession', () => prisma.examSession.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('question', () => prisma.question.deleteMany({ where: { examSetId: targetSet.id } }));
+        await safeRunDelete('instituteExamSet', () => prisma.instituteExamSet.deleteMany({ where: { examSetId: targetSet.id } }));
+
+        const deletedViaPrisma = await safeRunDelete('examSet', () => prisma.examSet.delete({ where: { id: targetSet.id } }));
+        if (!deletedViaPrisma) {
+          await prisma.$executeRawUnsafe('DELETE FROM ExamSet WHERE id = ?;', targetSet.id);
+        }
       } finally {
         try {
           await prisma.$executeRawUnsafe('PRAGMA foreign_keys = ON;');

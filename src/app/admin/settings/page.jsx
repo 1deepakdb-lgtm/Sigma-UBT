@@ -338,7 +338,7 @@ export default function AdminSettings() {
       fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
     },
     content: {
-      maxWidth: '760px',
+      maxWidth: '820px',
       margin: '0 auto',
       padding: '32px 20px',
     },
@@ -346,12 +346,12 @@ export default function AdminSettings() {
     sub: { fontSize: '14px', color: '#64748b', marginBottom: '24px' },
     tabs: { display: 'flex', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' },
     tab: (active) => ({
-      padding: '9px 18px',
+      padding: '8px 13px',
       borderRadius: '8px',
       border: 'none',
       cursor: 'pointer',
       fontWeight: '600',
-      fontSize: '14px',
+      fontSize: '13px',
       backgroundColor: active ? '#2563eb' : '#e2e8f0',
       color: active ? '#fff' : '#475569',
       transition: 'all 0.15s',
@@ -995,15 +995,15 @@ export default function AdminSettings() {
 
               return (
                 <div style={{ overflowX: 'auto', maxHeight: '460px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                     <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
                       <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
-                        <th style={{ padding: '10px 12px' }}>Exam Set</th>
-                        <th style={{ padding: '10px 12px' }}>Package</th>
-                        <th style={{ padding: '10px 12px' }}>Type</th>
-                        <th style={{ padding: '10px 12px', textAlign: 'center' }}>Questions</th>
-                        <th style={{ padding: '10px 12px' }}>Creator</th>
-                        <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
+                        <th style={{ padding: '9px 10px' }}>Exam Set</th>
+                        <th style={{ padding: '9px 8px' }}>Package</th>
+                        <th style={{ padding: '9px 8px' }}>Type</th>
+                        <th style={{ padding: '9px 8px', textAlign: 'center' }}>Qs</th>
+                        <th style={{ padding: '9px 8px' }}>Creator</th>
+                        <th style={{ padding: '9px 10px', textAlign: 'right', width: '92px' }}>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1012,12 +1012,12 @@ export default function AdminSettings() {
                         const qCount = setObj._count?.questions ?? 0;
                         return (
                           <tr key={rowKey} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                            <td style={{ padding: '10px 12px', fontWeight: '700', color: '#0f172a' }}>{setObj.name}</td>
-                            <td style={{ padding: '10px 12px', color: '#2563eb', fontWeight: '600', fontSize: '12px' }}>{setObj.packageName || 'Full Set UBT'}</td>
-                            <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>{setObj.setType || 'UBT'}</td>
-                            <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: '700', color: '#334155' }}>{qCount}</td>
-                            <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>{setObj.creatorInstituteName || 'Super Admin'}</td>
-                            <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                            <td style={{ padding: '8px 10px', fontWeight: '700', color: '#0f172a' }}>{setObj.name}</td>
+                            <td style={{ padding: '8px', color: '#2563eb', fontWeight: '600', fontSize: '12px' }}>{setObj.packageName || 'Full Set UBT'}</td>
+                            <td style={{ padding: '8px', color: '#475569', fontSize: '12px', whiteSpace: 'nowrap' }}>{setObj.setType || 'UBT'}</td>
+                            <td style={{ padding: '8px', textAlign: 'center', fontWeight: '700', color: '#334155' }}>{qCount}</td>
+                            <td style={{ padding: '8px', color: '#475569', fontSize: '12px' }}>{setObj.creatorInstituteName || 'Super Admin'}</td>
+                            <td style={{ padding: '8px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteExamSet(setObj)}
@@ -1026,15 +1026,15 @@ export default function AdminSettings() {
                                   backgroundColor: deletingSetKey === rowKey ? '#fca5a5' : '#dc2626',
                                   color: '#ffffff',
                                   border: 'none',
-                                  padding: '6px 12px',
+                                  padding: '5px 10px',
                                   borderRadius: '6px',
                                   cursor: deletingSetKey === rowKey ? 'not-allowed' : 'pointer',
-                                  fontSize: '12px',
+                                  fontSize: '11.5px',
                                   fontWeight: '700',
                                   whiteSpace: 'nowrap'
                                 }}
                               >
-                                {deletingSetKey === rowKey ? 'Deleting...' : '🗑️ Permanent Delete'}
+                                {deletingSetKey === rowKey ? 'Deleting...' : '🗑️ Delete'}
                               </button>
                             </td>
                           </tr>
