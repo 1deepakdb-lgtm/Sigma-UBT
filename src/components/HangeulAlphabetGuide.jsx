@@ -758,8 +758,11 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         "ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ",
         "ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"
       ];
-      prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3?v=3`), "ne", "male");
-      prefetchBatch(["च", "अ", "स"], "ne", "female");
+      prefetchBatch([
+        "ग","न","द","र","म","ब","स","अ","ज","छ","ख","थ","फ","ह",
+        "क","त","प","च",
+        "आ","या","य","ओ","यो","उ","यु","इ","ए","ये","वा","वे","व","वी","उइ"
+      ], "ne", "female");
     } catch (e) {}
   }, []);
 
@@ -817,18 +820,28 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
   const playJamoNe = (jamoChar, id = null) => {
     if (!jamoChar || typeof window === 'undefined') return;
-    const naturalKoreanSampleMap = {
-      'ㄱ': '가', 'ㄴ': '나', 'ㄷ': '다', 'ㄹ': '라', 'ㅁ': '마',
-      'ㅂ': '바', 'ㅅ': '사', 'ㅇ': '아', 'ㅈ': '자', 'ㅊ': '차',
-      'ㅋ': '카', 'ㅌ': '타', 'ㅍ': '파', 'ㅎ': '하',
-      'ㄲ': '까', 'ㄸ': '따', 'ㅃ': '빠', 'ㅆ': '싸', 'ㅉ': '짜',
-      'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오',
-      'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이',
-      'ㅐ': '애', 'ㅒ': '얘', 'ㅔ': '에', 'ㅖ': '예',
-      'ㅘ': '와', 'ㅙ': '왜', 'ㅚ': '외', 'ㅝ': '워', 'ㅞ': '웨', 'ㅟ': '위', 'ㅢ': '의'
+    const pureLetterSoundMap = {
+      'ㄱ': 'ग', 'ㄴ': 'न', 'ㄷ': 'द', 'ㄹ': 'र', 'ㅁ': 'म',
+      'ㅂ': 'ब', 'ㅅ': 'स', 'ㅇ': 'अ', 'ㅈ': 'ज', 'ㅊ': 'छ',
+      'ㅋ': 'ख', 'ㅌ': 'थ', 'ㅍ': 'फ', 'ㅎ': 'ह',
+      'ㄲ': 'क', 'ㄸ': 'त', 'ㅃ': 'प', 'ㅆ': 'स', 'ㅉ': 'च',
+      'ㅏ': 'आ', 'ㅑ': 'या', 'ㅓ': 'अ', 'ㅕ': 'य', 'ㅗ': 'ओ',
+      'ㅛ': 'यो', 'ㅜ': 'उ', 'ㅠ': 'यु', 'ㅡ': 'उ', 'ㅣ': 'इ',
+      'ㅐ': 'ए', 'ㅒ': 'ये', 'ㅔ': 'ए', 'ㅖ': 'ये',
+      'ㅘ': 'वा', 'ㅙ': 'वे', 'ㅚ': 'वे', 'ㅝ': 'व', 'ㅞ': 'वे', 'ㅟ': 'वी', 'ㅢ': 'उइ'
     };
-    const targetSound = naturalKoreanSampleMap[jamoChar] || jamoChar;
-    onPlay(targetSound, id || `jamo_${jamoChar}`);
+    const spoken = pureLetterSoundMap[jamoChar] || jamoChar;
+    const playKey = id || `jamo_${jamoChar}`;
+    playInstantAudio({
+      url: null,
+      text: spoken,
+      lang: 'ne',
+      gender: 'female',
+      id: playKey,
+      onStart: () => setLocalPlayingId(playKey),
+      onEnd: () => setLocalPlayingId(null),
+      onError: () => setLocalPlayingId(null)
+    });
   };
 
   const composedBuilderSyllable = useMemo(() => {
