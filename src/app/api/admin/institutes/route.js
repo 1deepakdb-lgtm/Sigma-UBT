@@ -26,9 +26,25 @@ export async function GET(req) {
     if (errorResponse) return errorResponse;
 
     const institutes = await prisma.institute.findMany({
+      where: {
+        NOT: [
+          { id: { startsWith: 'examjk-open' } },
+          { username: { startsWith: 'examjk-open' } }
+        ]
+      },
       include: {
         _count: {
-          select: { users: { where: { role: 'student' } } }
+          select: {
+            users: {
+              where: {
+                role: 'student',
+                NOT: [
+                  { instituteId: { startsWith: 'examjk-open' } },
+                  { batch: { contains: 'Google' } }
+                ]
+              }
+            }
+          }
         }
       },
       orderBy: { createdAt: 'desc' }

@@ -39,6 +39,69 @@ export default function AdminSettings() {
   const [latestCommit, setLatestCommit] = useState('');
   const [gitError, setGitError] = useState('');
 
+  // ── Institute Delete Management (Super Admin Settings Only) ──────────────
+  const [institutes, setInstitutes] = useState([]);
+  const [loadingInstitutes, setLoadingInstitutes] = useState(false);
+  const [deletingInstId, setDeletingInstId] = useState(null);
+  const [instMsg, setInstMsg] = useState({ text: '', isError: false });
+
+  const loadInstitutesList = async () => {
+    setLoadingInstitutes(true);
+    try {
+      const res = await fetch('/api/admin/institutes');
+      if (res.ok) {
+        const data = await res.json();
+        const real = (data.institutes || []).filter(
+          (i) => i && !String(i.id || '').startsWith('examjk-open') && !String(i.username || '').startsWith('examjk-open')
+        );
+        setInstitutes(real);
+      }
+    } catch (e) {
+      console.error('Failed to load institutes in settings:', e);
+    } finally {
+      setLoadingInstitutes(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'institutes') {
+      loadInstitutesList();
+    }
+  }, [activeTab]);
+
+  const handleDeleteInstitute = async (inst) => {
+    const confirmed = window.confirm(
+      `⚠️ DELETE INSTITUTE\n\nAre you sure you want to permanently delete:\n\n"${inst.name}" (@${inst.username})\n\nThis will remove ALL students, exam results, and data for this institute. This action CANNOT be undone.`
+    );
+    if (!confirmed) return;
+
+    const doubleCheck = window.confirm(
+      `🔴 FINAL CONFIRMATION\n\nConfirm permanent deletion of "${inst.name}".\n\nAll ${inst.studentCount || 0} student(s) and their data will be deleted.`
+    );
+    if (!doubleCheck) return;
+
+    setDeletingInstId(inst.id);
+    setInstMsg({ text: '', isError: false });
+    try {
+      const res = await fetch(`/api/admin/institutes?id=${encodeURIComponent(inst.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setInstMsg({ text: '❌ Failed to delete: ' + (data.error || 'Unknown error'), isError: true });
+      } else {
+        setInstMsg({ text: `✅ Institute "${inst.name}" has been permanently deleted.`, isError: false });
+        setInstitutes((prev) => prev.filter((i) => i.id !== inst.id));
+        await loadInstitutesList();
+      }
+    } catch (err) {
+      console.error('Delete institute failed:', err);
+      setInstMsg({ text: '❌ Delete failed. Please try again.', isError: true });
+    } finally {
+      setDeletingInstId(null);
+    }
+  };
+
   // Load current admin profile on mount
   useEffect(() => {
     async function loadProfile() {
@@ -337,6 +400,9 @@ export default function AdminSettings() {
           <button style={s.tab(activeTab === 'git')} onClick={() => setActiveTab('git')}>
             🚀 Git & cPanel Sync
           </button>
+          <button style={s.tab(activeTab === 'institutes')} onClick={() => setActiveTab('institutes')}>
+            🗑️ Delete Institutes
+          </button>
         </div>
 
         {/* ── Profile Tab ─────────────────────────────────────────────────── */}
@@ -626,6 +692,107 @@ export default function AdminSettings() {
                 Content type: <code>application/json</code> | Trigger: <code>Just the push event</code>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ── Delete Institutes Tab (Super Admin Settings Only) ────────── */}
+        {activeTab === 'institutes' && (
+          <div style={s.card}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+              <h3 style={{ ...s.cardTitle, margin: 0 }}>🗑️ Delete Registered Institutes</h3>
+              <button
+                type="button"
+                onClick={loadInstitutesList}
+                disabled={loadingInstitutes}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  cursor: loadingInstitutes ? 'wait' : 'pointer',
+                }}
+              >
+                {loadingInstitutes ? 'Loading...' : '🔄 Refresh'}
+              </button>
+            </div>
+
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 14px', fontSize: '13px', color: '#991b1b', marginBottom: '18px' }}>
+              ⚠️ <strong>Danger Zone:</strong> Deleting an institute permanently removes the institute login, all its enrolled students, and their exam records.
+            </div>
+
+            {instMsg.text && (
+              <div style={s.alert(instMsg.isError)}>{instMsg.text}</div>
+            )}
+
+            {loadingInstitutes && institutes.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '14px' }}>
+                Loading institutes...
+              </div>
+            ) : institutes.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '14px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
+                No registered institutes found.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                      <th style={{ padding: '10px 12px' }}>Institute Name</th>
+                      <th style={{ padding: '10px 12px' }}>Username</th>
+                      <th style={{ padding: '10px 12px' }}>Package</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'center' }}>Students</th>
+                      <th style={{ padding: '10px 12px' }}>Status</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {institutes.map((inst) => (
+                      <tr key={inst.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                        <td style={{ padding: '12px', fontWeight: '700', color: '#0f172a' }}>{inst.name}</td>
+                        <td style={{ padding: '12px', color: '#475569' }}>@{inst.username}</td>
+                        <td style={{ padding: '12px', color: '#2563eb', fontWeight: '600', fontSize: '12.5px' }}>{inst.examPackage || 'Full Set UBT'}</td>
+                        <td style={{ padding: '12px', textAlign: 'center', fontWeight: '700', color: '#334155' }}>{inst.studentCount || 0}</td>
+                        <td style={{ padding: '12px' }}>
+                          <span style={{
+                            backgroundColor: inst.status === 'Active' ? '#dcfce7' : '#fee2e2',
+                            color: inst.status === 'Active' ? '#166534' : '#991b1b',
+                            padding: '3px 9px',
+                            borderRadius: '12px',
+                            fontSize: '11.5px',
+                            fontWeight: '700'
+                          }}>
+                            {inst.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px', textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInstitute(inst)}
+                            disabled={deletingInstId === inst.id}
+                            style={{
+                              backgroundColor: deletingInstId === inst.id ? '#fca5a5' : '#ef4444',
+                              color: '#ffffff',
+                              border: 'none',
+                              padding: '7px 14px',
+                              borderRadius: '6px',
+                              cursor: deletingInstId === inst.id ? 'not-allowed' : 'pointer',
+                              fontSize: '12px',
+                              fontWeight: '700',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {deletingInstId === inst.id ? 'Deleting...' : '🗑️ Delete'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>

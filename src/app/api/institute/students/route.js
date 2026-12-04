@@ -86,6 +86,9 @@ export async function GET(req) {
     }
 
     if (targetInstId) {
+      if (session.role !== 'admin' && targetInstId.startsWith('examjk-open')) {
+        return NextResponse.json({ students: [] });
+      }
       where.instituteId = targetInstId;
       // Normal institutes or institute-filtered views: NEVER show self-signup open students
       if (!targetInstId.startsWith('examjk-open')) {

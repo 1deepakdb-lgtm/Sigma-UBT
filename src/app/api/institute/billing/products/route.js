@@ -111,6 +111,56 @@ export async function POST(req) {
       return NextResponse.json({ success: true, products: updated, product: newProd, message: `Product "${cleanName}" created with ${stockNum} initial stock!` });
     }
 
+    // Case 3: Edit existing product (Stock Qty, Name, Price, Unit)
+    if (action === 'edit_product') {
+      const cleanName = (name || '').trim();
+      const priceNum = Number(price);
+      const stockNum = Number(stock);
+
+      if (!productId) {
+        return NextResponse.json({ error: 'Product ID is required.' }, { status: 400 });
+      }
+      if (!cleanName) {
+        return NextResponse.json({ error: 'Product name is required.' }, { status: 400 });
+      }
+      if (isNaN(stockNum) || stockNum < 0) {
+        return NextResponse.json({ error: 'Please enter a valid stock quantity (0 or greater).' }, { status: 400 });
+      }
+      if (isNaN(priceNum) || priceNum < 0) {
+        return NextResponse.json({ error: 'Please enter a valid price (0 or greater).' }, { status: 400 });
+      }
+      if (products.some((p) => p.id !== productId && p.name.toLowerCase() === cleanName.toLowerCase())) {
+        return NextResponse.json({ error: `Another product named "${cleanName}" already exists.` }, { status: 400 });
+      }
+
+      let found = false;
+      const updated = products.map((p) => {
+        if (p.id === productId) {
+          found = true;
+          return {
+            ...p,
+            name: cleanName,
+            price: priceNum,
+            stock: stockNum,
+            unit: (unit || p.unit || 'pcs').trim(),
+            updatedAt: new Date().toISOString()
+          };
+        }
+        return p;
+      });
+
+      if (!found) {
+        return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+      }
+
+      await saveProducts(updated);
+      return NextResponse.json({
+        success: true,
+        products: updated,
+        message: `Updated "${cleanName}" (Stock: ${stockNum}, Price: Rs. ${priceNum})!`
+      });
+    }
+
     return NextResponse.json({ error: 'Invalid action specified.' }, { status: 400 });
   } catch (err) {
     console.error('Error in POST /api/institute/billing/products:', err);

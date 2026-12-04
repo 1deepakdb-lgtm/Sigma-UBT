@@ -707,6 +707,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [newProductForm, setNewProductForm] = useState({ name: "", price: "", stock: "", unit: "copies" });
   const [restockingProduct, setRestockingProduct] = useState(null);
   const [restockAmount, setRestockAmount] = useState("");
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editProductForm, setEditProductForm] = useState({ name: "", price: "", stock: "", unit: "copies" });
   const [selectedItemQty, setSelectedItemQty] = useState(1);
 
   const [form, setForm] = useState(defaultForm);
@@ -2011,6 +2013,61 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
   };
 
+  // Admin-Only: Edit existing product stock, name, price & unit
+  const handleAdminEditProduct = async (e) => {
+    e.preventDefault();
+    if (billingRole !== "admin") {
+      alert("Permission Denied: Only Admin can edit stock.");
+      return;
+    }
+    if (!editingProduct) return;
+    if (!editProductForm.name || !editProductForm.name.trim()) {
+      alert("Product name is required.");
+      return;
+    }
+    const stockNum = Number(editProductForm.stock);
+    const priceNum = Number(editProductForm.price);
+    if (editProductForm.stock === "" || isNaN(stockNum) || stockNum < 0) {
+      alert("Please enter a valid stock quantity (0 or greater).");
+      return;
+    }
+    if (editProductForm.price === "" || isNaN(priceNum) || priceNum < 0) {
+      alert("Please enter a valid price (0 or greater).");
+      return;
+    }
+    try {
+      const res = await fetch(apiWithInst("/api/institute/billing/products"), {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-role': 'admin'
+        },
+        body: JSON.stringify({
+          action: 'edit_product',
+          role: 'admin',
+          productId: editingProduct.id,
+          name: editProductForm.name.trim(),
+          price: priceNum,
+          stock: stockNum,
+          unit: editProductForm.unit || 'copies'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setProducts(data.products);
+        localStorage.setItem(`instituteBillingProducts_${instKey}`, JSON.stringify(data.products));
+        setEditingProduct(null);
+        alert(`✅ ${data.message || "Stock updated successfully!"}`);
+      } else {
+        alert(data.error || "Failed to update stock.");
+      }
+    } catch (err) {
+      console.error("Edit product failed:", err);
+      alert("Network error while updating stock.");
+    }
+  };
+
   // Admin-Only: Delete product
   const handleAdminDeleteProduct = async (productId, productName) => {
     if (billingRole !== "admin") {
@@ -2066,6 +2123,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         } else if (showStockModal) {
           setShowStockModal(false);
           setRestockingProduct(null);
+          setEditingProduct(null);
         } else if (showExpenseModal) {
           setShowExpenseModal(false);
         } else if (showPinModal) {
@@ -11095,7 +11153,7 @@ function doPost(e) {
                     alignItems: "center",
                     gap: "4px"
                   }}>
-                    Admin: Can Add Stock & Products
+                    Admin: Can Add &amp; Edit Stock &amp; Products
                   </span>
                 )}
 
@@ -11104,6 +11162,7 @@ function doPost(e) {
                   onClick={() => {
                     setShowStockModal(false);
                     setRestockingProduct(null);
+                    setEditingProduct(null);
                   }}
                   style={{
                     background: "rgba(255, 255, 255, 0.2)",
@@ -11238,6 +11297,7 @@ function doPost(e) {
                     onClick={() => {
                       setShowAddProductForm(!showAddProductForm);
                       setRestockingProduct(null);
+                      setEditingProduct(null);
                     }}
                     style={{
                       backgroundColor: showAddProductForm ? "#475569" : "#0f766e",
@@ -11427,6 +11487,101 @@ function doPost(e) {
                 </div>
               )}
 
+              {/* Admin Edit Stock & Product Form (Collapsible) */}
+              {billingRole === "admin" && editingProduct && (
+                <form onSubmit={handleAdminEditProduct} style={{
+                  backgroundColor: "#fffbeb",
+                  border: "1.5px solid #fcd34d",
+                  padding: "16px",
+                  borderRadius: "8px",
+                  marginBottom: "16px"
+                }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                    <div style={{ fontWeight: "bold", color: "#92400e", fontSize: "14px" }}>
+                      ✏️ Edit Product &amp; Stock: {editingProduct.name}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProduct(null)}
+                      style={{ background: "none", border: "none", fontSize: "16px", color: "#92400e", cursor: "pointer", fontWeight: "bold" }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: "10px", alignItems: "end" }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: "11px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>
+                        Product Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editProductForm.name}
+                        onChange={(e) => setEditProductForm({ ...editProductForm, name: e.target.value })}
+                        style={{ width: "100%", padding: "7px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "11px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>
+                        Price (Rs.) *
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        required
+                        value={editProductForm.price}
+                        onChange={(e) => setEditProductForm({ ...editProductForm, price: e.target.value })}
+                        style={{ width: "100%", padding: "7px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "11px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>
+                        Available Stock Qty *
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        required
+                        value={editProductForm.stock}
+                        onChange={(e) => setEditProductForm({ ...editProductForm, stock: e.target.value })}
+                        style={{ width: "100%", padding: "7px 10px", borderRadius: "5px", border: "1.5px solid #f59e0b", fontWeight: "bold", fontSize: "13px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "11px", fontWeight: "bold", color: "#374151", marginBottom: "4px" }}>
+                        Unit
+                      </label>
+                      <select
+                        value={editProductForm.unit}
+                        onChange={(e) => setEditProductForm({ ...editProductForm, unit: e.target.value })}
+                        style={{ width: "100%", padding: "7px 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                      >
+                        <option value="copies">copies</option>
+                        <option value="pcs">pcs</option>
+                        <option value="sets">sets</option>
+                        <option value="books">books</option>
+                        <option value="boxes">boxes</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", marginTop: "12px" }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProduct(null)}
+                      style={{ padding: "6px 14px", borderRadius: "5px", border: "1px solid #cbd5e1", backgroundColor: "#ffffff", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      style={{ padding: "6px 16px", borderRadius: "5px", border: "none", backgroundColor: "#d97706", color: "white", fontWeight: "bold", fontSize: "12px", cursor: "pointer" }}
+                    >
+                      Save Stock Changes
+                    </button>
+                  </div>
+                </form>
+              )}
+
               {/* Products Inventory Table */}
               <div style={{ backgroundColor: "#ffffff", borderRadius: "8px", border: "1px solid #cbd5e1", overflow: "hidden" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
@@ -11438,7 +11593,7 @@ function doPost(e) {
                       <th style={{ padding: "10px 14px", width: "180px", textAlign: "center" }}>Available Stock (Qty)</th>
                       <th style={{ padding: "10px 12px", width: "110px", textAlign: "center" }}>Total Sold</th>
                       {billingRole === "admin" && (
-                        <th style={{ padding: "10px 12px", width: "130px", textAlign: "center" }}>Admin Actions</th>
+                        <th style={{ padding: "10px 12px", width: "185px", textAlign: "center" }}>Admin Actions</th>
                       )}
                     </tr>
                   </thead>
@@ -11532,8 +11687,36 @@ function doPost(e) {
                                   <button
                                     type="button"
                                     onClick={() => {
+                                      setEditingProduct(prod);
+                                      setEditProductForm({
+                                        name: prod.name || "",
+                                        price: prod.price !== undefined ? String(prod.price) : "0",
+                                        stock: prod.stock !== undefined ? String(prod.stock) : "0",
+                                        unit: prod.unit || "copies"
+                                      });
+                                      setRestockingProduct(null);
+                                      setShowAddProductForm(false);
+                                    }}
+                                    style={{
+                                      backgroundColor: "#fef3c7",
+                                      color: "#b45309",
+                                      border: "1px solid #fcd34d",
+                                      padding: "4px 8px",
+                                      borderRadius: "4px",
+                                      fontSize: "11px",
+                                      fontWeight: "bold",
+                                      cursor: "pointer"
+                                    }}
+                                    title="Edit product name, price, unit & stock quantity"
+                                  >
+                                    ✏️ Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
                                       setRestockingProduct(prod);
                                       setRestockAmount("");
+                                      setEditingProduct(null);
                                     }}
                                     style={{
                                       backgroundColor: "#0284c7",
@@ -11594,6 +11777,7 @@ function doPost(e) {
                 onClick={() => {
                   setShowStockModal(false);
                   setRestockingProduct(null);
+                  setEditingProduct(null);
                 }}
                 style={{
                   backgroundColor: "#475569",

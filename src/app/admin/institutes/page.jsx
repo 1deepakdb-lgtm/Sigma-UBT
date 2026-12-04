@@ -45,19 +45,26 @@ export default function AdminInstitutesPage() {
   });
 
   const loadInstitutes = async () => {
+    const filterRealInstitutes = (list) =>
+      (Array.isArray(list) ? list : []).filter(
+        (inst) =>
+          inst &&
+          !String(inst.id || "").startsWith("examjk-open") &&
+          !String(inst.username || "").startsWith("examjk-open")
+      );
     try {
       const res = await fetch("/api/admin/institutes");
       if (res.ok) {
         const data = await res.json();
-        setInstitutes(data.institutes || []);
+        setInstitutes(filterRealInstitutes(data.institutes));
       } else {
         const saved = JSON.parse(localStorage.getItem("institutes") || "[]");
-        setInstitutes(saved);
+        setInstitutes(filterRealInstitutes(saved));
       }
     } catch (e) {
       console.error("Failed to load institutes:", e);
       const saved = JSON.parse(localStorage.getItem("institutes") || "[]");
-      setInstitutes(saved);
+      setInstitutes(filterRealInstitutes(saved));
     }
   };
 
@@ -232,42 +239,6 @@ export default function AdminInstitutesPage() {
       ...prev,
       examPackage: checked ? `${selectedBasePackage}, ${EPS_LISTENING_STUDIO_PKG}` : selectedBasePackage,
     }));
-  };
-
-  const [deletingId, setDeletingId] = useState(null);
-
-  const handleDelete = async (inst) => {
-    const confirmed = window.confirm(
-      `⚠️ DELETE INSTITUTE\n\nAre you sure you want to permanently delete:\n\n"${inst.name}" (@${inst.username})\n\nThis will remove ALL students, exam results, and data for this institute. This action CANNOT be undone.`
-    );
-    if (!confirmed) return;
-
-    // Second confirmation for safety
-    const doubleCheck = window.confirm(
-      `🔴 FINAL CONFIRMATION\n\nType OK to confirm permanent deletion of "${inst.name}".\n\nAll ${inst.studentCount || 0} student(s) and their data will be deleted.`
-    );
-    if (!doubleCheck) return;
-
-    setDeletingId(inst.id);
-    try {
-      const res = await fetch(`/api/admin/institutes?id=${inst.id}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        alert("❌ Failed to delete: " + (data.error || "Unknown error"));
-      } else {
-        alert(`✅ Institute "${inst.name}" has been permanently deleted.`);
-        setInstitutes(prev => prev.filter(i => i.id !== inst.id));
-        await loadInstitutes();
-        if (editId === inst.id) resetForm();
-      }
-    } catch (err) {
-      console.error("Delete failed:", err);
-      alert("Delete failed. Please try again.");
-    } finally {
-      setDeletingId(null);
-    }
   };
 
   const topNavStyle = {
@@ -707,25 +678,6 @@ export default function AdminInstitutesPage() {
                           title="Configure Google Sheet & Drive Cloud Setup for this institute (Super Admin Unrestricted)"
                         >
                           📊 Cloud Setup
-                        </button>
-                        <button
-                          onClick={() => handleDelete(inst)}
-                          disabled={deletingId === inst.id}
-                          style={{
-                            backgroundColor: deletingId === inst.id ? "#fca5a5" : "#ef4444",
-                            color: "white",
-                            border: "none",
-                            padding: "6px 12px",
-                            borderRadius: "4px",
-                            cursor: deletingId === inst.id ? "not-allowed" : "pointer",
-                            fontSize: "12px",
-                            fontWeight: "bold",
-                            whiteSpace: "nowrap",
-                            transition: "background 0.15s"
-                          }}
-                          title="Permanently delete this institute and all its data"
-                        >
-                          {deletingId === inst.id ? "Deleting..." : "🗑️ Delete"}
                         </button>
                       </div>
                     </td>

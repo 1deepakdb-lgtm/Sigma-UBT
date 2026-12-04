@@ -635,8 +635,11 @@ const InstituteDashboard = () => {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.students)) {
-          // Strictly isolate: only keep students belonging to this active institute
+          // Strictly isolate: only keep students belonging to this active institute (NEVER show outside signup students)
           const filteredStudents = data.students.filter(s => {
+            if (!s || !s.instituteId || String(s.instituteId).startsWith("examjk-open")) {
+              return false;
+            }
             if (activeId && s.instituteId) {
               return s.instituteId === activeId;
             }
