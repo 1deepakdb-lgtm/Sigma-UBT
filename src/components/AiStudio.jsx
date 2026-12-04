@@ -11,6 +11,7 @@ import {
 } from '@/lib/elevenlabsConfig';
 import ListeningExamSynchronizer from './ListeningExamSynchronizer';
 import { hasEpsListeningStudioAccess } from '@/lib/packageAccess';
+import { getAuthHeaders } from '@/lib/clientAuth';
 
 export default function AiStudio({
   initialLang = 'ko',
@@ -104,15 +105,20 @@ export default function AiStudio({
     } else if (r === 'institute' || pathname.startsWith('/institute')) {
       setHasInstituteListeningAccess(hasEpsListeningStudioAccess(pkgToCheck));
       // Also confirm live institute.examPackage from server session
-      fetch('/api/auth/me')
+      fetch('/api/auth/me', { headers: getAuthHeaders(), cache: 'no-store' })
         .then((res) => res.json())
         .then((data) => {
+          if (!data?.authenticated) return;
           const liveRole = String(data?.user?.role || '').toLowerCase();
           if (liveRole === 'student' || liveRole === 'staff') {
             setHasInstituteListeningAccess(false);
             return;
           }
-          const serverPkg = data?.user?.institute?.examPackage;
+          if (liveRole === 'admin' || liveRole === 'superadmin') {
+            setHasInstituteListeningAccess(true);
+            return;
+          }
+          const serverPkg = data?.user?.instituteExamPackage || data?.user?.institute?.examPackage;
           if (serverPkg) {
             try {
               localStorage.setItem('instituteExamPackage', serverPkg);
@@ -194,7 +200,7 @@ export default function AiStudio({
 
     // If not yet allowed and in browser, verify against session endpoint for admin/institute
     if (!allowed && typeof window !== 'undefined') {
-      fetch('/api/auth/me')
+      fetch('/api/auth/me', { headers: getAuthHeaders(), cache: 'no-store' })
         .then(res => res.json())
         .then(data => {
           if (data?.authenticated && data?.user?.role) {

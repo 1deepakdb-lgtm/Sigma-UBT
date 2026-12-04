@@ -123,8 +123,16 @@ export async function POST(req, { params }) {
               ]
             }
           });
+          const dbPackages = await prisma.examPackage.findMany({
+            include: { sets: { select: { name: true } } }
+          }).catch(() => []);
+          const mappedPackages = dbPackages.map((p) => ({
+            id: p.id,
+            name: p.name,
+            includedSets: Array.isArray(p.sets) ? p.sets.map((s) => s.name) : []
+          }));
           const covering = pkgTxs.find(pt =>
-            isSetCoveredByPackage(examSet, pt.itemName || pt.itemId || '')
+            isSetCoveredByPackage(examSet, pt.itemName || pt.itemId || '', mappedPackages)
           );
           if (covering) approvedTx = covering;
         } catch (pkgTxErr) {
@@ -209,7 +217,16 @@ export async function POST(req, { params }) {
       const studentBatch = studentUser?.batch || null;
       const shiftNames = ['morning', 'day', 'evening', 'night', 'afternoon'];
 
-      const checkPkg = (pkg) => isSetCoveredByPackage(examSet, pkg);
+      const dbPackagesForStart = await prisma.examPackage.findMany({
+        include: { sets: { select: { name: true } } }
+      }).catch(() => []);
+      const mappedStartPackages = dbPackagesForStart.map((p) => ({
+        id: p.id,
+        name: p.name,
+        includedSets: Array.isArray(p.sets) ? p.sets.map((s) => s.name) : []
+      }));
+
+      const checkPkg = (pkg) => isSetCoveredByPackage(examSet, pkg, mappedStartPackages);
 
       if (!approvedTx) {
         if (isInstituteStudent) {

@@ -92,9 +92,13 @@ export default function LoginPage() {
         try {
           const keysToPurge = [
             'sigma_token', 'sigma_session', 'currentUser', 'currentRole', 'user', 'role',
-            'auth', 'studentPhone', 'studentName', 'instituteName', 'currentInstitute',
-            'currentInstituteId', 'billingRole', 'selectedBillingStudent', 'users', 'token',
-            'activeSessionId', 'sigma_current_user'
+            'auth', 'studentPhone', 'studentName', 'currentStudentPhone', 'currentStudentName',
+            'instituteName', 'currentInstitute', 'currentInstituteId', 'currentInstitutePackage',
+            'instituteExamPackage', 'billingRole', 'selectedBillingStudent', 'users', 'token',
+            'activeSessionId', 'sigma_current_user', 'isFreeStudent', 'isGoogleAuth',
+            'currentStudentPackage', 'currentStudentExpiryDate', 'unlockedStudentExamSets',
+            'releasedStudentExamSets', 'studentPurchasedSets', 'purchasedPackages',
+            'isPurchasedBuyer', 'hasPurchasedExamAccess'
           ];
           keysToPurge.forEach(k => localStorage.removeItem(k));
           sessionStorage.clear();
@@ -166,7 +170,14 @@ export default function LoginPage() {
       localStorage.setItem("instituteLanguage", "both");
       redirectUrl = "/admin";
     } else if (user.role === "institute") {
-      localStorage.setItem("currentInstitute", user.instituteName || user.name);
+      const resolvedInstName = user.instituteName || user.institute?.name || user.name;
+      localStorage.setItem("currentInstitute", resolvedInstName);
+      localStorage.setItem("instituteName", resolvedInstName);
+      if (user.instituteId || user.institute?.id) {
+        localStorage.setItem("currentInstituteId", user.instituteId || user.institute?.id);
+      }
+      localStorage.removeItem("isFreeStudent");
+      localStorage.removeItem("isGoogleAuth");
       localStorage.setItem("billingRole", "admin");
       if (user.instituteExamPackage || user.institute?.examPackage) {
         const instPkg = user.instituteExamPackage || user.institute?.examPackage;
@@ -203,13 +214,32 @@ export default function LoginPage() {
         }
       }
     } else {
-      // Student role (self-registered or Google student)
+      // Student role (self-registered, Google, or institute-enrolled student)
+      const prevStudentPhone = localStorage.getItem("currentStudentPhone") || localStorage.getItem("studentPhone") || "";
       const studentPhone = user.phone || user.username;
+      if (prevStudentPhone && studentPhone && prevStudentPhone !== studentPhone) {
+        [
+          "unlockedStudentExamSets", "releasedStudentExamSets", "studentPurchasedSets",
+          "purchasedPackages", "isPurchasedBuyer", "hasPurchasedExamAccess",
+          "currentStudentPackage", "currentStudentExpiryDate", "currentInstitutePackage",
+          "instituteExamPackage", "currentInstitute", "currentInstituteId"
+        ].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      }
       localStorage.setItem("currentStudentPhone", studentPhone);
       localStorage.setItem("studentPhone", studentPhone);
       localStorage.setItem("currentStudentName", user.name || user.username);
-      if (user.studentPackage && !user.studentPackage.toLowerCase().includes("google") && !user.studentPackage.toLowerCase().includes("free")) {
+      if (user.instituteId) {
+        localStorage.setItem("currentInstituteId", user.instituteId);
+      }
+      if (user.instituteExamPackage || user.institute?.examPackage) {
+        localStorage.setItem("currentInstitutePackage", user.instituteExamPackage || user.institute?.examPackage);
+      }
+      const pkgLower = String(user.studentPackage || "").toLowerCase();
+      if (user.studentPackage && !pkgLower.includes("google") && !pkgLower.includes("free")) {
         localStorage.setItem("currentStudentPackage", user.studentPackage);
+        localStorage.removeItem("isFreeStudent");
+        localStorage.removeItem("isGoogleAuth");
+        localStorage.removeItem("accountValidity");
       } else {
         localStorage.setItem("currentStudentPackage", "Free Student Access");
         localStorage.setItem("isFreeStudent", "true");
@@ -217,6 +247,8 @@ export default function LoginPage() {
       }
       if (user.expiryDate) {
         localStorage.setItem("currentStudentExpiryDate", user.expiryDate);
+      } else {
+        localStorage.removeItem("currentStudentExpiryDate");
       }
       if (user.instituteLanguage) {
         localStorage.setItem("instituteLanguage", user.instituteLanguage);

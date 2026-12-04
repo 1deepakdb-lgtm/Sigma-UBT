@@ -13,8 +13,8 @@ import ColorVisionSection from "@/components/ColorVisionSection";
 import AboutUsSection from "@/components/AboutUsSection";
 
 import { JLPT_MOCK_SETS_META, getMockExamSetById } from "@/data/jlptMockTestData";
-import { performLogout } from "@/lib/clientAuth";
-import { isSetCoveredBySinglePackage, isSetCoveredByPackage } from "@/lib/packageAccess";
+import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
+import { isSetCoveredBySinglePackage, isSetCoveredByPackage, isAllPackage } from "@/lib/packageAccess";
 
 // Safe JSON parse helpers to guard against corrupt/malformed localStorage values
 const safeJsonParse = (str, fallback) => {
@@ -141,7 +141,7 @@ const StudentDashboard = () => {
     try {
       router.refresh();
     } catch (e) {}
-    fetch("/api/student/exams")
+    fetch("/api/student/exams", { headers: getAuthHeaders(), cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.sets && Array.isArray(data.sets) && data.sets.length > 0) {
@@ -634,10 +634,12 @@ const StudentDashboard = () => {
     const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const targetNorm = norm(pkg.name);
     return activeStudentPackages.some((pName) => {
+      if (isAllPackage(pName)) return true;
       const pNorm = norm(pName);
       if (pNorm === targetNorm) return true;
       if (pNorm.includes("chapter") && targetNorm.includes("chapter")) return true;
       if (pNorm.includes("100") && targetNorm.includes("100")) return true;
+      if (pNorm.includes("50") && targetNorm.includes("50")) return true;
       if (pNorm.includes("model") && targetNorm.includes("model")) return true;
       if (pNorm.includes("full") && targetNorm.includes("full")) return true;
       if (pNorm.includes("mock") && targetNorm.includes("mock")) return true;
@@ -1113,7 +1115,7 @@ const StudentDashboard = () => {
     }
 
     // Fetch verified session from backend
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { headers: getAuthHeaders(), cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.authenticated && data.user) {
@@ -1121,7 +1123,7 @@ const StudentDashboard = () => {
           const uPhone = data.user.phone || data.user.username;
           const instId = data.user.instituteId || data.user.institute?.id || null;
           const instName = data.user.institute?.name || null;
-          const instPkg = data.user.institute?.examPackage || null;
+          const instPkg = data.user.instituteExamPackage || data.user.institute?.examPackage || null;
           const instLogo = data.user.institute?.logoUrl || logo;
           const batchName = data.user.batch || null;
           const instLang = (data.user.language && data.user.language !== "both")
@@ -1131,7 +1133,10 @@ const StudentDashboard = () => {
                 : (data.user.language || data.user.institute?.language || data.user.instituteLanguage || "both"));
           const rawPkg = data.user.studentPackage || data.user.batch || "";
 
-          const isEnrolledInstitute = Boolean(instId || instName);
+          const isEnrolledInstitute = Boolean(
+            (instId && !String(instId).startsWith("examjk-open")) ||
+            (instName && !instName.toLowerCase().includes("open academy") && !instName.toLowerCase().includes("open institute"))
+          );
           const isGoogleOrFreeUser = !isEnrolledInstitute && (
             rawPkg.toLowerCase().includes("google") ||
             rawPkg.toLowerCase().includes("free") ||
@@ -1141,16 +1146,15 @@ const StudentDashboard = () => {
           );
 
           const userBuyer = (uPhone && localBuyerMap[uPhone]) || (uName && localBuyerMap[uName]) || localBuyer;
+          const explicitBuyerPkg = userBuyer?.package || userBuyer?.packageName || null;
           const userHasPurchased = Boolean(
-            hasPurchasedAccess ||
             userBuyer?.isBuyer ||
             userBuyer?.hasPurchased ||
-            userBuyer?.packageName ||
-            userBuyer?.package
+            explicitBuyerPkg
           );
 
-          let userPkg = userHasPurchased
-            ? (userBuyer?.package || userBuyer?.packageName || currentBuyer?.package || null)
+          let userPkg = explicitBuyerPkg
+            ? explicitBuyerPkg
             : ((!isShift(rawPkg) && !isGoogleOrFreeUser && rawPkg) || null);
 
           if (!userPkg) {
@@ -1167,9 +1171,19 @@ const StudentDashboard = () => {
           setCurrentStudentPhone(uPhone);
           setInstituteLanguage(instLang);
           localStorage.setItem("instituteLanguage", instLang);
+          const isServerFreeOnly = isGoogleOrFreeUser || userPkg.toLowerCase().includes("free") || userPkg.toLowerCase().includes("google");
+          if (!isServerFreeOnly) {
+            try {
+              localStorage.removeItem("isFreeStudent");
+              localStorage.removeItem("isGoogleAuth");
+            } catch (e) {}
+          }
           if (isGoogleOrFreeUser && !userHasPurchased) {
             setStudentExpiryDate(null);
-            try { localStorage.removeItem("currentStudentExpiryDate"); } catch (e) {}
+            try {
+              localStorage.setItem("isFreeStudent", "true");
+              localStorage.removeItem("currentStudentExpiryDate");
+            } catch (e) {}
           } else {
             setStudentExpiryDate(userExp);
           }
@@ -1347,7 +1361,7 @@ const StudentDashboard = () => {
       });
 
     // Load past results and enriched exam access from API
-    fetch("/api/student/exams")
+    fetch("/api/student/exams", { headers: getAuthHeaders(), cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.institute) {

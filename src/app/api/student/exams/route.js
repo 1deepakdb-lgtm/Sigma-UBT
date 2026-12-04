@@ -105,6 +105,15 @@ export async function GET(req) {
       orderBy: { name: 'asc' }
     });
 
+    const dbPackages = await prisma.examPackage.findMany({
+      include: { sets: { select: { name: true } } }
+    }).catch(() => []);
+    const mappedPackages = dbPackages.map((p) => ({
+      id: p.id,
+      name: p.name,
+      includedSets: Array.isArray(p.sets) ? p.sets.map((s) => s.name) : []
+    }));
+
     // Check past results for this student
     const results = await prisma.examResult.findMany({
       where: { userId: session.id },
@@ -193,10 +202,10 @@ export async function GET(req) {
           releasedSetKeys.has(sIdLower) ||
           releasedSetKeys.has(sNameLower) ||
           (sPkgLower && releasedPkgKeys.has(sPkgLower)) ||
-          Array.from(releasedPkgKeys).some((pkg) => isSetCoveredByPackage(set, pkg))
+          Array.from(releasedPkgKeys).some((pkg) => isSetCoveredByPackage(set, pkg, mappedPackages))
         );
 
-        const hasPackageUnlock = Boolean(assignedPkg && isSetCoveredByPackage(set, assignedPkg));
+        const hasPackageUnlock = Boolean(assignedPkg && isSetCoveredByPackage(set, assignedPkg, mappedPackages));
         const hasInstituteSetAccess = Boolean(
           isInstituteStudent && (isCreatedByMyInstitute || isExplicitlyReleasedToInstitute)
         );

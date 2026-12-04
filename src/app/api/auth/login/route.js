@@ -464,7 +464,8 @@ export async function POST(req) {
       batch: user.batch || null,
       studentPackage: user.role === 'student' ? studentPackage : undefined,
       expiryDate: user.role === 'student' ? expiryDate : undefined,
-      instituteId: user.instituteId,
+      instituteId: user.institute?.id || user.instituteId || null,
+      instituteName: user.institute?.name || null,
       instituteExamPackage: user.institute?.examPackage || null,
       instituteLanguage: (user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
         ? user.institute.language

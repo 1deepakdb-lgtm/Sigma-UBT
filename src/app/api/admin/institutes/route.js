@@ -257,6 +257,21 @@ export async function PUT(req) {
       data: instituteData,
     });
 
+    // Keep linked institute login user record synchronized (name, language, instituteId)
+    const userSyncData = { instituteId: updated.id };
+    if (instituteData.name) userSyncData.name = instituteData.name;
+    if (instituteData.language) userSyncData.language = instituteData.language;
+    await prisma.user.updateMany({
+      where: {
+        role: 'institute',
+        OR: [
+          { instituteId: id },
+          ...(updated.username ? [{ username: updated.username }] : [])
+        ]
+      },
+      data: userSyncData,
+    }).catch(() => {});
+
     // ── Optional: Reset the institute user's password ────────────────────────
     if (newPassword) {
       if (newPassword.length < 6) {

@@ -19,7 +19,8 @@ import EpsBookReader from "@/components/EpsBookReader";
 import InstituteBillingSection from "@/components/InstituteBillingSection";
 import OfficialPortalButtons from "@/components/OfficialPortalButtons";
 import AboutUsSection from "@/components/AboutUsSection";
-import { performLogout } from "@/lib/clientAuth";
+import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
+import { ALL_PACKAGE_NAME } from "@/lib/packageAccess";
 import { getSharedGateCredentials, verifySharedGateCredentials, updateSharedGateCredentials } from "@/lib/instituteGateAuth";
 import { JLPT_MOCK_SETS_META } from "@/data/jlptMockTestData";
 
@@ -100,12 +101,12 @@ const InstituteDashboard = () => {
       else setIsStudentsUnlocked(sessionStorage.getItem("instituteStudentsUnlocked") === "true");
     }
 
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { headers: getAuthHeaders(), cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.authenticated && data.user) {
           const verifiedInstId = data.user.instituteId || data.user.institute?.id || null;
-          const verifiedInstName = data.user.institute?.name || (data.user.role === "institute" ? data.user.name : null);
+          const verifiedInstName = data.user.instituteName || data.user.institute?.name || (data.user.role === "institute" ? data.user.name : null);
           if (verifiedInstId) {
             setInstId(verifiedInstId);
             localStorage.setItem("currentInstituteId", verifiedInstId);
@@ -113,14 +114,16 @@ const InstituteDashboard = () => {
           if (verifiedInstName) {
             setInstituteName(verifiedInstName);
             localStorage.setItem("currentInstitute", verifiedInstName);
+            localStorage.setItem("instituteName", verifiedInstName);
           }
           const lang = data.user.instituteLanguage || data.user.institute?.language || "both";
           setInstituteLanguage(lang);
           localStorage.setItem("instituteLanguage", lang);
-          if (data.user.institute?.examPackage) {
-            setInstituteExamPackage(data.user.institute.examPackage);
-            localStorage.setItem("instituteExamPackage", data.user.institute.examPackage);
-            localStorage.setItem("currentInstitutePackage", data.user.institute.examPackage);
+          const serverPkg = data.user.instituteExamPackage || data.user.institute?.examPackage;
+          if (serverPkg) {
+            setInstituteExamPackage(serverPkg);
+            localStorage.setItem("instituteExamPackage", serverPkg);
+            localStorage.setItem("currentInstitutePackage", serverPkg);
           }
           if (lang === "korean" || lang === "japanese") {
             setFormData(prev => ({ ...prev, language: lang }));
@@ -631,7 +634,7 @@ const InstituteDashboard = () => {
       }
 
       const queryParam = activeId ? `?instituteId=${encodeURIComponent(activeId)}` : `?institute=${encodeURIComponent(activeName)}`;
-      const res = await fetch(`/api/institute/students${queryParam}`);
+      const res = await fetch(`/api/institute/students${queryParam}`, { headers: getAuthHeaders(), cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.students)) {
@@ -654,6 +657,7 @@ const InstituteDashboard = () => {
             assignedPackage: s.batch || (instituteLanguage === "japanese" ? "Full Mock Test" : "Full Set UBT"),
             expiryDate: calculateExpiryDate("1 Month"),
             status: s.status || "Active",
+            language: s.language || "both",
             instituteId: s.instituteId
           }));
 
@@ -1238,7 +1242,7 @@ const InstituteDashboard = () => {
     try {
       const res = await fetch("/api/institute/students", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(studentPayload)
       });
 
@@ -1427,15 +1431,19 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
   const studentFormPackages = useMemo(() => {
     const defaultKoreanPkgs = [
       { name: "Full Set UBT", price: "Rs. 2,000", track: "korean" },
+      { name: "100 Set UBT", price: "Rs. 3,500", track: "korean" },
+      { name: "50 Set UBT", price: "Rs. 2,000", track: "korean" },
       { name: "30 Set Chapter UBT", price: "Rs. 1,000", track: "korean" },
-      { name: "100 UBT set", price: "Rs. 3,500", track: "korean" },
-      { name: "Full Package", price: "Rs. 4,500", track: "korean" }
+      { name: "Model Question Bank", price: "Rs. 1,500", track: "korean" },
+      { name: "Full Package", price: "Rs. 4,500", track: "korean" },
+      { name: ALL_PACKAGE_NAME, price: "All Sets Included", track: "both" }
     ];
     const defaultJapanesePkgs = [
       { name: "Full Mock Test", price: "Rs. 2,500", track: "japanese" },
       { name: "JFT-Basic Mock Test", price: "Rs. 1,500", track: "japanese" },
       { name: "NAT-TEST Mock Test", price: "Rs. 1,500", track: "japanese" },
-      { name: "JLPT Mock Test Bundle", price: "Rs. 2,000", track: "japanese" }
+      { name: "JLPT Mock Test Bundle", price: "Rs. 2,000", track: "japanese" },
+      { name: ALL_PACKAGE_NAME, price: "All Sets Included", track: "both" }
     ];
 
     let combined = Array.isArray(examPackages) ? [...examPackages] : [];
@@ -1452,10 +1460,10 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
 
     const targetLang = (formData.language && formData.language !== "both") ? formData.language : instituteLanguage;
     if (targetLang === "korean") {
-      return combined.filter(p => !isJpTrackEntity(p));
+      return combined.filter(p => p.track === "both" || !isJpTrackEntity(p));
     }
     if (targetLang === "japanese") {
-      return combined.filter(p => isJpTrackEntity(p));
+      return combined.filter(p => p.track === "both" || isJpTrackEntity(p));
     }
     return combined;
   }, [examPackages, instituteLanguage, formData.language]);

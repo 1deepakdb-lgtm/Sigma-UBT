@@ -5,6 +5,25 @@ import { getSessionUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
+async function resolveSessionInstId(session, fallbackId = null) {
+  if (session?.instituteId) return session.instituteId;
+  if (session?.id) {
+    const u = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { instituteId: true, username: true }
+    });
+    if (u?.instituteId) return u.instituteId;
+    if (u?.username) {
+      const inst = await prisma.institute.findFirst({
+        where: { OR: [{ username: u.username }, { name: u.username }] },
+        select: { id: true }
+      });
+      if (inst?.id) return inst.id;
+    }
+  }
+  return fallbackId || null;
+}
+
 export async function GET(req) {
   try {
     const session = await getSessionUser(req);
@@ -23,7 +42,7 @@ export async function GET(req) {
 
     if (!isSuperAdminView) {
       // Non-superadmin callers can ONLY see global published sets OR their own institute's sets
-      const effectiveInstId = session?.instituteId || instituteId;
+      const effectiveInstId = await resolveSessionInstId(session, instituteId);
       const orConditions = [{ isPublished: true }];
       if (effectiveInstId) orConditions.push({ creatorInstituteId: effectiveInstId });
 
@@ -95,7 +114,8 @@ export async function POST(req) {
       const finalIsPublished = isPublished !== null ? isPublished : isAdmin;
 
       // Anti-spoofing: Non-admins can only create packages for their own institute
-      const finalInstId = isAdmin ? (creatorInstituteId || null) : (session?.instituteId || null);
+      const resolvedInstId = isAdmin ? (creatorInstituteId || null) : await resolveSessionInstId(session);
+      const finalInstId = resolvedInstId;
       const finalInstName = isAdmin ? (creatorInstituteName || 'Super Admin') : (session?.name || 'Institute');
 
       const created = await prisma.examPackage.create({
@@ -120,7 +140,8 @@ export async function POST(req) {
       const finalIsFree = Boolean(body.isFree);
 
       // Anti-spoofing: Non-admins can only create sets for their own institute
-      const finalInstId = isAdmin ? (creatorInstituteId || null) : (session?.instituteId || null);
+      const resolvedInstId = isAdmin ? (creatorInstituteId || null) : await resolveSessionInstId(session);
+      const finalInstId = resolvedInstId;
       const finalInstName = isAdmin ? (creatorInstituteName || 'Super Admin') : (session?.name || 'Institute');
 
       const created = await prisma.examSet.create({

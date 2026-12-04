@@ -166,9 +166,21 @@ export async function POST(req) {
       if (!targetInstituteId && session.id) {
         const instUser = await prisma.user.findUnique({
           where: { id: session.id },
-          select: { instituteId: true }
+          select: { instituteId: true, username: true }
         });
         targetInstituteId = instUser?.instituteId || null;
+        if (!targetInstituteId && instUser?.username) {
+          const inst = await prisma.institute.findFirst({
+            where: {
+              OR: [
+                { id: instUser.username },
+                { username: instUser.username },
+                { name: instUser.username }
+              ]
+            }
+          });
+          if (inst) targetInstituteId = inst.id;
+        }
       }
       if (!targetInstituteId) {
         return NextResponse.json({ error: 'Institute identity could not be verified' }, { status: 403 });
@@ -204,6 +216,9 @@ export async function POST(req) {
           }
         }
         if (inst) targetInstituteId = inst.id;
+      }
+      if (!targetInstituteId) {
+        return NextResponse.json({ error: 'Target institute is required to assign a student.' }, { status: 400 });
       }
     } else {
       return NextResponse.json({ error: 'Unauthorized to create or modify students' }, { status: 403 });

@@ -9,7 +9,7 @@ export async function GET(req) {
       return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
+    let user = await prisma.user.findUnique({
       where: { id: session.id },
       select: {
         id: true,
@@ -38,8 +38,84 @@ export async function GET(req) {
       }
     });
 
+    // If an institute was deleted & recreated cleanly using the same login username, recover active record
+    if (!user && session.username && (session.role === 'institute' || session.role === 'staff')) {
+      const cleanSessionUsername = String(session.username).trim().toLowerCase();
+      const matched = await prisma.user.findFirst({
+        where: {
+          role: session.role,
+          OR: [
+            { username: session.username },
+            { username: cleanSessionUsername }
+          ]
+        },
+        select: {
+          id: true,
+          username: true,
+          name: true,
+          role: true,
+          phone: true,
+          batch: true,
+          status: true,
+          language: true,
+          createdAt: true,
+          instituteId: true,
+          institute: {
+            select: {
+              id: true,
+              name: true,
+              subscription: true,
+              expireDate: true,
+              status: true,
+              logoUrl: true,
+              watermarkText: true,
+              examPackage: true,
+              language: true
+            }
+          }
+        }
+      });
+      if (matched && matched.status !== 'Blocked') {
+        user = matched;
+      }
+    }
+
     if (!user) {
       return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
+    }
+
+    // Fallback institute resolution if user.instituteId wasn't directly linked yet
+    if (!user.institute && (user.role === 'institute' || user.role === 'staff')) {
+      const cleanUname = (user.username || '').trim().toLowerCase();
+      const instSelect = {
+        id: true,
+        name: true,
+        subscription: true,
+        expireDate: true,
+        status: true,
+        logoUrl: true,
+        watermarkText: true,
+        examPackage: true,
+        language: true
+      };
+      let resolvedInst = null;
+      if (user.instituteId) {
+        resolvedInst = await prisma.institute.findUnique({ where: { id: user.instituteId }, select: instSelect });
+      }
+      if (!resolvedInst && user.role === 'institute') {
+        resolvedInst = await prisma.institute.findFirst({
+          where: {
+            OR: [
+              ...(user.username ? [{ username: user.username }, { username: cleanUname }] : []),
+              ...(user.name ? [{ name: user.name }] : [])
+            ]
+          },
+          select: instSelect
+        });
+      }
+      if (resolvedInst) {
+        user = { ...user, instituteId: resolvedInst.id, institute: resolvedInst };
+      }
     }
 
     let studentPackage = 'Full Set UBT';
@@ -203,6 +279,8 @@ export async function GET(req) {
       authenticated: true,
       user: {
         ...user,
+        instituteName: user.institute?.name || null,
+        instituteExamPackage: user.institute?.examPackage || null,
         studentPackage,
         unlockedSets: Array.from(new Set(serverUnlockedSets)),
         purchasedPackages: Array.from(new Set(serverPurchasedPackages)),

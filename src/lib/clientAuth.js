@@ -1,7 +1,20 @@
 /**
- * Universal Client-Side Logout Helper
+ * Universal Client-Side Auth & Logout Helpers
  * Clears backend HTTP-only cookie, client localStorage, and redirects cleanly to login.
  */
+export function getAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (typeof window !== 'undefined') {
+    try {
+      const token = localStorage.getItem('sigma_token') || localStorage.getItem('sigma_session');
+      if (token && !headers.Authorization && !headers.authorization) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    } catch (e) {}
+  }
+  return headers;
+}
+
 export async function performLogout() {
   try {
     const controller = new AbortController();
@@ -43,7 +56,19 @@ export async function performLogout() {
         'token',
         'sigma_token',
         'sigma_session',
-        'activeSessionId'
+        'activeSessionId',
+        'isFreeStudent',
+        'isGoogleAuth',
+        'currentStudentPackage',
+        'currentStudentExpiryDate',
+        'currentStudentPhone',
+        'currentStudentName',
+        'unlockedStudentExamSets',
+        'releasedStudentExamSets',
+        'studentPurchasedSets',
+        'purchasedPackages',
+        'isPurchasedBuyer',
+        'hasPurchasedExamAccess'
       ];
       sessionKeys.forEach((key) => {
         try {

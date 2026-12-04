@@ -15,6 +15,8 @@ if (typeof globalThis !== 'undefined' && !globalThis.localStorage) {
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useParams, usePathname } from "next/navigation";
+import { getAuthHeaders } from "@/lib/clientAuth";
+import { isSetCoveredByPackage } from "@/lib/packageAccess";
 
 const UbtWatermark = ({ logoUrl = "", instituteName = "", opacity = 0.16 }) => {
   if (logoUrl) {
@@ -141,7 +143,7 @@ const StudentExam = () => {
       }
 
       // Automatically fetch /api/auth/me to get the authenticated student's institute logo and name
-      fetch("/api/auth/me")
+      fetch("/api/auth/me", { headers: getAuthHeaders(), cache: "no-store" })
         .then(r => r.json())
         .then(d => {
           if (d?.user?.institute?.logoUrl) {
@@ -247,7 +249,7 @@ const StudentExam = () => {
         const storedPhone = typeof window !== "undefined" ? (localStorage.getItem("currentStudentPhone") || localStorage.getItem("studentPhone") || "") : "";
         const res = await fetch(`/api/student/exams/${examId || "set-1-demo"}/start`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ studentPhone: storedPhone })
         });
         if (res.ok) {
@@ -368,11 +370,13 @@ const StudentExam = () => {
         currentExamSet?.setType === 'FREE' ||
         (currentExamSet?.name || '').toLowerCase().includes('free demo')
       );
+      const offlineSetObj = currentExamSet || { id: examId, name: targetSetName };
+      const buyerPkgStr = buyerInfo ? (buyerInfo.packageName || (Array.isArray(buyerInfo.packages) ? buyerInfo.packages.join(", ") : "")) : "";
       const hasPaidPackageOffline = Boolean(
         !isFreeGuest &&
         (
-          (buyerInfo && (buyerInfo.packageName || (Array.isArray(buyerInfo.packages) && buyerInfo.packages.length > 0))) ||
-          (savedPkg && !savedPkg.toLowerCase().includes("free") && !savedPkg.toLowerCase().includes("google"))
+          (buyerPkgStr && isSetCoveredByPackage(offlineSetObj, buyerPkgStr)) ||
+          (savedPkg && !savedPkg.toLowerCase().includes("free") && !savedPkg.toLowerCase().includes("google") && isSetCoveredByPackage(offlineSetObj, savedPkg))
         )
       );
 

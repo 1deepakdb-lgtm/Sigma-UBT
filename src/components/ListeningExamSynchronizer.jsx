@@ -238,10 +238,11 @@ const SAMPLE_EPS_LISTENING_DATA = [
 ];
 
 import { hasEpsListeningStudioAccess } from '@/lib/packageAccess';
+import { getAuthHeaders } from '@/lib/clientAuth';
 
 export default function ListeningExamSynchronizer({ instituteLanguage = 'korean', isSuperAdmin = null, hasListeningAccess = null }) {
   // Access control: Super Admin always; Institute when granted via Assigned Package (e.g. "All Package" or "EPS Listening Studio")
-  const [isAuthorized] = useState(() => {
+  const [isAuthorized, setIsAuthorized] = useState(() => {
     if (isSuperAdmin === true || hasListeningAccess === true) return true;
     if (hasListeningAccess === false) return false;
     if (isSuperAdmin === false && hasListeningAccess !== true) {
@@ -285,6 +286,14 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
     } catch (e) {}
     return false;
   });
+
+  useEffect(() => {
+    if (isSuperAdmin === true || hasListeningAccess === true) {
+      setIsAuthorized(true);
+    } else if (hasListeningAccess === false && isSuperAdmin !== true) {
+      setIsAuthorized(false);
+    }
+  }, [isSuperAdmin, hasListeningAccess]);
 
   if (!isAuthorized) {
     return null;
@@ -396,7 +405,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
 
         let serverSets = [];
         try {
-          const res = await fetch('/api/admin/packages?all=true&superadmin=true');
+          const res = await fetch('/api/admin/packages?all=true&superadmin=true', { headers: getAuthHeaders(), cache: 'no-store' });
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data.sets)) serverSets = data.sets;
@@ -469,7 +478,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
         const url = target.id 
           ? `/api/admin/questions?setId=${encodeURIComponent(target.id)}` 
           : `/api/admin/questions?setName=${encodeURIComponent(target.name)}`;
-        const res = await fetch(url);
+        const res = await fetch(url, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.questions)) serverQuestions = data.questions;
@@ -605,7 +614,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
           if (isDbId) {
             await fetch('/api/admin/questions', {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
+              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
               body: JSON.stringify({
                 id: updatedPayload.id,
                 qIndex: qNum,
@@ -620,7 +629,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
           } else {
             await fetch('/api/admin/questions', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
               body: JSON.stringify({
                 examSetId: targetSet.id,
                 qIndex: qNum,

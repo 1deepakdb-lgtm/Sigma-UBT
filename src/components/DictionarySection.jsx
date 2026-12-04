@@ -7,6 +7,7 @@ import AiStudio from '@/components/AiStudio';
 import ClientErrorBoundary from '@/components/ClientErrorBoundary';
 import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
+import { getAuthHeaders } from '@/lib/clientAuth';
 
 /**
  * Dynamic Avatar Icons for Female and Male voices
@@ -200,19 +201,23 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (propUserRole === 'institute' || window.location.pathname.startsWith('/institute'))) {
-      fetch('/api/auth/me')
+      fetch('/api/auth/me', { headers: getAuthHeaders(), cache: 'no-store' })
         .then((res) => res.json())
         .then((data) => {
-          const serverPkg = data?.user?.institute?.examPackage;
+          const serverPkg = data?.user?.instituteExamPackage || data?.user?.institute?.examPackage;
           if (serverPkg) {
             setInstPackage(serverPkg);
             localStorage.setItem('instituteExamPackage', serverPkg);
             localStorage.setItem('currentInstitutePackage', serverPkg);
           }
+          const serverLang = data?.user?.institute?.language || data?.user?.instituteLanguage;
+          if (serverLang && !isAdminUser) {
+            setInstLang(String(serverLang).toLowerCase());
+          }
         })
         .catch(() => {});
     }
-  }, [propUserRole]);
+  }, [propUserRole, isAdminUser]);
 
   const initialLang = instLang === 'japanese' ? 'ja' : 'ko';
 
