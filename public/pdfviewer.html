@@ -244,15 +244,15 @@
 
 <div id="loading-view">
   <div class="spinner"></div>
-  <div class="loading-title" id="loading-doc-name">Opening Document...</div>
+  <div class="loading-title" id="loading-doc-name">अध्याय खुल्दैछ...</div>
   <div class="loading-progress-box">
     <div class="progress-bar-wrap">
       <div class="progress-bar-fill" id="progress-bar-fill"></div>
     </div>
-    <div class="loading-text" id="loading-progress">Connecting...</div>
-    <div class="loading-subtext" id="loading-subtext">Preparing document download</div>
+    <div class="loading-text" id="loading-progress">जडान हुँदैछ...</div>
+    <div class="loading-subtext" id="loading-subtext">कृपया एकछिन पर्खनुहोस्...</div>
   </div>
-  <div class="loading-badge" id="offline-badge">✓ Offline Available</div>
+  <div class="loading-badge" id="offline-badge" style="display:none !important;"></div>
 </div>
 
 <div id="error-view">
@@ -426,17 +426,49 @@
       if (!url) return [];
       var clean = String(url).split('#')[0].trim();
       var set = {};
-      set[clean] = true;
+      function addPathForms(u) {
+        if (!u) return;
+        set[u] = true;
+        try {
+          var pathOnly = u.indexOf('http') === 0 ? (new URL(u).pathname + new URL(u).search) : u;
+          set[pathOnly] = true;
+          if (pathOnly.indexOf('/uploads/') === 0) {
+            set[pathOnly.replace('/uploads/', '/api/pdf/')] = true;
+          } else if (pathOnly.indexOf('/api/pdf/') === 0) {
+            set[pathOnly.replace('/api/pdf/', '/uploads/')] = true;
+          }
+          var orig = getSafeOrigin();
+          if (orig && pathOnly.indexOf('/') === 0) {
+            set[orig + pathOnly] = true;
+            if (pathOnly.indexOf('/uploads/') === 0) {
+              set[orig + pathOnly.replace('/uploads/', '/api/pdf/')] = true;
+            } else if (pathOnly.indexOf('/api/pdf/') === 0) {
+              set[orig + pathOnly.replace('/api/pdf/', '/uploads/')] = true;
+            }
+          }
+        } catch (e) {}
+      }
+      addPathForms(clean);
       try {
         var dec = decodeURI(clean);
-        set[dec] = true;
-        set[encodeURI(dec)] = true;
+        addPathForms(dec);
+        addPathForms(encodeURI(dec));
         set[encodeURIComponent(dec)] = true;
         var decFull = decodeURIComponent(clean);
-        set[decFull] = true;
-        set[encodeURI(decFull)] = true;
+        addPathForms(decFull);
+        addPathForms(encodeURI(decFull));
       } catch (e) {}
       return Object.keys(set);
+    }
+
+    function getCanonicalUrlKey(url) {
+      var clean = String(url || '').split('#')[0].split('?')[0].trim();
+      try {
+        var pathOnly = clean.indexOf('http') === 0 ? new URL(clean).pathname : clean;
+        return decodeURIComponent(pathOnly.replace(/^\/api\/pdf\//, '/uploads/'));
+      } catch (e) {
+        return clean;
+      }
     }
 
     function openOfflineDb() {
@@ -545,7 +577,7 @@
       } catch (e) {}
     }
 
-    var LARGE_PDF_STREAM_THRESHOLD = 12 * 1024 * 1024; // 12 MB: stream huge textbooks immediately via HTTP 206 Range
+    var LARGE_PDF_STREAM_THRESHOLD = 48 * 1024 * 1024; // 48 MB: download EPS PDFs completely for permanent offline playback
     var lastActivityAt = Date.now();
 
     // COMPLETE DOCUMENT DOWNLOAD WITH LIVE PROGRESS INDICATOR
@@ -1009,13 +1041,56 @@
     window.addEventListener('touchend', recordDragEnd, { passive: true });
     window.addEventListener('touchcancel', recordDragEnd, { passive: true });
 
+    // Smooth controlled wheel scrolling & overscroll guard (prevents abrupt jumps and finishes page renders cleanly)
+    var wheelAnimFrame = null;
+    var wheelTargetTop = null;
+    function cancelWheelMomentum() {
+      if (wheelAnimFrame) {
+        cancelAnimationFrame(wheelAnimFrame);
+        wheelAnimFrame = null;
+      }
+      wheelTargetTop = null;
+    }
+    container.addEventListener('touchstart', cancelWheelMomentum, { passive: true });
+
     function blockWheelOverScroll(e) {
-      if (container.scrollTop <= 0 && e.deltaY < 0 && !e.ctrlKey) {
+      if (e.ctrlKey || e.metaKey) return;
+      if (container.scrollTop <= 0 && e.deltaY < 0) {
         if (e.cancelable) {
           e.preventDefault();
           e.stopPropagation();
         }
         container.scrollTop = 0;
+        wheelTargetTop = 0;
+        return;
+      }
+      // Cap ultra-fast mouse wheel / trackpad impulses so scrolling advances smoothly & steadily
+      var absDy = Math.abs(e.deltaY);
+      if (absDy > 0 && e.deltaMode === 0 && Math.abs(e.deltaX) < 10) {
+        if (e.cancelable) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 85);
+        var maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
+        if (wheelTargetTop === null) wheelTargetTop = container.scrollTop;
+        wheelTargetTop = Math.max(0, Math.min(maxScrollTop, wheelTargetTop + clampedDelta));
+        if (!wheelAnimFrame) {
+          var stepWheelScroll = function() {
+            var diff = wheelTargetTop - container.scrollTop;
+            if (Math.abs(diff) < 0.8) {
+              container.scrollTop = wheelTargetTop;
+              wheelAnimFrame = null;
+              return;
+            }
+            // Limit per-frame step so even rapid scrolling progresses at a steady comfortable pace
+            var step = diff * 0.28;
+            if (Math.abs(step) > 26) step = Math.sign(step) * 26;
+            container.scrollTop += step;
+            wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
+          };
+          wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
+        }
       }
     }
     window.addEventListener('wheel', blockWheelOverScroll, { passive: false });
@@ -1399,10 +1474,6 @@
       }
     });
 
-    window.addEventListener('popstate', function() {
-      triggerMobileBack();
-    });
-
     var edgeStartX = 0;
     var edgeStartY = 0;
     container.addEventListener('touchstart', function(e) {
@@ -1449,10 +1520,10 @@
       var isStreamedUrl = (typeof pdfSource === 'string');
       if (isStreamedUrl) {
         loadingParams.url = pdfSource;
-        loadingParams.rangeChunkSize = 262144;
+        loadingParams.rangeChunkSize = 524288;
         loadingParams.disableRange = false;
         loadingParams.disableStream = false;
-        loadingParams.disableAutoFetch = true;
+        loadingParams.disableAutoFetch = false;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);
         loadingParams.data = dataArray;
@@ -1481,7 +1552,7 @@
 
       // Instant UI unblock: hide loading spinner as soon as document resolves
       if (loadingView) loadingView.style.display = 'none';
-      if (offlineBadge) offlineBadge.style.display = isStreamedUrl ? 'none' : 'inline-block';
+      if (offlineBadge) offlineBadge.style.display = 'none';
       initToolbarButtons();
       updateToolbarUI();
       updateAllWrapperDimensions();
@@ -1508,6 +1579,10 @@
         var initialWrap2 = document.getElementById('page-wrapper-2');
         if (initialWrap2) renderPage(2, initialWrap2).catch(function() {});
       }
+      if (totalPages >= 3) {
+        var initialWrap3 = document.getElementById('page-wrapper-3');
+        if (initialWrap3) renderPage(3, initialWrap3).catch(function() {});
+      }
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
@@ -1528,7 +1603,7 @@
 
       function pruneDistantPages(activePage) {
         if (!pdfDoc) return;
-        var maxKeep = isLowResourceDevice ? 2 : 4; // Keep adjacent pages in memory for buttery smooth scrolling
+        var maxKeep = isLowResourceDevice ? 5 : 10; // Keep generous nearby pages rendered for seamless smooth scrolling without blank flashes
         var toUnrender = [];
         renderedPages.forEach(function(p) {
           if (Math.abs(p - activePage) > maxKeep) {
@@ -1552,7 +1627,7 @@
               }
             } else {
               var activePage = getActivePageNum();
-              var maxDistance = isLowResourceDevice ? 2 : 4;
+              var maxDistance = isLowResourceDevice ? 5 : 9;
               if (Math.abs(pageNum - activePage) > maxDistance) {
                 unrenderPage(pageNum, entry.target);
               }
@@ -1560,7 +1635,7 @@
           });
         }, {
           root: container,
-          rootMargin: isLowResourceDevice ? '600px 0px 600px 0px' : '1000px 0px 1000px 0px'
+          rootMargin: isLowResourceDevice ? '1100px 0px 1100px 0px' : '1600px 0px 1600px 0px'
         });
 
         for (var k = 1; k <= totalPages; k++) {
@@ -1572,7 +1647,7 @@
       function checkVisiblePages() {
         var curPage = getActivePageNum();
         pruneDistantPages(curPage);
-        var margin = isLowResourceDevice ? 600 : 1000;
+        var margin = isLowResourceDevice ? 1100 : 1600;
         for (var p = 1; p <= totalPages; p++) {
           if (!renderedPages.has(p)) {
             var el = document.getElementById('page-wrapper-' + p);
@@ -1587,17 +1662,25 @@
       }
 
       var scrollTimer = null;
+      var scrollRafPending = false;
       container.addEventListener('scroll', function() {
         if (container.scrollTop < 0) {
           container.scrollTop = 0;
         }
         updateCurrentPageTracker();
+        if (!scrollRafPending && !isPinching) {
+          scrollRafPending = true;
+          requestAnimationFrame(function() {
+            scrollRafPending = false;
+            checkVisiblePages();
+          });
+        }
         if (scrollTimer) return;
         scrollTimer = setTimeout(function() {
           scrollTimer = null;
           checkVisiblePages();
           updateCurrentPageTracker();
-        }, isLowResourceDevice ? 80 : 120);
+        }, isLowResourceDevice ? 45 : 35);
       }, { passive: true });
 
       window.addEventListener('resize', function() {
@@ -1614,18 +1697,22 @@
 
     async function initViewer() {
       var targetDocUrl = sanitizeUrl(cleanUrl);
+      var canonicalKey = getCanonicalUrlKey(targetDocUrl);
       lastActivityAt = Date.now();
+
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(function() {});
+        }
+      } catch (e) {}
 
       // Strategy 1: Check in-memory RAM cache & persistent IndexedDB / CacheStorage (Instant 0ms opening!)
       try {
         var cachedBuffer = await loadCachedPdfBuffer(targetDocUrl);
         if (cachedBuffer && isPdfBuffer(cachedBuffer)) {
-          if (offlineBadge) offlineBadge.style.display = 'inline-block';
           if (progressBarFill) progressBarFill.style.width = '100%';
-          var cachedSize = cachedBuffer.byteLength || (cachedBuffer.buffer ? cachedBuffer.buffer.byteLength : 0);
-          var cachedMB = (cachedSize / (1024 * 1024)).toFixed(2);
-          if (loadingProgress) loadingProgress.textContent = 'Downloaded: ' + cachedMB + ' MB / ' + cachedMB + ' MB';
-          if (loadingSubtext) loadingSubtext.textContent = 'Status: Download Complete • Offline Available';
+          if (loadingProgress) loadingProgress.textContent = 'अध्याय तयार छ';
+          if (loadingSubtext) loadingSubtext.textContent = 'पृष्ठ लोड हुँदैछ...';
           await startRenderingDoc(cachedBuffer);
           return;
         }
@@ -1633,40 +1720,46 @@
         console.warn('Cache lookup notice:', cacheErr);
       }
 
-      // Strategy 2: Complete Document Download (<= 12 MB) or HTTP 206 Range Streaming (> 12 MB)
+      // If parent prefetch or click handler already started downloading this exact PDF, await it instead of downloading twice
       try {
-        var buffer = await downloadCompletePdf(targetDocUrl, function(pct, mbLoaded, mbTotal, mbRemaining) {
+        var parentInflight = (window.parent && window.parent !== window && window.parent.__SIGMA_INFLIGHT_DOWNLOADS__)
+          ? window.parent.__SIGMA_INFLIGHT_DOWNLOADS__ : null;
+        if (parentInflight && parentInflight.has(canonicalKey)) {
+          if (loadingProgress) loadingProgress.textContent = 'अध्याय लोड हुँदैछ...';
+          if (loadingSubtext) loadingSubtext.textContent = 'कृपया एकछिन पर्खनुहोस्...';
+          await parentInflight.get(canonicalKey).catch(function() {});
+          var awaitedBuffer = await loadCachedPdfBuffer(targetDocUrl);
+          if (awaitedBuffer && isPdfBuffer(awaitedBuffer)) {
+            if (progressBarFill) progressBarFill.style.width = '100%';
+            await startRenderingDoc(awaitedBuffer);
+            return;
+          }
+        }
+      } catch (inflightErr) {}
+
+      // Strategy 2: Complete Document Download for permanent offline playback (streaming fallback only for oversized files)
+      try {
+        var buffer = await downloadCompletePdf(targetDocUrl, function(pct) {
           lastActivityAt = Date.now();
           if (progressBarFill && pct !== null) {
             progressBarFill.style.width = pct + '%';
           }
           if (loadingProgress) {
-            if (pct !== null && mbLoaded && mbTotal) {
-              loadingProgress.textContent = mbLoaded + ' MB / ' + mbTotal + ' MB downloaded (' + pct + '%)';
-            } else if (pct !== null) {
-              loadingProgress.textContent = pct + '% completed';
-            } else if (mbLoaded) {
-              loadingProgress.textContent = mbLoaded + ' MB downloaded';
+            if (pct !== null) {
+              loadingProgress.textContent = pct + '% लोड भयो';
+            } else {
+              loadingProgress.textContent = 'अध्याय लोड हुँदैछ...';
             }
           }
           if (loadingSubtext) {
-            if (mbRemaining && mbTotal) {
-              loadingSubtext.textContent = mbRemaining + ' MB remaining • Total: ' + mbTotal + ' MB';
-            } else if (mbTotal) {
-              loadingSubtext.textContent = 'Total PDF Size: ' + mbTotal + ' MB';
-            } else {
-              loadingSubtext.textContent = 'Downloading original PDF...';
-            }
+            loadingSubtext.textContent = 'अध्याय तयार हुँदैछ...';
           }
         });
 
         if (buffer && isPdfBuffer(buffer)) {
-          var bufSize = buffer.byteLength || (buffer.buffer ? buffer.buffer.byteLength : 0);
-          var finalMB = (bufSize / (1024 * 1024)).toFixed(2);
           if (progressBarFill) progressBarFill.style.width = '100%';
-          if (loadingProgress) loadingProgress.textContent = 'Downloaded: ' + finalMB + ' MB / ' + finalMB + ' MB';
-          if (loadingSubtext) loadingSubtext.textContent = 'Status: Download Complete • Offline Available';
-          if (offlineBadge) offlineBadge.style.display = 'inline-block';
+          if (loadingProgress) loadingProgress.textContent = '१००% तयार भयो';
+          if (loadingSubtext) loadingSubtext.textContent = 'पृष्ठ खुल्दैछ...';
           await startRenderingDoc(buffer);
 
           // Save to permanent local storage (IndexedDB + CacheStorage + RAM) for lifetime instant access & offline use
@@ -1682,7 +1775,6 @@
               var variants = getUrlVariants(targetDocUrl);
               variants.forEach(function(v) { pCache.set(v, buffer); });
             }
-            if (offlineBadge) offlineBadge.style.display = 'inline-block';
           } catch (storageErr) {
             console.warn('Permanent cache save notice:', storageErr);
           }
@@ -1691,9 +1783,8 @@
       } catch (downloadErr) {
         if (downloadErr && downloadErr.useRangeStreaming) {
           try {
-            var streamMB = ((downloadErr.totalBytes || 0) / (1024 * 1024)).toFixed(1);
-            if (loadingProgress) loadingProgress.textContent = 'Streaming Textbook (' + streamMB + ' MB)...';
-            if (loadingSubtext) loadingSubtext.textContent = 'Opening Page 1 instantly via HTTP 206 streaming';
+            if (loadingProgress) loadingProgress.textContent = 'अध्याय खुल्दैछ...';
+            if (loadingSubtext) loadingSubtext.textContent = 'कृपया एकछिन पर्खनुहोस्...';
             lastActivityAt = Date.now();
             await startRenderingDoc(downloadErr.url || toAbsoluteUrl(targetDocUrl));
             return;

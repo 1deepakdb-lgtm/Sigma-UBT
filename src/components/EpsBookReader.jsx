@@ -20,7 +20,8 @@ import {
   getAllOfflineChaptersStatus,
   isChapterOfflineReadySync,
   deleteDownloadedChapter,
-  getStorageUsageEstimate
+  getStorageUsageEstimate,
+  pauseBackgroundPrefetch
 } from "@/lib/offlineBookStorage";
 import JapanesePronunciationGuide from "@/components/JapanesePronunciationGuide";
 import { KANJI_1000_LIST } from "@/lib/kanji1000Data";
@@ -163,7 +164,7 @@ function ChapterCover({
               WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical"
             }}>
-              {titleKo}
+              {titleNe || titleKo}
             </div>
           </div>
 
@@ -177,7 +178,7 @@ function ChapterCover({
               borderRadius: "12px",
               display: "inline-block"
             }}>
-              제 {chapter} 과
+              {chapter === "0" || chapter === 0 ? "प्रारम्भिक" : chapter === "App" ? "परिशिष्ट" : `अध्याय ${chapter}`}
             </span>
           </div>
         </div>
@@ -1340,10 +1341,11 @@ export default function EpsBookReader({
   const [r2Folders, setR2Folders] = useState([]);
   const [r2FullBooks, setR2FullBooks] = useState([]);
 
-  // Read language and folder from URL search params on mount & popstate
+  // Read language and folder from URL search params on mount & URL search change
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const syncFromUrl = () => {
+    let lastSearch = window.location.search;
+    const applySearchParams = () => {
       const sp = new URLSearchParams(window.location.search);
       const langParam = sp.get("lang");
       const folderParam = sp.get("folder");
@@ -1362,9 +1364,15 @@ export default function EpsBookReader({
         }
       }
     };
-    syncFromUrl();
-    window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
+    const handleUrlPop = () => {
+      if (window.location.search !== lastSearch) {
+        lastSearch = window.location.search;
+        applySearchParams();
+      }
+    };
+    applySearchParams();
+    window.addEventListener("popstate", handleUrlPop);
+    return () => window.removeEventListener("popstate", handleUrlPop);
   }, []);
 
   // Chapter-wise Meaning Book State (Chapters 1 to 60)
@@ -1757,20 +1765,28 @@ export default function EpsBookReader({
     const data = loadEps60Chapters();
     setChapters(data);
 
-    // Silently pre-cache chapters in background immediately for 0ms instant opening
-    if (typeof window !== "undefined" && Array.isArray(data) && data.length > 0) {
+    // Silently pre-cache EPS chapter PDFs sequentially in background when idle for instant offline reading
+    if (typeof window !== "undefined" && Array.isArray(data) && data.length > 0 && !window.__epsBgPrefetchStarted) {
+      window.__epsBgPrefetchStarted = true;
       setTimeout(() => {
         let qIdx = 0;
-        const prefetchNext = () => {
+        const prefetchNext = async () => {
           if (qIdx >= data.length) return;
+          // Pause background prefetch while an active PDF is open so user gets full bandwidth
+          if (window.__isPdfOpen || window.__SIGMA_PREFETCH_PAUSED__) {
+            setTimeout(prefetchNext, 1500);
+            return;
+          }
           const ch = data[qIdx++];
           if (ch) {
-            autoSaveChapterOffline(ch);
+            try {
+              await autoSaveChapterOffline(ch, null, { pdfOnly: true, isBackground: true });
+            } catch (e) {}
           }
-          setTimeout(prefetchNext, 600);
+          setTimeout(prefetchNext, 800);
         };
         prefetchNext();
-      }, 150);
+      }, 1200);
     }
 
     if (typeof window !== "undefined") {
@@ -2146,15 +2162,15 @@ export default function EpsBookReader({
     const fullUrl = (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
       ? `${window.location.origin}${trimmed}`
       : trimmed;
-    return `/pdfviewer.html?v=complete_download_v11&url=${encodeURIComponent(fullUrl)}`;
+    return `/pdfviewer.html?v=eps_smooth_v1&url=${encodeURIComponent(fullUrl)}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
   const activatePdfImmersiveMode = (pushHistory = true) => {
     if (typeof window !== "undefined") {
-      if (pushHistory && !window.history.state?.epsReaderModal) {
+      if (pushHistory && window.history.state?.epsLevel !== 'chapter') {
         try {
-          window.history.pushState({ epsReaderModal: true }, "");
+          window.history.pushState({ epsReaderModal: true, epsLevel: 'chapter' }, "");
         } catch (e) {}
       }
       if (typeof document !== "undefined") {
@@ -2244,6 +2260,9 @@ export default function EpsBookReader({
 
   // Open Full-Screen View for a Chapter (Instant 0ms PDF opening & Universal Smartboard/Mobile Compatibility)
   const openChapterFullScreen = (chapter) => {
+    // Pause background prefetching so active chapter PDF downloads at 100% speed
+    pauseBackgroundPrefetch(true);
+
     setSelectedChapter(chapter);
     setCurrentTrackIndex(0);
     setIsPlaying(false);
@@ -2283,7 +2302,7 @@ export default function EpsBookReader({
       }
     }
 
-    // Background offline cache sync (lifetime persistent storage)
+    // Persistent offline cache sync (PDF prioritized first, then audio tracks)
     autoSaveChapterOffline(chapter, (progress) => {
       if (progress.type === "pdf" && progress.blobUrl) {
         setActivePdfBlobUrl(progress.blobUrl);
@@ -2293,23 +2312,29 @@ export default function EpsBookReader({
       }
       if (progress.type === "completed") {
         setOfflineChaptersMap((prev) => ({ ...prev, [chId]: true }));
+        // Only pre-warm next chapter PDF AFTER active chapter finished cleanly
+        if (typeof chapter.chapter === "number") {
+          const nextCh = chapters.find((c) => c.chapter === chapter.chapter + 1);
+          if (nextCh) {
+            setTimeout(() => {
+              autoSaveChapterOffline(nextCh, null, { pdfOnly: true });
+            }, 600);
+          }
+        }
       }
     });
-
-    // Pre-warm adjacent chapter in background for instant 0ms transition
-    if (typeof chapter.chapter === "number") {
-      const nextChNum = chapter.chapter + 1;
-      const nextCh = chapters.find((c) => c.chapter === nextChNum);
-      if (nextCh) {
-        setTimeout(() => {
-          autoSaveChapterOffline(nextCh);
-        }, 1500);
-      }
-    }
   };
 
-  // Close Full-Screen View and return to Chapter Grid (supports hardware mobile back)
+  const closeKoreanFolderStep = (shouldPopHistory = true) => {
+    if (shouldPopHistory && typeof window !== "undefined" && window.history.state?.epsLevel === "folder") {
+      window.history.back();
+    }
+    setIsKoreanFolderOpen(false);
+  };
+
+  // Close Full-Screen View and return to Chapter Grid (supports hardware mobile back step-by-step)
   const closeFullScreen = (shouldPopHistory = true) => {
+    pauseBackgroundPrefetch(false);
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -2433,7 +2458,7 @@ export default function EpsBookReader({
         if (viewingMaterial) { closeMaterialFullScreen(true); return; }
         if (viewingMeaningChapter) { closeMeaningFullScreen(true); return; }
         if (selectedChapter) { closeFullScreen(true); return; }
-        if (isKoreanFolderOpen) { setIsKoreanFolderOpen(false); return; }
+        if (isKoreanFolderOpen) { closeKoreanFolderStep(true); return; }
         if (isJapaneseFolderOpen) { setIsJapaneseFolderOpen(false); return; }
       }
     };
@@ -2451,8 +2476,7 @@ export default function EpsBookReader({
         if (viewingMaterial) { closeMaterialFullScreen(true); return; }
         if (viewingMeaningChapter) { closeMeaningFullScreen(true); return; }
         if (selectedChapter) { closeFullScreen(true); return; }
-        if (isKoreanFolderOpen) { setIsKoreanFolderOpen(false); return; }
-        if (isJapaneseFolderOpen) { setIsJapaneseFolderOpen(false); return; }
+        return;
       }
       if (e.data === "EPS_AUDIO_COLLAPSE" || (e.data && e.data.type === "EPS_AUDIO_COLLAPSE")) {
         if (Date.now() - playerOpenTimeRef.current > 350) {
@@ -3859,7 +3883,132 @@ export default function EpsBookReader({
               height: "100%",
               overflow: "hidden"
             }}>
+              {/* Floating Step-by-Step Back Button (Works on Phones, Smart Boards, Tablets & Desktop) */}
+              <button
+                type="button"
+                aria-label="पछाडि जानुहोस्"
+                title="पछाडि जानुहोस्"
+                onClick={() => closeFullScreen(true)}
+                style={{
+                  position: "fixed",
+                  top: "calc(env(safe-area-inset-top, 0px) + 10px)",
+                  left: "calc(env(safe-area-inset-left, 0px) + 10px)",
+                  zIndex: 2147483646,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  padding: "7px 12px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(255,255,255,0.22)",
+                  backgroundColor: "rgba(15, 23, 42, 0.72)",
+                  backdropFilter: "blur(6px)",
+                  color: "#ffffff",
+                  fontSize: "13px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.22)",
+                  WebkitTapHighlightColor: "transparent"
+                }}
+              >
+                <span style={{ fontSize: "15px", lineHeight: 1 }}>←</span>
+                <span>पछाडि</span>
+              </button>
+
+              {/* Compact Floating Zoom Controls for Smart Boards & Small Screens */}
+              <div
+                style={{
+                  position: "fixed",
+                  bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 2147483645,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  padding: "4px 6px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  backgroundColor: "rgba(15, 23, 42, 0.68)",
+                  backdropFilter: "blur(6px)",
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.2)"
+                }}
+              >
+                <button
+                  type="button"
+                  aria-label="Zoom Out"
+                  onClick={() => {
+                    try {
+                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_OUT", "*");
+                    } catch (e) {}
+                  }}
+                  style={{
+                    width: "30px",
+                    height: "30px",
+                    borderRadius: "50%",
+                    border: "none",
+                    backgroundColor: "rgba(255,255,255,0.14)",
+                    color: "#ffffff",
+                    fontSize: "17px",
+                    fontWeight: "800",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="Reset Zoom"
+                  onClick={() => {
+                    try {
+                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_RESET", "*");
+                    } catch (e) {}
+                  }}
+                  style={{
+                    height: "30px",
+                    padding: "0 9px",
+                    borderRadius: "999px",
+                    border: "none",
+                    backgroundColor: "transparent",
+                    color: "#e2e8f0",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    cursor: "pointer"
+                  }}
+                >
+                  Fit
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom In"
+                  onClick={() => {
+                    try {
+                      document.getElementById("eps-pdf-reader-iframe")?.contentWindow?.postMessage("EPS_ZOOM_IN", "*");
+                    } catch (e) {}
+                  }}
+                  style={{
+                    width: "30px",
+                    height: "30px",
+                    borderRadius: "50%",
+                    border: "none",
+                    backgroundColor: "rgba(255,255,255,0.14)",
+                    color: "#ffffff",
+                    fontSize: "17px",
+                    fontWeight: "800",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}
+                >
+                  +
+                </button>
+              </div>
+
               <iframe
+                id="eps-pdf-reader-iframe"
                 key={selectedChapter.chapter !== undefined ? `eps-ch-${selectedChapter.chapter}` : (selectedChapter.id || selectedChapter.folder || selectedChapter.pdfUrl)}
                 src={getCleanPdfUrl(selectedChapter.pdfUrl || selectedChapter.pdf?.url)}
                 title={`EPS Book Chapter ${selectedChapter.chapter}`}
@@ -4131,8 +4280,9 @@ export default function EpsBookReader({
             padding: 5px 10px !important;
             border-radius: 10px !important;
             display: inline-block !important;
-            min-width: 62px !important;
+            min-width: 72px !important;
             text-align: center !important;
+            white-space: nowrap !important;
           }
           .chapter-unit-cover-desktop {
             display: none !important;
@@ -4368,8 +4518,10 @@ export default function EpsBookReader({
                   onClick={() => {
                     setActiveFolder(folder.name);
                     setIsKoreanFolderOpen(true);
-                    if (typeof window !== "undefined") {
-                      window.history.pushState({ epsFolderOpen: true }, "");
+                    if (typeof window !== "undefined" && window.history.state?.epsLevel !== "folder") {
+                      try {
+                        window.history.pushState({ epsFolderOpen: true, epsLevel: "folder" }, "");
+                      } catch (e) {}
                     }
                   }}
                   style={{
@@ -4472,19 +4624,19 @@ export default function EpsBookReader({
           {/* 2. ACTIVE BOOK CONTENT (Opened in dedicated page over this tab) */}
           {isKoreanFolderOpen && (
           <div id="korean-book-active-content">
-            {/* TOP NAVIGATION: BACK BUTTON ONLY (HIDDEN ON MOBILE APPS - USES MOBILE GESTURE NAVIGATION) */}
-            {!isMobileApp && (
-              <div className="back-to-books-container hide-on-mobile-apps" style={{ marginBottom: "20px", display: "flex", alignItems: "center" }}>
+            {/* TOP NAVIGATION: STEP-BY-STEP BACK BUTTON (ALWAYS VISIBLE ON EPS BOOK FOR ALL DEVICES & SMART BOARDS) */}
+            {(activeFolder === "EPS Book" || !isMobileApp) && (
+              <div className={activeFolder === "EPS Book" ? "back-to-books-container" : "back-to-books-container hide-on-mobile-apps"} style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
                 <button
                   type="button"
-                  className="back-to-books-btn hide-on-mobile-apps"
+                  className={activeFolder === "EPS Book" ? "back-to-books-btn" : "back-to-books-btn hide-on-mobile-apps"}
                   data-btn="back-to-books"
-                  onClick={() => setIsKoreanFolderOpen(false)}
+                  onClick={() => closeKoreanFolderStep(true)}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "8px",
-                    padding: "10px 22px",
+                    padding: "9px 18px",
                     backgroundColor: "#1e3a8a",
                     backgroundImage: "linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)",
                     color: "#ffffff",
@@ -4506,21 +4658,21 @@ export default function EpsBookReader({
                   }}
                 >
                   <span style={{ fontSize: "16px", fontWeight: "900" }}>←</span>
-                  <span>Back to Books</span>
+                  <span>{activeFolder === "EPS Book" ? "पुस्तकहरूमा फर्कनुहोस्" : "Back to Books"}</span>
                 </button>
               </div>
             )}
             {/* RENDER EPS BOOK SECTION IF ACTIVE */}
             {activeFolder === "EPS Book" && (
             <>
-              {/* SEARCH BAR & OFFLINE DOWNLOAD TOOLS */}
+              {/* CHAPTER SEARCH BAR */}
               <div style={{
                 backgroundColor: "white",
-                padding: "14px 18px",
+                padding: "12px 16px",
                 borderRadius: "12px",
                 border: "1px solid #e2e8f0",
                 boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
-                marginBottom: "20px",
+                marginBottom: "18px",
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
@@ -4532,7 +4684,7 @@ export default function EpsBookReader({
                   </span>
                   <input
                     type="text"
-                    placeholder="Search by chapter number or topic (e.g. 14, 비빔밥, खाना, नमस्ते)..."
+                    placeholder="अध्याय नम्बर वा नेपाली नामले खोज्नुहोस् (जस्तै: 14, परिचय, खाना)..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     style={{
@@ -4546,51 +4698,6 @@ export default function EpsBookReader({
                     }}
                   />
                 </div>
-
-                {/* BULK OFFLINE DOWNLOAD ALL BUTTON */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const toDownload = chapters.filter(c => !offlineChaptersMap[c.chapter]);
-                    if (toDownload.length === 0) {
-                      alert("All available chapters are already saved offline!");
-                      return;
-                    }
-                    if (!window.confirm(`Download remaining ${toDownload.length} chapters for complete offline study?`)) return;
-
-                    setIsChapterSavingOffline(true);
-                    for (const ch of toDownload) {
-                      await new Promise((resolve) => {
-                        autoSaveChapterOffline(ch, (progress) => {
-                          if (progress.type === "completed") {
-                            setOfflineChaptersMap(prev => ({ ...prev, [ch.chapter]: true }));
-                            resolve();
-                          }
-                        });
-                        setTimeout(resolve, 8000); // 8s safety per chapter
-                      });
-                    }
-                    setIsChapterSavingOffline(false);
-                    alert("Complete offline download finished!");
-                  }}
-                  disabled={isChapterSavingOffline}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    padding: "9px 16px",
-                    borderRadius: "8px",
-                    backgroundColor: isChapterSavingOffline ? "#94a3b8" : "#0284c7",
-                    color: "#ffffff",
-                    fontSize: "13px",
-                    fontWeight: "700",
-                    border: "none",
-                    cursor: isChapterSavingOffline ? "not-allowed" : "pointer",
-                    boxShadow: "0 2px 6px rgba(2, 132, 199, 0.25)"
-                  }}
-                >
-                  <span>{isChapterSavingOffline ? "⏳ Downloading..." : "⚡ Download All for Offline"}</span>
-                </button>
               </div>
 
               {/* 60 CHAPTERS CLEAN GRID / MOBILE IN-A-ROW DISPLAY */}
@@ -4603,8 +4710,8 @@ export default function EpsBookReader({
                   marginBottom: "40px"
                 }}
               >
-                {/* 🔰 PRELIMINARY (예비편) CARD - FIRST AS CHAPTER 1 */}
-                {(!searchQuery || "preliminary 예비편 한글 인사말 0".includes(searchQuery.toLowerCase())) && (
+                {/* 🔰 PRELIMINARY CARD - NEPALI CHAPTER NAME ONLY */}
+                {(!searchQuery || "preliminary 예비편 한글 인사말 प्रारम्भिक पाठ 0".includes(searchQuery.toLowerCase())) && (
                   <div
                     onClick={() => {
                       const prelim = r2Folders.find(f => f.folder === "Preliminary") || {
@@ -4627,7 +4734,7 @@ export default function EpsBookReader({
                       e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.04)";
                       e.currentTarget.style.borderColor = "#e2e8f0";
                     }}
-                    title="Click to open Preliminary (예비편) in Full Screen"
+                    title="प्रारम्भिक पाठ खोल्नुहोस्"
                     className="chapter-unit-card"
                     style={{
                       backgroundColor: "white",
@@ -4654,104 +4761,8 @@ export default function EpsBookReader({
                           fontWeight: "800",
                           display: "inline-block"
                         }}>
-                          🔰 Preliminary
+                          प्रारम्भिक
                         </span>
-
-                        {offlineChaptersMap["Preliminary"] ? (
-                          <span
-                            title="Downloaded & Available Offline. Click to remove."
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm("Delete downloaded Preliminary chapter to free up space?")) {
-                                deleteDownloadedChapter({ chapter: "Preliminary", pdfUrl: "/uploads/eps-chapters/Preliminary.pdf" }).then(() => {
-                                  setOfflineChaptersMap((prev) => ({ ...prev, Preliminary: false }));
-                                });
-                              }
-                            }}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                              fontSize: "11px",
-                              fontWeight: "700",
-                              color: "#16a34a",
-                              backgroundColor: "#dcfce7",
-                              padding: "3px 8px",
-                              borderRadius: "10px",
-                              border: "1px solid #bbf7d0",
-                              cursor: "pointer"
-                            }}
-                          >
-                            ✓ Offline (9.88 MB)
-                          </span>
-                        ) : downloadProgressMap["Preliminary"] ? (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" }}
-                          >
-                            <span style={{ fontSize: "11px", fontWeight: "700", color: "#0284c7" }}>
-                              {downloadProgressMap["Preliminary"].percent !== null ? `${downloadProgressMap["Preliminary"].percent}%` : 'Downloading'}
-                            </span>
-                            <div style={{ width: "80px", height: "4px", backgroundColor: "#e2e8f0", borderRadius: "999px", overflow: "hidden" }}>
-                              <div style={{ width: `${downloadProgressMap["Preliminary"].percent || 15}%`, height: "100%", backgroundColor: "#0284c7", borderRadius: "999px" }} />
-                            </div>
-                          </div>
-                        ) : (
-                          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ fontSize: "10.5px", fontWeight: "600", color: "#64748b" }}>9.88 MB</span>
-                            <button
-                              type="button"
-                              title="Download Preliminary (9.88 MB) for Offline Study"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const item = { chapter: "Preliminary", pdfUrl: "/uploads/eps-chapters/Preliminary.pdf", audioTracks: [] };
-                                setDownloadProgressMap((prev) => ({
-                                  ...prev,
-                                  Preliminary: { percent: 1, mbLoaded: "0.00", mbTotal: "9.88", status: "starting" }
-                                }));
-                                autoSaveChapterOffline(item, (progress) => {
-                                  if (progress.type === "pdf") {
-                                    setDownloadProgressMap((prev) => ({
-                                      ...prev,
-                                      Preliminary: {
-                                        percent: progress.percent,
-                                        mbLoaded: progress.mbLoaded,
-                                        mbTotal: progress.mbTotal,
-                                        mbRemaining: progress.mbRemaining,
-                                        status: progress.status
-                                      }
-                                    }));
-                                  }
-                                  if (progress.type === "completed") {
-                                    setOfflineChaptersMap((prev) => ({ ...prev, Preliminary: true }));
-                                    setTimeout(() => {
-                                      setDownloadProgressMap((prev) => {
-                                        const next = { ...prev };
-                                        delete next.Preliminary;
-                                        return next;
-                                      });
-                                    }, 800);
-                                  }
-                                });
-                              }}
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "3px",
-                                fontSize: "11px",
-                                fontWeight: "700",
-                                color: "#0284c7",
-                                backgroundColor: "#f0f9ff",
-                                padding: "3px 8px",
-                                borderRadius: "10px",
-                                border: "1px solid #bae6fd",
-                                cursor: "pointer"
-                              }}
-                            >
-                              ↓ Download
-                            </button>
-                          </div>
-                        )}
                       </div>
 
                       <div className="chapter-unit-cover-desktop">
@@ -4780,16 +4791,13 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 4px 0", fontSize: "17px", fontWeight: "bold", color: "#0f172a" }}>
-                          예비편 (한글과 인사말)
-                        </h3>
-                        <p style={{ margin: 0, fontSize: "13px", color: "#64748b", lineHeight: "1.4" }}>
+                        <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
                           प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)
-                        </p>
+                        </h3>
                       </div>
                     </div>
 
-                    <button className="chapter-unit-action-btn" type="button">Open</button>
+                    <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
                   </div>
                 )}
                 {filteredChapters.map((c) => {
@@ -4798,10 +4806,14 @@ export default function EpsBookReader({
                       key={c.id || c.chapter}
                       onClick={() => openChapterFullScreen(c)}
                       onTouchStart={() => {
-                        try { autoSaveChapterOffline(c); } catch (e) {}
+                        try {
+                          if (!selectedChapter) autoSaveChapterOffline(c, null, { pdfOnly: true, isBackground: true });
+                        } catch (e) {}
                       }}
                       onMouseEnter={(e) => {
-                        try { autoSaveChapterOffline(c); } catch (e) {}
+                        try {
+                          if (!selectedChapter) autoSaveChapterOffline(c, null, { pdfOnly: true, isBackground: true });
+                        } catch (e) {}
                         e.currentTarget.style.transform = "translateY(-3px)";
                         e.currentTarget.style.boxShadow = "0 10px 25px rgba(2, 132, 199, 0.15)";
                         e.currentTarget.style.borderColor = "#38bdf8";
@@ -4811,7 +4823,7 @@ export default function EpsBookReader({
                         e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.04)";
                         e.currentTarget.style.borderColor = "#e2e8f0";
                       }}
-                      title={`Click to open Chapter ${c.chapter} in Full Screen`}
+                      title={`अध्याय ${c.chapter} खोल्नुहोस्`}
                       className="chapter-unit-card"
                       style={{
                         backgroundColor: "white",
@@ -4841,137 +4853,8 @@ export default function EpsBookReader({
                             boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
                             border: c.chapter <= 30 ? "1px solid #bfdbfe" : "1px solid #fde68a"
                           }}>
-                            Chapter {c.chapter}
+                            अध्याय {c.chapter}
                           </span>
-
-                          {/* OFFLINE STATUS BADGE / ACTION */}
-                          {offlineChaptersMap[c.chapter] ? (
-                            <span
-                              title="Downloaded & Available Offline. Click to remove."
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (window.confirm(`Delete downloaded Chapter ${c.chapter} to free up device space?`)) {
-                                  deleteDownloadedChapter(c).then(() => {
-                                    setOfflineChaptersMap((prev) => ({ ...prev, [c.chapter]: false }));
-                                    setDownloadProgressMap((prev) => {
-                                      const next = { ...prev };
-                                      delete next[c.chapter];
-                                      return next;
-                                    });
-                                  });
-                                }
-                              }}
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "4px",
-                                fontSize: "11px",
-                                fontWeight: "700",
-                                color: "#16a34a",
-                                backgroundColor: "#dcfce7",
-                                padding: "3px 8px",
-                                borderRadius: "10px",
-                                border: "1px solid #bbf7d0",
-                                cursor: "pointer"
-                              }}
-                            >
-                              ✓ Offline {c.fileSizeMB ? `(${c.fileSizeMB})` : ''}
-                            </span>
-                          ) : downloadProgressMap[c.chapter] ? (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                alignItems: "flex-end",
-                                gap: "2px"
-                              }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                <span style={{ fontSize: "11px", fontWeight: "700", color: "#0284c7" }}>
-                                  {downloadProgressMap[c.chapter].percent !== null ? `${downloadProgressMap[c.chapter].percent}%` : 'Downloading'}
-                                </span>
-                                <span style={{ fontSize: "10px", color: "#64748b" }}>
-                                  {downloadProgressMap[c.chapter].mbLoaded && downloadProgressMap[c.chapter].mbTotal
-                                    ? `${downloadProgressMap[c.chapter].mbLoaded}/${downloadProgressMap[c.chapter].mbTotal} MB`
-                                    : downloadProgressMap[c.chapter].mbLoaded ? `${downloadProgressMap[c.chapter].mbLoaded} MB` : ''}
-                                </span>
-                              </div>
-                              <div style={{
-                                width: "90px",
-                                height: "5px",
-                                backgroundColor: "#e2e8f0",
-                                borderRadius: "999px",
-                                overflow: "hidden"
-                              }}>
-                                <div style={{
-                                  width: `${downloadProgressMap[c.chapter].percent || 15}%`,
-                                  height: "100%",
-                                  backgroundColor: "#0284c7",
-                                  borderRadius: "999px",
-                                  transition: "width 0.15s ease-out"
-                                }} />
-                              </div>
-                            </div>
-                          ) : (
-                            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                              {c.fileSizeMB && (
-                                <span style={{ fontSize: "10.5px", fontWeight: "600", color: "#64748b" }}>
-                                  {c.fileSizeMB}
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                title={`Download Chapter ${c.chapter} (${c.fileSizeMB || 'PDF'}) for Offline Study`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDownloadProgressMap((prev) => ({
-                                    ...prev,
-                                    [c.chapter]: { percent: 1, mbLoaded: "0.00", mbTotal: c.fileSizeMB ? c.fileSizeMB.replace(' MB', '') : null, status: "starting" }
-                                  }));
-                                  autoSaveChapterOffline(c, (progress) => {
-                                    if (progress.type === "pdf") {
-                                      setDownloadProgressMap((prev) => ({
-                                        ...prev,
-                                        [c.chapter]: {
-                                          percent: progress.percent,
-                                          mbLoaded: progress.mbLoaded,
-                                          mbTotal: progress.mbTotal,
-                                          mbRemaining: progress.mbRemaining,
-                                          status: progress.status
-                                        }
-                                      }));
-                                    }
-                                    if (progress.type === "completed") {
-                                      setOfflineChaptersMap((prev) => ({ ...prev, [c.chapter]: true }));
-                                      setTimeout(() => {
-                                        setDownloadProgressMap((prev) => {
-                                          const next = { ...prev };
-                                          delete next[c.chapter];
-                                          return next;
-                                        });
-                                      }, 800);
-                                    }
-                                  });
-                                }}
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "3px",
-                                  fontSize: "11px",
-                                  fontWeight: "700",
-                                  color: "#0284c7",
-                                  backgroundColor: "#f0f9ff",
-                                  padding: "3px 8px",
-                                  borderRadius: "10px",
-                                  border: "1px solid #bae6fd",
-                                  cursor: "pointer"
-                                }}
-                              >
-                                ↓ Download
-                              </button>
-                            </div>
-                          )}
                         </div>
 
                         {/* CHAPTER COVER / FIRST PAGE PREVIEW (DESKTOP ONLY) */}
@@ -4993,22 +4876,19 @@ export default function EpsBookReader({
                         </div>
 
                         <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                          <h3 style={{ margin: "0 0 4px 0", fontSize: "17px", fontWeight: "bold", color: "#0f172a" }}>
-                            {c.titleKo}
+                          <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                            {c.titleNe || `अध्याय ${c.chapter}`}
                           </h3>
-                          <p style={{ margin: 0, fontSize: "13px", color: "#64748b", lineHeight: "1.4" }}>
-                            {c.titleNe}
-                          </p>
                         </div>
                       </div>
 
-                      <button className="chapter-unit-action-btn" type="button">Open</button>
+                      <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
                     </div>
                   );
                 })}
 
-                {/* 📑 APPENDIX (부록) CARD - LAST IN CHAPTER GRID */}
-                {(!searchQuery || "appendix 부록 answers vocabulary index 정답 색인 61".includes(searchQuery.toLowerCase())) && (
+                {/* 📑 APPENDIX CARD - LAST IN CHAPTER GRID */}
+                {(!searchQuery || "appendix 부록 answers vocabulary index 정답 색인 परिशिष्ट 61".includes(searchQuery.toLowerCase())) && (
                   <div
                     onClick={() => {
                       const appendix = r2Folders.find(f => f.folder === "Appendix") || {
@@ -5058,104 +4938,8 @@ export default function EpsBookReader({
                           fontWeight: "800",
                           display: "inline-block"
                         }}>
-                          Appendix
+                          परिशिष्ट
                         </span>
-
-                        {offlineChaptersMap["Appendix"] ? (
-                          <span
-                            title="Downloaded & Available Offline. Click to remove."
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm("Delete downloaded Appendix chapter to free up space?")) {
-                                deleteDownloadedChapter({ chapter: "Appendix", pdfUrl: "/uploads/eps-chapters/Appendix.pdf" }).then(() => {
-                                  setOfflineChaptersMap((prev) => ({ ...prev, Appendix: false }));
-                                });
-                              }
-                            }}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                              fontSize: "11px",
-                              fontWeight: "700",
-                              color: "#16a34a",
-                              backgroundColor: "#dcfce7",
-                              padding: "3px 8px",
-                              borderRadius: "10px",
-                              border: "1px solid #bbf7d0",
-                              cursor: "pointer"
-                            }}
-                          >
-                            ✓ Offline (7.11 MB)
-                          </span>
-                        ) : downloadProgressMap["Appendix"] ? (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" }}
-                          >
-                            <span style={{ fontSize: "11px", fontWeight: "700", color: "#0284c7" }}>
-                              {downloadProgressMap["Appendix"].percent !== null ? `${downloadProgressMap["Appendix"].percent}%` : 'Downloading'}
-                            </span>
-                            <div style={{ width: "80px", height: "4px", backgroundColor: "#e2e8f0", borderRadius: "999px", overflow: "hidden" }}>
-                              <div style={{ width: `${downloadProgressMap["Appendix"].percent || 15}%`, height: "100%", backgroundColor: "#0284c7", borderRadius: "999px" }} />
-                            </div>
-                          </div>
-                        ) : (
-                          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ fontSize: "10.5px", fontWeight: "600", color: "#64748b" }}>7.11 MB</span>
-                            <button
-                              type="button"
-                              title="Download Appendix (7.11 MB) for Offline Study"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const item = { chapter: "Appendix", pdfUrl: "/uploads/eps-chapters/Appendix.pdf", audioTracks: [] };
-                                setDownloadProgressMap((prev) => ({
-                                  ...prev,
-                                  Appendix: { percent: 1, mbLoaded: "0.00", mbTotal: "7.11", status: "starting" }
-                                }));
-                                autoSaveChapterOffline(item, (progress) => {
-                                  if (progress.type === "pdf") {
-                                    setDownloadProgressMap((prev) => ({
-                                      ...prev,
-                                      Appendix: {
-                                        percent: progress.percent,
-                                        mbLoaded: progress.mbLoaded,
-                                        mbTotal: progress.mbTotal,
-                                        mbRemaining: progress.mbRemaining,
-                                        status: progress.status
-                                      }
-                                    }));
-                                  }
-                                  if (progress.type === "completed") {
-                                    setOfflineChaptersMap((prev) => ({ ...prev, Appendix: true }));
-                                    setTimeout(() => {
-                                      setDownloadProgressMap((prev) => {
-                                        const next = { ...prev };
-                                        delete next.Appendix;
-                                        return next;
-                                      });
-                                    }, 800);
-                                  }
-                                });
-                              }}
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "3px",
-                                fontSize: "11px",
-                                fontWeight: "700",
-                                color: "#0284c7",
-                                backgroundColor: "#f0f9ff",
-                                padding: "3px 8px",
-                                borderRadius: "10px",
-                                border: "1px solid #bae6fd",
-                                cursor: "pointer"
-                              }}
-                            >
-                              ↓ Download
-                            </button>
-                          </div>
-                        )}
                       </div>
 
                       <div className="chapter-unit-cover-desktop">
@@ -5184,16 +4968,13 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 4px 0", fontSize: "17px", fontWeight: "bold", color: "#0f172a" }}>
-                          부록
-                        </h3>
-                        <p style={{ margin: 0, fontSize: "13px", color: "#64748b", lineHeight: "1.4" }}>
+                        <h3 style={{ margin: "0 0 2px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
                           परिशिष्ट
-                        </p>
+                        </h3>
                       </div>
                     </div>
 
-                    <button className="chapter-unit-action-btn" type="button">Open</button>
+                    <button className="chapter-unit-action-btn" type="button">खोल्नुहोस्</button>
                   </div>
                 )}
               </div>
