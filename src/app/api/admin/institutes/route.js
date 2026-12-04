@@ -3,8 +3,9 @@ import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
 import { requireAdmin } from '@/lib/rbac';
 import {
-  isInstituteAuthorizedForUbtListening,
-  setInstituteUbtListeningAuthority,
+  getAuthorizedUbtListeningSets,
+  isInstituteAuthorizedForUbtListeningAsync,
+  setInstituteUbtListeningAuthorityAsync,
 } from '@/lib/listeningSyncAuth';
 
 export const dynamic = 'force-dynamic';
@@ -54,14 +55,17 @@ export async function GET(req) {
       orderBy: { createdAt: 'desc' }
     });
 
+    const { idSet, userSet } = await getAuthorizedUbtListeningSets(prisma);
     const formatted = institutes.map(inst => {
       const isLifetime = inst.subscription === 'Lifetime' || (inst.expireDate && inst.expireDate >= '2099-01-01');
       const isExpired = !isLifetime && inst.expireDate && new Date(inst.expireDate + 'T23:59:59') < new Date();
+      const cleanId = inst.id ? String(inst.id).trim() : '';
+      const cleanUser = inst.username ? String(inst.username).trim().toLowerCase() : '';
       return {
         ...inst,
         studentCount: inst._count.users,
         status: isExpired ? 'Expired' : inst.status,
-        canUpdateUbtListening: isInstituteAuthorizedForUbtListening(inst.id, inst.username),
+        canUpdateUbtListening: Boolean((cleanId && idSet.has(cleanId)) || (cleanUser && userSet.has(cleanUser))),
       };
     });
 
@@ -190,7 +194,8 @@ export async function POST(req) {
       });
     }
 
-    const savedUbtAuthority = setInstituteUbtListeningAuthority(
+    const savedUbtAuthority = await setInstituteUbtListeningAuthorityAsync(
+      prisma,
       institute.id,
       institute.username,
       Boolean(canUpdateUbtListening)
@@ -283,7 +288,7 @@ export async function PUT(req) {
         role: 'institute',
         OR: [
           { instituteId: id },
-          ...(updated.username ? [{ username: updated.username }] : [])
+          ...(updated.username ? [{ username: updated.username }, { username: updated.username.toLowerCase() }] : [])
         ]
       },
       data: userSyncData,
@@ -305,9 +310,10 @@ export async function PUT(req) {
       console.log(`[SuperAdmin] Password reset for institute ${id} by admin ${session.id}`);
     }
 
-    let currentUbtAuthority = isInstituteAuthorizedForUbtListening(updated.id, updated.username);
+    let currentUbtAuthority = await isInstituteAuthorizedForUbtListeningAsync(prisma, updated.id, updated.username);
     if (canUpdateUbtListening !== undefined) {
-      currentUbtAuthority = setInstituteUbtListeningAuthority(
+      currentUbtAuthority = await setInstituteUbtListeningAuthorityAsync(
+        prisma,
         updated.id,
         updated.username,
         Boolean(canUpdateUbtListening)

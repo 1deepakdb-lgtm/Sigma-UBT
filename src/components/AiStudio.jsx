@@ -182,7 +182,7 @@ export default function AiStudio({
       }
       if (pathname.includes('/institute')) {
         setIsSuperAdmin(false);
-        if (activeTab === 'listeningBuilder' && !hasInstituteListeningAccess) setActiveTab('dialogue');
+        if (activeTab === 'listeningBuilder' && !canUseListeningStudio) setActiveTab('dialogue');
         return;
       }
       const r = (userRole || localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
@@ -191,12 +191,12 @@ export default function AiStudio({
         if (activeTab === 'listeningBuilder') setActiveTab('dialogue');
       } else if (r === 'institute') {
         setIsSuperAdmin(false);
-        if (activeTab === 'listeningBuilder' && !hasInstituteListeningAccess) setActiveTab('dialogue');
+        if (activeTab === 'listeningBuilder' && !canUseListeningStudio) setActiveTab('dialogue');
       } else if (r === 'admin' || r === 'superadmin' || pathname.startsWith('/admin') || window.location.search?.includes('superadmin=true')) {
         setIsSuperAdmin(true);
       }
     }
-  }, [userRole, activeTab, hasInstituteListeningAccess]);
+  }, [userRole, activeTab, canUseListeningStudio]);
 
   // Strict role check: Audio download is exclusively available to Admin and Institute.
   // Students and unauthorized users have listen-only restricted access.

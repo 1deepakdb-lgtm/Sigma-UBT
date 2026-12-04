@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstituteOrAdmin, ROLES } from '@/lib/rbac';
-import { isInstituteAuthorizedForUbtListening } from '@/lib/listeningSyncAuth';
+import { isInstituteAuthorizedForUbtListeningAsync } from '@/lib/listeningSyncAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -180,7 +180,7 @@ export async function POST(req) {
     if (!targetExamSet) return NextResponse.json({ error: 'Exam Set not found' }, { status: 404 });
     const callerInstId = session.role === 'admin' ? null : await resolveCallerInstituteId(session);
     const isListeningStudioSource = source === 'listening_studio' && Number(qIndex) >= 21 && Number(qIndex) <= 40;
-    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && isInstituteAuthorizedForUbtListening(callerInstId, session.username);
+    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && await isInstituteAuthorizedForUbtListeningAsync(prisma, callerInstId, session.username);
     if (session.role !== 'admin') {
       if (source === 'listening_studio' && !isAuthorizedUbtListeningInst) {
         return NextResponse.json({ error: 'Forbidden: Only Super Admin or an authorized institute can update UBT exam sets.' }, { status: 403 });
@@ -251,7 +251,7 @@ export async function PUT(req) {
     const callerInstId = session.role === 'admin' ? null : await resolveCallerInstituteId(session);
     const effectiveQIndex = qIndex !== undefined ? Number(qIndex) : Number(existing.qIndex || 0);
     const isListeningStudioSource = source === 'listening_studio' && effectiveQIndex >= 21 && effectiveQIndex <= 40;
-    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && isInstituteAuthorizedForUbtListening(callerInstId, session.username);
+    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && await isInstituteAuthorizedForUbtListeningAsync(prisma, callerInstId, session.username);
     if (session.role !== 'admin') {
       if (source === 'listening_studio' && !isAuthorizedUbtListeningInst) {
         return NextResponse.json({

@@ -37,25 +37,29 @@ export async function verifyToken(token) {
 
 export async function getSessionUser(req) {
   try {
-    let token = null;
+    let cookieToken = null;
+    let bearerToken = null;
     if (req) {
-      // Check cookies on NextRequest
-      const cookieHeader = req.cookies.get('sigma_session')?.value || req.cookies.get('sigma_token')?.value;
-      if (cookieHeader) token = cookieHeader;
-      else {
-        const authHeader = req.headers.get('authorization');
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-          token = authHeader.split(' ')[1];
-        }
+      cookieToken = req.cookies.get('sigma_session')?.value || req.cookies.get('sigma_token')?.value || null;
+      const authHeader = req.headers.get('authorization');
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        bearerToken = authHeader.split(' ')[1] || null;
       }
     } else {
       // Server Component context
       const cookieStore = cookies();
-      token = cookieStore.get('sigma_session')?.value || cookieStore.get('sigma_token')?.value;
+      cookieToken = cookieStore.get('sigma_session')?.value || cookieStore.get('sigma_token')?.value || null;
     }
 
-    if (!token) return null;
-    return await verifyToken(token);
+    if (bearerToken) {
+      const bearerUser = await verifyToken(bearerToken);
+      if (bearerUser) return bearerUser;
+    }
+    if (cookieToken) {
+      const cookieUser = await verifyToken(cookieToken);
+      if (cookieUser) return cookieUser;
+    }
+    return null;
   } catch (err) {
     return null;
   }

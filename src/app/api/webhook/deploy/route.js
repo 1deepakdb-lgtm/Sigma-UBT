@@ -184,7 +184,8 @@ async function runDeployTasks(repoDir, forceRestore = false) {
       'ALTER TABLE BillRecord ADD COLUMN nextPaymentDays INTEGER;',
       'ALTER TABLE BillRecord ADD COLUMN admittedDate TEXT;',
       'ALTER TABLE BillRecord ADD COLUMN classTime TEXT;',
-      'ALTER TABLE BillRecord ADD COLUMN parentName TEXT;'
+      'ALTER TABLE BillRecord ADD COLUMN parentName TEXT;',
+      'ALTER TABLE Institute ADD COLUMN canUpdateUbtListening INTEGER DEFAULT 0;'
     ];
     for (const q of cols) {
       try {

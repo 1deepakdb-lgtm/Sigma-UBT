@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { isInstituteAuthorizedForUbtListening } from '@/lib/listeningSyncAuth';
+import { isInstituteAuthorizedForUbtListeningAsync } from '@/lib/listeningSyncAuth';
 
 export async function GET(req) {
   try {
@@ -27,6 +27,7 @@ export async function GET(req) {
           select: {
             id: true,
             name: true,
+            username: true,
             subscription: true,
             expireDate: true,
             status: true,
@@ -65,6 +66,7 @@ export async function GET(req) {
             select: {
               id: true,
               name: true,
+              username: true,
               subscription: true,
               expireDate: true,
               status: true,
@@ -91,6 +93,7 @@ export async function GET(req) {
       const instSelect = {
         id: true,
         name: true,
+        username: true,
         subscription: true,
         expireDate: true,
         status: true,
@@ -113,6 +116,14 @@ export async function GET(req) {
           },
           select: instSelect
         });
+        if (!resolvedInst) {
+          const allInsts = await prisma.institute.findMany({ select: instSelect });
+          resolvedInst = allInsts.find(
+            (i) =>
+              (cleanUname && String(i.username || '').trim().toLowerCase() === cleanUname) ||
+              (user.name && String(i.name || '').trim().toLowerCase() === String(user.name).trim().toLowerCase())
+          ) || null;
+        }
       }
       if (resolvedInst) {
         user = { ...user, instituteId: resolvedInst.id, institute: resolvedInst };
@@ -279,7 +290,7 @@ export async function GET(req) {
     const canUpdateUbtListening = user.role === 'admin'
       ? true
       : user.role === 'institute'
-      ? isInstituteAuthorizedForUbtListening(user.institute?.id || user.instituteId, user.institute?.username || user.username)
+      ? await isInstituteAuthorizedForUbtListeningAsync(prisma, user.institute?.id || user.instituteId, user.institute?.username || user.username)
       : false;
 
     return NextResponse.json({

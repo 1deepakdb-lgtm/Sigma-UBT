@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyPassword, signToken, hashPassword } from '@/lib/auth';
 import { getOrCreateOpenInstitute } from '@/lib/openInstitute';
-import { isInstituteAuthorizedForUbtListening } from '@/lib/listeningSyncAuth';
+import { isInstituteAuthorizedForUbtListeningAsync } from '@/lib/listeningSyncAuth';
 import { getRateLimitKey, checkRateLimit, recordFailedAttempt, clearRateLimit, checkAdminRateLimit, recordAdminFailedAttempt } from '@/lib/rateLimiter';
 
 export async function POST(req) {
@@ -471,7 +471,7 @@ export async function POST(req) {
       canUpdateUbtListening: user.role === 'admin'
         ? true
         : user.role === 'institute'
-        ? isInstituteAuthorizedForUbtListening(user.institute?.id || user.instituteId, user.institute?.username || user.username)
+        ? await isInstituteAuthorizedForUbtListeningAsync(prisma, user.institute?.id || user.instituteId, user.institute?.username || user.username)
         : false,
       instituteLanguage: (user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
         ? user.institute.language
