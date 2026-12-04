@@ -166,7 +166,7 @@ export const JAPANESE_MALE_VOICE_MODELS = VOICE_PROFILES
 export const FEMALE_VOICE_MODELS = KOREAN_FEMALE_VOICE_MODELS;
 export const MALE_VOICE_MODELS = KOREAN_MALE_VOICE_MODELS;
 
-export default function DictionarySection({ title = "", instituteLanguage: propInstituteLanguage, userRole: propUserRole }) {
+export default function DictionarySection({ title = "", instituteLanguage: propInstituteLanguage, institutePackage: propInstitutePackage = null, userRole: propUserRole }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -184,6 +184,35 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       ? 'both'
       : (propInstituteLanguage ? propInstituteLanguage.toLowerCase() : 'both')
   );
+  const [instPackage, setInstPackage] = useState(() => {
+    if (propInstitutePackage) return propInstitutePackage;
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('instituteExamPackage') || localStorage.getItem('currentInstitutePackage') || '';
+    }
+    return '';
+  });
+
+  useEffect(() => {
+    if (propInstitutePackage) {
+      setInstPackage(propInstitutePackage);
+    }
+  }, [propInstitutePackage]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (propUserRole === 'institute' || window.location.pathname.startsWith('/institute'))) {
+      fetch('/api/auth/me')
+        .then((res) => res.json())
+        .then((data) => {
+          const serverPkg = data?.user?.institute?.examPackage;
+          if (serverPkg) {
+            setInstPackage(serverPkg);
+            localStorage.setItem('instituteExamPackage', serverPkg);
+            localStorage.setItem('currentInstitutePackage', serverPkg);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [propUserRole]);
 
   const initialLang = instLang === 'japanese' ? 'ja' : 'ko';
 
@@ -2326,6 +2355,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
               userRole={isExplicitAdminOrInstituteRoute ? (typeof window !== 'undefined' && window.location.pathname.startsWith('/institute') ? 'institute' : 'admin') : userRole}
               initialLang={activeLang}
               instituteLanguage={instLang}
+              institutePackage={instPackage}
               initialText={searchQuery || (activeLang === 'ja' ? selectedWord?.japanese : selectedWord?.korean) || ''}
               activeFemaleModelId={selectedFemaleModel?.id}
               activeMaleModelId={selectedMaleModel?.id}

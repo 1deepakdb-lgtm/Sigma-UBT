@@ -168,6 +168,11 @@ export default function LoginPage() {
     } else if (user.role === "institute") {
       localStorage.setItem("currentInstitute", user.instituteName || user.name);
       localStorage.setItem("billingRole", "admin");
+      if (user.instituteExamPackage || user.institute?.examPackage) {
+        const instPkg = user.instituteExamPackage || user.institute?.examPackage;
+        localStorage.setItem("instituteExamPackage", instPkg);
+        localStorage.setItem("currentInstitutePackage", instPkg);
+      }
       redirectUrl = "/institute";
 
       // If signing in as institute by mobile, auto-rotate to landscape while user click gesture is active

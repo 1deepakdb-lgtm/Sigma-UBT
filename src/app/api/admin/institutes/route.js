@@ -137,6 +137,24 @@ export async function PUT(req) {
     // ── Institute record update ──────────────────────────────────────────────
     const instituteData = {};
     if (name !== undefined && name.trim()) instituteData.name = name.trim();
+    if (examPackage !== undefined && String(examPackage).trim()) {
+      instituteData.examPackage = String(examPackage).trim();
+    }
+    if (status !== undefined && String(status).trim()) {
+      instituteData.status = String(status).trim();
+    }
+    if (logoUrl !== undefined) {
+      instituteData.logoUrl = logoUrl || null;
+    }
+    if (watermarkText !== undefined) {
+      instituteData.watermarkText = watermarkText || '';
+    }
+    if (language !== undefined) {
+      const validLang = ['korean', 'japanese', 'both'].includes(String(language).toLowerCase())
+        ? String(language).toLowerCase()
+        : 'both';
+      instituteData.language = validLang;
+    }
     if (subscription) {
       instituteData.subscription = subscription;
       if (subscription === 'Lifetime') {

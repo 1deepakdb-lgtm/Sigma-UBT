@@ -14,6 +14,7 @@ import AboutUsSection from "@/components/AboutUsSection";
 
 import { JLPT_MOCK_SETS_META, getMockExamSetById } from "@/data/jlptMockTestData";
 import { performLogout } from "@/lib/clientAuth";
+import { isSetCoveredBySinglePackage, isSetCoveredByPackage } from "@/lib/packageAccess";
 
 // Safe JSON parse helpers to guard against corrupt/malformed localStorage values
 const safeJsonParse = (str, fallback) => {
@@ -448,84 +449,11 @@ const StudentDashboard = () => {
   );
 
   // Helper: check if a specific exam set belongs to a package name
-  const isSetInSinglePackage = (set, pkgName) => {
-    if (!set || !pkgName) return false;
-    const norm = (s) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const targetPkgNorm = norm(pkgName);
+  const isSetInSinglePackage = (set, pkgName) =>
+    isSetCoveredBySinglePackage(set, pkgName, examPackages);
 
-    // 1. Direct check: If any exam package named pkgName explicitly includes this set
-    const matchingPkg = examPackages.find(p => norm(p.name) === targetPkgNorm);
-    if (matchingPkg?.includedSets && Array.isArray(matchingPkg.includedSets)) {
-      const match = matchingPkg.includedSets.some(sName => {
-        const incNorm = norm(sName);
-        return incNorm === norm(set.name) || incNorm === norm(set.id) || incNorm === norm(set.title);
-      });
-      if (match) return true;
-    }
-
-    const setPkgNorm = norm(set.packageName || "");
-    const setNameNorm = norm(set.name || "");
-    const isJapaneseSet = Boolean(
-      set.track === "japanese" ||
-      set.level ||
-      set.setType === "MOCK" ||
-      (set.id && (String(set.id).startsWith("jlpt-") || String(set.id).startsWith("jft-"))) ||
-      setNameNorm.includes("mock") ||
-      setNameNorm.includes("jlpt") ||
-      setNameNorm.includes("jft") ||
-      setNameNorm.includes("nat")
-    );
-
-    // Direct Specific Exam / Particular Exam Set match
-    const cleanTarget = targetPkgNorm.replace("specificexam", "");
-    if (setNameNorm && (targetPkgNorm === setNameNorm || cleanTarget === setNameNorm || (set.id && targetPkgNorm === norm(set.id)))) {
-      return true;
-    }
-
-    // Exact match (e.g. "30setchapterubt" === "30setchapterubt")
-    if (setPkgNorm && setPkgNorm === targetPkgNorm) return true;
-
-    // Chapterwise package match
-    if (targetPkgNorm.includes("chapter") && (setPkgNorm.includes("chapter") || setNameNorm.includes("chapter"))) return true;
-
-    // 100 UBT package match
-    if (targetPkgNorm.includes("100") && (setPkgNorm.includes("100") || setNameNorm.includes("100"))) return true;
-
-    // Model Question Bank match - open for all students
-    if (setPkgNorm.includes("model") || setNameNorm.includes("model")) return true;
-
-    // Full Set UBT: covers standard EPS full sets (not chapter and not model question sets)
-    if (
-      targetPkgNorm.includes("full") &&
-      !targetPkgNorm.includes("mock") &&
-      !isJapaneseSet &&
-      !setPkgNorm.includes("chapter") &&
-      !setPkgNorm.includes("model") &&
-      !setNameNorm.includes("chapter") &&
-      !setNameNorm.includes("model")
-    ) {
-      return true;
-    }
-
-    // Japanese Full Mock Test package covers all Japanese mock sets
-    if ((targetPkgNorm.includes("full") || targetPkgNorm.includes("all")) && targetPkgNorm.includes("mock")) {
-      if (isJapaneseSet) return true;
-    }
-
-    // Specific Japanese Package tracks
-    if (targetPkgNorm.includes("jft") && (setNameNorm.includes("jft") || setPkgNorm.includes("jft"))) return true;
-    if (targetPkgNorm.includes("nat") && (setNameNorm.includes("nat") || setPkgNorm.includes("nat"))) return true;
-    if (targetPkgNorm.includes("jlpt") && (setNameNorm.includes("jlpt") || setPkgNorm.includes("jlpt"))) return true;
-    if (targetPkgNorm.includes("mock") && (setPkgNorm.includes("mock") || setNameNorm.includes("mock"))) return true;
-
-    return false;
-  };
-
-  const isSetInPackage = (set, pkgName) => {
-    if (!set || !pkgName) return false;
-    const parts = String(pkgName).split(",").map(s => s.trim()).filter(Boolean);
-    return parts.some(p => isSetInSinglePackage(set, p));
-  };
+  const isSetInPackage = (set, pkgName) =>
+    isSetCoveredByPackage(set, pkgName, examPackages);
 
   // Helper: check if an exam set is covered by any of the student's active released packages
   const isSetCoveredByStudentPackage = (set) => {

@@ -5,6 +5,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import { performLogout } from "@/lib/clientAuth";
+import {
+  EPS_LISTENING_STUDIO_PKG,
+  ALL_PACKAGE_NAME,
+  hasEpsListeningStudioAccess,
+  isAllPackage,
+} from "@/lib/packageAccess";
+
+const BASE_INSTITUTE_PACKAGES = [
+  "Full Set UBT",
+  "100 Set UBT",
+  "50 Set UBT",
+  "30 Set Chapter UBT",
+  "Model Question Bank",
+  "Full Set UBT + Model Question Bank",
+  EPS_LISTENING_STUDIO_PKG,
+  ALL_PACKAGE_NAME,
+];
 
 export default function AdminInstitutesPage() {
   const router = useRouter();
@@ -12,6 +29,8 @@ export default function AdminInstitutesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(true);
+  const [showNewPassword, setShowNewPassword] = useState(true);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -154,6 +173,8 @@ export default function AdminInstitutesPage() {
       newPassword: "",
     });
     setEditId(inst.id);
+    setShowPassword(true);
+    setShowNewPassword(true);
     setShowForm(true);
   };
 
@@ -170,7 +191,47 @@ export default function AdminInstitutesPage() {
       newPassword: "",
     });
     setEditId(null);
+    setShowPassword(true);
+    setShowNewPassword(true);
     setShowForm(false);
+  };
+
+  // Derive base package dropdown value + EPS Listening Studio modifier cleanly
+  const isAllPkgSelected = isAllPackage(formData.examPackage);
+  const rawPkgParts = String(formData.examPackage || "Full Set UBT")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const nonListeningParts = rawPkgParts.filter(
+    (p) => p !== EPS_LISTENING_STUDIO_PKG && !p.toLowerCase().includes("eps listening studio")
+  );
+  const selectedBasePackage = isAllPkgSelected
+    ? ALL_PACKAGE_NAME
+    : nonListeningParts.length > 0
+    ? nonListeningParts.join(", ")
+    : EPS_LISTENING_STUDIO_PKG;
+  const isListeningOnlySelected = selectedBasePackage === EPS_LISTENING_STUDIO_PKG;
+  const hasListeningStudioFlag = hasEpsListeningStudioAccess(formData.examPackage);
+
+  const handleBasePackageChange = (e) => {
+    const nextBase = e.target.value;
+    if (nextBase === ALL_PACKAGE_NAME || nextBase === EPS_LISTENING_STUDIO_PKG) {
+      setFormData((prev) => ({ ...prev, examPackage: nextBase }));
+      return;
+    }
+    const keepListeningFlag = !isAllPkgSelected && !isListeningOnlySelected && hasListeningStudioFlag;
+    setFormData((prev) => ({
+      ...prev,
+      examPackage: keepListeningFlag ? `${nextBase}, ${EPS_LISTENING_STUDIO_PKG}` : nextBase,
+    }));
+  };
+
+  const handleToggleListeningStudioFlag = (checked) => {
+    if (isAllPkgSelected || isListeningOnlySelected) return;
+    setFormData((prev) => ({
+      ...prev,
+      examPackage: checked ? `${selectedBasePackage}, ${EPS_LISTENING_STUDIO_PKG}` : selectedBasePackage,
+    }));
   };
 
   const [deletingId, setDeletingId] = useState(null);
@@ -333,29 +394,80 @@ export default function AdminInstitutesPage() {
                   <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold" }}>
                     Password
                   </label>
-                  <input
-                    type="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleInputChange}
-                    required={!editId}
-                    style={inputStyle}
-                    placeholder="Create password"
-                  />
+                  <div style={{ position: "relative", marginBottom: "15px" }}>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      required={!editId}
+                      style={{ ...inputStyle, marginBottom: 0, paddingRight: "42px" }}
+                      placeholder="Create password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      title={showPassword ? "Hide password" : "Show password"}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      style={{
+                        position: "absolute",
+                        right: "10px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "16px",
+                        padding: "2px 4px",
+                        color: "#475569",
+                      }}
+                    >
+                      {showPassword ? "🙈" : "👁️"}
+                    </button>
+                  </div>
                 </div>
               )}
               <div>
                 <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold" }}>
                   Assigned Package
                 </label>
-                <select name="examPackage" value={formData.examPackage} onChange={handleInputChange} style={inputStyle}>
+                <select name="examPackage" value={selectedBasePackage} onChange={handleBasePackageChange} style={inputStyle}>
                   <option value="Full Set UBT">Full Set UBT</option>
                   <option value="100 Set UBT">100 Set UBT</option>
                   <option value="50 Set UBT">50 Set UBT</option>
                   <option value="30 Set Chapter UBT">30 Set Chapter UBT</option>
                   <option value="Model Question Bank">Model Question Bank</option>
                   <option value="Full Set UBT + Model Question Bank">Full Set UBT + Model Question Bank</option>
+                  <option value={EPS_LISTENING_STUDIO_PKG}>Dictionary → AI Studio (EPS Listening Studio)</option>
+                  <option value={ALL_PACKAGE_NAME}>All Package (All Sets + Dictionary AI Studio EPS Listening)</option>
+                  {!BASE_INSTITUTE_PACKAGES.includes(selectedBasePackage) && (
+                    <option value={selectedBasePackage}>{selectedBasePackage}</option>
+                  )}
                 </select>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    marginTop: "-8px",
+                    marginBottom: "14px",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    color: hasListeningStudioFlag ? "#15803d" : "#475569",
+                    cursor: isAllPkgSelected || isListeningOnlySelected ? "default" : "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={hasListeningStudioFlag}
+                    disabled={isAllPkgSelected || isListeningOnlySelected}
+                    onChange={(e) => handleToggleListeningStudioFlag(e.target.checked)}
+                  />
+                  <span>
+                    🎙️ Dictionary → AI Studio → EPS Listening Studio (Q21–Q40) Access
+                    {isAllPkgSelected ? " (Included in All Package)" : ""}
+                  </span>
+                </label>
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold" }}>
@@ -415,16 +527,38 @@ export default function AdminInstitutesPage() {
                   <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold", color: "#b45309" }}>
                     🔑 Reset Institute Login Password (Super Admin Only — leave blank to keep current)
                   </label>
-                  <input
-                    type="password"
-                    name="newPassword"
-                    value={formData.newPassword}
-                    onChange={handleInputChange}
-                    style={{ ...inputStyle, border: "1.5px solid #fbbf24", backgroundColor: "#fffbeb" }}
-                    placeholder="Enter new password for this institute (optional)"
-                    autoComplete="new-password"
-                    minLength={6}
-                  />
+                  <div style={{ position: "relative", marginBottom: "15px" }}>
+                    <input
+                      type={showNewPassword ? "text" : "password"}
+                      name="newPassword"
+                      value={formData.newPassword}
+                      onChange={handleInputChange}
+                      style={{ ...inputStyle, marginBottom: 0, paddingRight: "42px", border: "1.5px solid #fbbf24", backgroundColor: "#fffbeb" }}
+                      placeholder="Enter new password for this institute (optional)"
+                      autoComplete="new-password"
+                      minLength={6}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      title={showNewPassword ? "Hide password" : "Show password"}
+                      aria-label={showNewPassword ? "Hide password" : "Show password"}
+                      style={{
+                        position: "absolute",
+                        right: "10px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        fontSize: "16px",
+                        padding: "2px 4px",
+                        color: "#92400e",
+                      }}
+                    >
+                      {showNewPassword ? "🙈" : "👁️"}
+                    </button>
+                  </div>
                   <p style={{ fontSize: "12px", color: "#92400e", marginTop: "4px" }}>
                     ⚠️ Only fill this if you need to reset the institute's login credentials. Min 6 characters.
                   </p>

@@ -237,28 +237,49 @@ const SAMPLE_EPS_LISTENING_DATA = [
   }
 ];
 
-export default function ListeningExamSynchronizer({ instituteLanguage = 'korean', isSuperAdmin = null }) {
-  // Strict Super Admin Access Control: Hidden & Blocked for Institutes & Students
+import { hasEpsListeningStudioAccess } from '@/lib/packageAccess';
+
+export default function ListeningExamSynchronizer({ instituteLanguage = 'korean', isSuperAdmin = null, hasListeningAccess = null }) {
+  // Access control: Super Admin always; Institute when granted via Assigned Package (e.g. "All Package" or "EPS Listening Studio")
   const [isAuthorized] = useState(() => {
-    if (isSuperAdmin === true) return true;
-    if (isSuperAdmin === false) return false;
+    if (isSuperAdmin === true || hasListeningAccess === true) return true;
+    if (hasListeningAccess === false) return false;
+    if (isSuperAdmin === false && hasListeningAccess !== true) {
+      if (typeof window !== 'undefined') {
+        const pathname = window.location.pathname || '';
+        const r = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
+        const pkg = localStorage.getItem('instituteExamPackage') || localStorage.getItem('currentInstitutePackage') || '';
+        if ((r === 'institute' || pathname.startsWith('/institute')) && !pathname.includes('/student')) {
+          return hasEpsListeningStudioAccess(pkg);
+        }
+      }
+      return false;
+    }
     if (typeof window === 'undefined') return false;
     try {
       const pathname = window.location.pathname || '';
-      if (pathname.includes('/student') || pathname.includes('/institute')) return false;
+      if (pathname.includes('/student')) return false;
       if (pathname.startsWith('/admin')) return true;
       if (window.location.search?.includes('superadmin=true')) return true;
 
       const r = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
-      if (r === 'student' || r === 'institute' || r === 'staff' || r === 'teacher') return false;
+      if (r === 'student' || r === 'staff' || r === 'teacher') return false;
       if (r === 'admin' || r === 'superadmin') return true;
+      if (r === 'institute' || pathname.startsWith('/institute')) {
+        const pkg = localStorage.getItem('instituteExamPackage') || localStorage.getItem('currentInstitutePackage') || '';
+        return hasEpsListeningStudioAccess(pkg);
+      }
 
       const u = localStorage.getItem('user') || localStorage.getItem('currentUser');
       if (u) {
         const parsed = JSON.parse(u);
         const ur = (parsed?.role || '').toLowerCase();
-        if (ur === 'student' || ur === 'institute' || ur === 'staff') return false;
+        if (ur === 'student' || ur === 'staff') return false;
         if (ur === 'admin' || ur === 'superadmin') return true;
+        if (ur === 'institute') {
+          const pkg = parsed?.institute?.examPackage || parsed?.instituteExamPackage || localStorage.getItem('instituteExamPackage') || '';
+          return hasEpsListeningStudioAccess(pkg);
+        }
       }
       if (pathname.startsWith('/voice-studio')) return true;
     } catch (e) {}

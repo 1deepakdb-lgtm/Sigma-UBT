@@ -10,6 +10,7 @@ import {
   DIALOGUE_TEMPLATES
 } from '@/lib/elevenlabsConfig';
 import ListeningExamSynchronizer from './ListeningExamSynchronizer';
+import { hasEpsListeningStudioAccess } from '@/lib/packageAccess';
 
 export default function AiStudio({
   initialLang = 'ko',
@@ -17,6 +18,7 @@ export default function AiStudio({
   onClose = null,
   embedded = false,
   instituteLanguage = null,
+  institutePackage = null,
   userRole = null,
   activeFemaleModelId = null,
   activeMaleModelId = null,
@@ -62,23 +64,92 @@ export default function AiStudio({
     return false;
   });
 
+  // Institute package access check for EPS Listening Studio (when assigned "EPS Listening Studio" or "All Package")
+  const [hasInstituteListeningAccess, setHasInstituteListeningAccess] = useState(() => {
+    const r = String(userRole || '').toLowerCase();
+    if (r === 'student' || r === 'staff' || r === 'teacher') return false;
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname || '';
+      if (pathname.includes('/student')) return false;
+      const storedPkg =
+        institutePackage ||
+        localStorage.getItem('instituteExamPackage') ||
+        localStorage.getItem('currentInstitutePackage') ||
+        '';
+      const storedRole = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
+      if (r === 'institute' || storedRole === 'institute' || pathname.startsWith('/institute')) {
+        return hasEpsListeningStudioAccess(storedPkg);
+      }
+    }
+    return Boolean(r === 'institute' && hasEpsListeningStudioAccess(institutePackage));
+  });
+
+  const canUseListeningStudio = isSuperAdmin || hasInstituteListeningAccess;
+
+  useEffect(() => {
+    const pkgToCheck =
+      institutePackage ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('instituteExamPackage') || localStorage.getItem('currentInstitutePackage') || ''
+        : '');
+    const r = (
+      userRole ||
+      (typeof window !== 'undefined' ? localStorage.getItem('currentRole') || localStorage.getItem('role') : '') ||
+      ''
+    ).toLowerCase();
+    const pathname = typeof window !== 'undefined' ? window.location.pathname || '' : '';
+
+    if (pathname.includes('/student') || r === 'student' || r === 'staff' || r === 'teacher') {
+      setHasInstituteListeningAccess(false);
+    } else if (r === 'institute' || pathname.startsWith('/institute')) {
+      setHasInstituteListeningAccess(hasEpsListeningStudioAccess(pkgToCheck));
+      // Also confirm live institute.examPackage from server session
+      fetch('/api/auth/me')
+        .then((res) => res.json())
+        .then((data) => {
+          const liveRole = String(data?.user?.role || '').toLowerCase();
+          if (liveRole === 'student' || liveRole === 'staff') {
+            setHasInstituteListeningAccess(false);
+            return;
+          }
+          const serverPkg = data?.user?.institute?.examPackage;
+          if (serverPkg) {
+            try {
+              localStorage.setItem('instituteExamPackage', serverPkg);
+              localStorage.setItem('currentInstitutePackage', serverPkg);
+            } catch (e) {}
+            setHasInstituteListeningAccess(hasEpsListeningStudioAccess(serverPkg));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [userRole, institutePackage]);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const pathname = window.location.pathname || '';
-      if (pathname.includes('/student') || pathname.includes('/institute')) {
+      if (pathname.includes('/student')) {
         setIsSuperAdmin(false);
         if (activeTab === 'listeningBuilder') setActiveTab('dialogue');
         return;
       }
+      if (pathname.includes('/institute')) {
+        setIsSuperAdmin(false);
+        if (activeTab === 'listeningBuilder' && !hasInstituteListeningAccess) setActiveTab('dialogue');
+        return;
+      }
       const r = (userRole || localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
-      if (r === 'student' || r === 'institute' || r === 'staff' || r === 'teacher') {
+      if (r === 'student' || r === 'staff' || r === 'teacher') {
         setIsSuperAdmin(false);
         if (activeTab === 'listeningBuilder') setActiveTab('dialogue');
+      } else if (r === 'institute') {
+        setIsSuperAdmin(false);
+        if (activeTab === 'listeningBuilder' && !hasInstituteListeningAccess) setActiveTab('dialogue');
       } else if (r === 'admin' || r === 'superadmin' || pathname.startsWith('/admin') || window.location.search?.includes('superadmin=true')) {
         setIsSuperAdmin(true);
       }
     }
-  }, [userRole, activeTab]);
+  }, [userRole, activeTab, hasInstituteListeningAccess]);
 
   // Strict role check: Audio download is exclusively available to Admin and Institute.
   // Students and unauthorized users have listen-only restricted access.
@@ -917,7 +988,7 @@ return (
     <div style={{ display: 'flex', gap: '10px', borderBottom: '2px solid #e2e8f0', marginBottom: '24px', flexWrap: 'wrap' }}>
       {[
         { id: 'dialogue', label: 'Multi-Speaker Dialogue Studio' },
-        ...(isSuperAdmin ? [{ id: 'listeningBuilder', label: 'EPS Listening Studio (Q21–Q40)' }] : [])
+        ...(canUseListeningStudio ? [{ id: 'listeningBuilder', label: 'EPS Listening Studio (Q21–Q40)' }] : [])
       ].map(tab => {
         const isActive = activeTab === tab.id;
         return (
@@ -2574,10 +2645,14 @@ return (
         </div >
       )}
 
-{/* EPS Listening Studio (Q21-Q40 Synchronizer) - SUPER ADMIN ONLY */ }
+{/* EPS Listening Studio (Q21-Q40 Synchronizer) - Super Admin or Institute with Assigned Access */ }
 {
-  isSuperAdmin && activeTab === 'listeningBuilder' && (
-    <ListeningExamSynchronizer instituteLanguage={effectiveInstLang} isSuperAdmin={isSuperAdmin} />
+  canUseListeningStudio && activeTab === 'listeningBuilder' && (
+    <ListeningExamSynchronizer
+      instituteLanguage={effectiveInstLang}
+      isSuperAdmin={isSuperAdmin}
+      hasListeningAccess={canUseListeningStudio}
+    />
   )
 }
 

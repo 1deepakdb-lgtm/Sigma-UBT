@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireStudent } from '@/lib/rbac';
+import { isSetCoveredByPackage } from '@/lib/packageAccess';
 
 export async function POST(req, { params }) {
   try {
@@ -213,29 +214,7 @@ export async function POST(req, { params }) {
       const studentBatch = studentUser?.batch || null;
       const shiftNames = ['morning', 'day', 'evening', 'night', 'afternoon'];
 
-      const checkSinglePkg = (pkg) => {
-        if (!pkg) return false;
-        const pNorm = norm(pkg);
-        const cleanP = pNorm.replace('specificexam', '');
-        if (setNameNorm && (pNorm === setNameNorm || cleanP === setNameNorm || (examSet.id && pNorm === norm(examSet.id)))) return true;
-        if (pNorm === setPkgNorm) return true;
-        if (pNorm.includes('chapter') && (setPkgNorm.includes('chapter') || setNameNorm.includes('chapter'))) return true;
-        if (pNorm.includes('100') && (setPkgNorm.includes('100') || setNameNorm.includes('100'))) return true;
-        if (pNorm.includes('model') && (setPkgNorm.includes('model') || setNameNorm.includes('model'))) return true;
-        if (pNorm.includes('full') && !pNorm.includes('mock') && !isJp && !setPkgNorm.includes('chapter') && !setPkgNorm.includes('model')) return true;
-        if ((pNorm.includes('full') || pNorm.includes('all')) && pNorm.includes('mock') && isJp) return true;
-        if (pNorm.includes('jft') && (setNameNorm.includes('jft') || setPkgNorm.includes('jft'))) return true;
-        if (pNorm.includes('nat') && (setNameNorm.includes('nat') || setPkgNorm.includes('nat'))) return true;
-        if (pNorm.includes('jlpt') && (setNameNorm.includes('jlpt') || setPkgNorm.includes('jlpt'))) return true;
-        if (pNorm.includes('mock') && (setPkgNorm.includes('mock') || setNameNorm.includes('mock'))) return true;
-        return false;
-      };
-
-      const checkPkg = (pkg) => {
-        if (!pkg) return false;
-        const parts = String(pkg).split(',').map(s => s.trim()).filter(Boolean);
-        return parts.some(checkSinglePkg);
-      };
+      const checkPkg = (pkg) => isSetCoveredByPackage(examSet, pkg);
 
       if (!approvedTx) {
         if (isInstituteStudent) {

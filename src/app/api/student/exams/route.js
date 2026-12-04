@@ -4,65 +4,6 @@ import { requireStudent } from '@/lib/rbac';
 
 export const dynamic = 'force-dynamic';
 
-function isSetCoveredBySinglePackage(set, pkgName) {
-  if (!set || !pkgName) return false;
-  const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const targetPkgNorm = norm(pkgName);
-  const setPkgNorm = norm(set.packageName || set.package?.name || '');
-  const setNameNorm = norm(set.name || '');
-  const isJp = Boolean(
-    set.setType === 'MOCK' ||
-    set.track === 'japanese' ||
-    setNameNorm.includes('mock') ||
-    setNameNorm.includes('jlpt') ||
-    setNameNorm.includes('jft') ||
-    setNameNorm.includes('nat')
-  );
-
-  // Direct Specific Exam / Particular Exam Set match
-  const cleanTarget = targetPkgNorm.replace('specificexam', '');
-  if (setNameNorm && (targetPkgNorm === setNameNorm || cleanTarget === setNameNorm || (set.id && targetPkgNorm === norm(set.id)))) {
-    return true;
-  }
-
-  if (setPkgNorm && targetPkgNorm === setPkgNorm) return true;
-  if (targetPkgNorm.includes('chapter') && (setPkgNorm.includes('chapter') || setNameNorm.includes('chapter'))) return true;
-  if (targetPkgNorm.includes('100') && (setPkgNorm.includes('100') || setNameNorm.includes('100'))) return true;
-  if (targetPkgNorm.includes('model') && (setPkgNorm.includes('model') || setNameNorm.includes('model'))) return true;
-
-  // Korean Full Set UBT covers standard UBT sets
-  if (
-    targetPkgNorm.includes('full') &&
-    !targetPkgNorm.includes('mock') &&
-    !isJp &&
-    !setPkgNorm.includes('chapter') &&
-    !setPkgNorm.includes('model') &&
-    !setNameNorm.includes('chapter') &&
-    !setNameNorm.includes('model')
-  ) {
-    return true;
-  }
-
-  // Japanese Full Mock Test package covers all Japanese mock sets
-  if ((targetPkgNorm.includes('full') || targetPkgNorm.includes('all')) && targetPkgNorm.includes('mock')) {
-    if (isJp) return true;
-  }
-
-  // Specific Japanese Package tracks
-  if (targetPkgNorm.includes('jft') && (setNameNorm.includes('jft') || setPkgNorm.includes('jft'))) return true;
-  if (targetPkgNorm.includes('nat') && (setNameNorm.includes('nat') || setPkgNorm.includes('nat'))) return true;
-  if (targetPkgNorm.includes('jlpt') && (setNameNorm.includes('jlpt') || setPkgNorm.includes('jlpt'))) return true;
-  if (targetPkgNorm.includes('mock') && (setPkgNorm.includes('mock') || setNameNorm.includes('mock'))) return true;
-
-  return false;
-}
-
-function isSetCoveredByPackage(set, pkgName) {
-  if (!set || !pkgName) return false;
-  const parts = String(pkgName).split(',').map(s => s.trim()).filter(Boolean);
-  return parts.some(item => isSetCoveredBySinglePackage(set, item));
-}
-
 export async function GET(req) {
   try {
     const { session } = await requireStudent(req);

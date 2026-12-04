@@ -61,6 +61,12 @@ const InstituteDashboard = () => {
   const [showLandscapeBars, setShowLandscapeBars] = useState(false);
   const [students, setStudents] = useState([]);
   const [instituteLanguage, setInstituteLanguage] = useState("both");
+  const [instituteExamPackage, setInstituteExamPackage] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("instituteExamPackage") || localStorage.getItem("currentInstitutePackage") || "Full Set UBT";
+    }
+    return "Full Set UBT";
+  });
   const [studentLangFilter, setStudentLangFilter] = useState("all"); // "all" | "korean" | "japanese"
 
   useEffect(() => {
@@ -111,6 +117,11 @@ const InstituteDashboard = () => {
           const lang = data.user.instituteLanguage || data.user.institute?.language || "both";
           setInstituteLanguage(lang);
           localStorage.setItem("instituteLanguage", lang);
+          if (data.user.institute?.examPackage) {
+            setInstituteExamPackage(data.user.institute.examPackage);
+            localStorage.setItem("instituteExamPackage", data.user.institute.examPackage);
+            localStorage.setItem("currentInstitutePackage", data.user.institute.examPackage);
+          }
           if (lang === "korean" || lang === "japanese") {
             setFormData(prev => ({ ...prev, language: lang }));
             setNoticeTargetTrack(lang);
@@ -3675,7 +3686,11 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
 
         {/* DICTIONARY TAB */}
         {activeTab === "dictionary" && (
-          <DictionarySection instituteLanguage={instituteLanguage} userRole="institute" />
+          <DictionarySection
+            instituteLanguage={instituteLanguage}
+            institutePackage={instituteExamPackage}
+            userRole="institute"
+          />
         )}
 
         {activeTab === "news" && (
