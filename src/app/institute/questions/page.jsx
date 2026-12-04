@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { performLogout } from "@/lib/clientAuth";
 import PdfQuestionUploadModal from "@/components/PdfQuestionUploadModal";
+import UbtSetExportButtons from "@/components/UbtSetExportButtons";
 import { JLPT_MOCK_SETS_META } from "@/data/jlptMockTestData";
 
 function InstituteQuestionManagerContent() {
@@ -2531,6 +2532,13 @@ function InstituteQuestionManagerContent() {
                               >
                                 Delete
                               </button>
+                              <UbtSetExportButtons
+                                setName={s.name}
+                                packageName={s.packageName}
+                                setId={s.id}
+                                questions={questions}
+                                compact={true}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -2630,7 +2638,15 @@ function InstituteQuestionManagerContent() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                  {effectiveViewingSet && (
+                    <UbtSetExportButtons
+                      setName={effectiveViewingSet}
+                      packageName={mySets.find(s => (s.name || "").trim().toUpperCase() === (effectiveViewingSet || "").trim().toUpperCase())?.packageName || ""}
+                      setId={mySets.find(s => (s.name || "").trim().toUpperCase() === (effectiveViewingSet || "").trim().toUpperCase())?.id || null}
+                      questions={questions}
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -3325,6 +3341,14 @@ function InstituteQuestionManagerContent() {
                     {currentSetQuestions.length} / 40 Questions Filled
                   </span>
                 </div>
+                {filterSet && (
+                  <UbtSetExportButtons
+                    setName={filterSet}
+                    packageName={filterPackage}
+                    setId={allSets.find(s => (s.name || "").trim().toUpperCase() === (filterSet || "").trim().toUpperCase())?.id || null}
+                    questions={questions}
+                  />
+                )}
               </div>
             </div>
 
@@ -4233,27 +4257,36 @@ function InstituteQuestionManagerContent() {
                           </span>
                         </td>
                         <td style={{ padding: "12px 14px", textAlign: "center" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFilterSet(s.name);
-                              setFilterPackage(s.packageName || "Full Set UBT");
-                              setActiveTab("uploadQuestions");
-                              handleQNumberChange(1);
-                            }}
-                            style={{
-                              backgroundColor: "#2563eb",
-                              color: "#ffffff",
-                              border: "none",
-                              padding: "5px 12px",
-                              borderRadius: "4px",
-                              cursor: "pointer",
-                              fontSize: "12px",
-                              fontWeight: "bold"
-                            }}
-                          >
-                            View Questions
-                          </button>
+                          <div style={{ display: "inline-flex", gap: "6px", alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFilterSet(s.name);
+                                setFilterPackage(s.packageName || "Full Set UBT");
+                                setActiveTab("uploadQuestions");
+                                handleQNumberChange(1);
+                              }}
+                              style={{
+                                backgroundColor: "#2563eb",
+                                color: "#ffffff",
+                                border: "none",
+                                padding: "5px 12px",
+                                borderRadius: "4px",
+                                cursor: "pointer",
+                                fontSize: "12px",
+                                fontWeight: "bold"
+                              }}
+                            >
+                              View Questions
+                            </button>
+                            <UbtSetExportButtons
+                              setName={s.name}
+                              packageName={s.packageName}
+                              setId={s.id}
+                              questions={questions}
+                              compact={true}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

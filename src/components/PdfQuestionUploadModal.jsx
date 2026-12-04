@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import { parsePdfQuestions, getDefaultHeadingForQ } from '@/lib/pdfQuestionParser';
+import UbtSetExportButtons from '@/components/UbtSetExportButtons';
 
 // Clean SVG Icons for zero-emoji compliance
 const PdfFileIcon = ({ size = 20, color = "#ef4444" }) => (
@@ -1093,7 +1094,15 @@ export default function PdfQuestionUploadModal({
             )}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            {parsedQuestions.length > 0 && (
+              <UbtSetExportButtons
+                setName={selectedSet || "UBT_SET"}
+                packageName={selectedPackage || ""}
+                questions={parsedQuestions}
+                skipServerFetch={true}
+              />
+            )}
             <button
               type="button"
               onClick={onClose}

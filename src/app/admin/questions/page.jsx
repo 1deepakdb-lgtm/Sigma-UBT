@@ -18,6 +18,7 @@ import Navbar from "@/components/Navbar";
 import { performLogout } from "@/lib/clientAuth";
 import { seedSet1Questions } from "@/data/set1Questions";
 import PdfQuestionUploadModal from "@/components/PdfQuestionUploadModal";
+import UbtSetExportButtons from "@/components/UbtSetExportButtons";
 
 
 
@@ -3154,6 +3155,13 @@ function AdminQuestionManagerContent() {
                                 >
                                   Edit
                                 </button>
+                                <UbtSetExportButtons
+                                  setName={setObj.name}
+                                  packageName={setObj.packageName}
+                                  setId={setObj.id}
+                                  questions={questions}
+                                  compact={true}
+                                />
                               </div>
                             </td>
                           </tr>
@@ -3253,7 +3261,15 @@ function AdminQuestionManagerContent() {
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                    {effectiveUbtViewingSet && (
+                      <UbtSetExportButtons
+                        setName={effectiveUbtViewingSet}
+                        packageName={sets.find(s => (s.name || "").trim().toUpperCase() === ubtViewingSetUpper)?.packageName || ""}
+                        setId={sets.find(s => (s.name || "").trim().toUpperCase() === ubtViewingSetUpper)?.id || null}
+                        questions={questions}
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -3967,6 +3983,13 @@ function AdminQuestionManagerContent() {
                                 >
                                   Upload / Edit
                                 </button>
+                                <UbtSetExportButtons
+                                  setName={setObj.name}
+                                  packageName={setObj.packageName}
+                                  setId={setObj.id}
+                                  questions={questions}
+                                  compact={true}
+                                />
                               </div>
                             </td>
                           </tr>
@@ -3997,7 +4020,15 @@ function AdminQuestionManagerContent() {
                   </p>
                 </div>
 
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                  {filterSet && (
+                    <UbtSetExportButtons
+                      setName={filterSet}
+                      packageName={filterPackage}
+                      setId={sets.find(s => (s.name || "").trim().toUpperCase() === (filterSet || "").trim().toUpperCase())?.id || null}
+                      questions={questions}
+                    />
+                  )}
                   <button
                     onClick={handleManualGenerate40}
                     style={{
@@ -5124,6 +5155,13 @@ function AdminQuestionManagerContent() {
                                 >
                                   Manage
                                 </button>
+                                <UbtSetExportButtons
+                                  setName={s.name}
+                                  packageName={s.packageName}
+                                  setId={s.id}
+                                  questions={questions}
+                                  compact={true}
+                                />
                               </div>
                             </td>
                           </tr>
