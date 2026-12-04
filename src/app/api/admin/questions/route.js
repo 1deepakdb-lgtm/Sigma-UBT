@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstituteOrAdmin, ROLES } from '@/lib/rbac';
+import { isInstituteAuthorizedForUbtListening } from '@/lib/listeningSyncAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -166,19 +167,27 @@ export async function POST(req) {
       image = '',
       audio = '',
       options = [],
-      answer = 0
+      answer = 0,
+      source = ''
     } = body;
 
     if (!examSetId) {
       return NextResponse.json({ error: 'examSetId is required' }, { status: 400 });
     }
 
-    // Ownership verification
+    // Ownership verification (or Super Admin-authorized Particular Institute for Q21-Q40 Listening Studio)
     const targetExamSet = await prisma.examSet.findUnique({ where: { id: examSetId } });
     if (!targetExamSet) return NextResponse.json({ error: 'Exam Set not found' }, { status: 404 });
     const callerInstId = session.role === 'admin' ? null : await resolveCallerInstituteId(session);
-    if (session.role !== 'admin' && (!targetExamSet.creatorInstituteId || targetExamSet.creatorInstituteId !== callerInstId)) {
-      return NextResponse.json({ error: 'Forbidden: You do not have permission to add questions to this Exam Set.' }, { status: 403 });
+    const isListeningStudioSource = source === 'listening_studio' && Number(qIndex) >= 21 && Number(qIndex) <= 40;
+    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && isInstituteAuthorizedForUbtListening(callerInstId, session.username);
+    if (session.role !== 'admin') {
+      if (source === 'listening_studio' && !isAuthorizedUbtListeningInst) {
+        return NextResponse.json({ error: 'Forbidden: Only Super Admin or an authorized institute can update UBT exam sets.' }, { status: 403 });
+      }
+      if (!isAuthorizedUbtListeningInst && (!targetExamSet.creatorInstituteId || targetExamSet.creatorInstituteId !== callerInstId)) {
+        return NextResponse.json({ error: 'Forbidden: You do not have permission to add questions to this Exam Set.' }, { status: 403 });
+      }
     }
 
     const created = await prisma.question.create({
@@ -224,12 +233,13 @@ export async function PUT(req) {
       image,
       audio,
       options,
-      answer
+      answer,
+      source = ''
     } = await req.json();
 
     if (!id) return NextResponse.json({ error: 'Question ID is required' }, { status: 400 });
 
-    // IDOR Protection: verify target question and exam set ownership
+    // IDOR Protection: verify target question and exam set ownership (or Super Admin-authorized UBT listening institute)
     const existing = await prisma.question.findUnique({
       where: { id },
       include: { examSet: true }
@@ -239,10 +249,20 @@ export async function PUT(req) {
     }
 
     const callerInstId = session.role === 'admin' ? null : await resolveCallerInstituteId(session);
-    if (session.role !== 'admin' && (!existing.examSet?.creatorInstituteId || existing.examSet.creatorInstituteId !== callerInstId)) {
-      return NextResponse.json({
-        error: 'Forbidden: You do not have authorization to edit questions in this Exam Set.'
-      }, { status: 403 });
+    const effectiveQIndex = qIndex !== undefined ? Number(qIndex) : Number(existing.qIndex || 0);
+    const isListeningStudioSource = source === 'listening_studio' && effectiveQIndex >= 21 && effectiveQIndex <= 40;
+    const isAuthorizedUbtListeningInst = session.role === 'institute' && isListeningStudioSource && isInstituteAuthorizedForUbtListening(callerInstId, session.username);
+    if (session.role !== 'admin') {
+      if (source === 'listening_studio' && !isAuthorizedUbtListeningInst) {
+        return NextResponse.json({
+          error: 'Forbidden: Only Super Admin or an authorized institute can update UBT exam sets.'
+        }, { status: 403 });
+      }
+      if (!isAuthorizedUbtListeningInst && (!existing.examSet?.creatorInstituteId || existing.examSet.creatorInstituteId !== callerInstId)) {
+        return NextResponse.json({
+          error: 'Forbidden: You do not have authorization to edit questions in this Exam Set.'
+        }, { status: 403 });
+      }
     }
 
     const updateData = {};

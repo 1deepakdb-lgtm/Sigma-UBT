@@ -42,6 +42,7 @@ export default function AdminInstitutesPage() {
     watermarkText: "",
     language: "both",
     newPassword: "",   // admin-initiated password reset for an existing institute
+    canUpdateUbtListening: false, // Super Admin authority: allow this particular institute to update UBT exam sets from Listening Studio
   });
 
   const loadInstitutes = async () => {
@@ -118,6 +119,7 @@ export default function AdminInstitutesPage() {
           logoUrl: formData.logoUrl || null,
           watermarkText: formData.watermarkText || null,
           language: formData.language || "both",
+          canUpdateUbtListening: Boolean(formData.canUpdateUbtListening),
         };
         // Only send newPassword if super admin filled it in
         if (formData.newPassword && formData.newPassword.trim()) {
@@ -147,6 +149,7 @@ export default function AdminInstitutesPage() {
             examPackage: formData.examPackage,
             watermarkText: formData.watermarkText || "",
             language: formData.language || "both",
+            canUpdateUbtListening: Boolean(formData.canUpdateUbtListening),
           }),
         });
         if (!res.ok) {
@@ -178,6 +181,7 @@ export default function AdminInstitutesPage() {
       watermarkText: inst.watermarkText || "",
       language: inst.language || "both",
       newPassword: "",
+      canUpdateUbtListening: Boolean(inst.canUpdateUbtListening),
     });
     setEditId(inst.id);
     setShowPassword(true);
@@ -196,6 +200,7 @@ export default function AdminInstitutesPage() {
       watermarkText: "",
       language: "both",
       newPassword: "",
+      canUpdateUbtListening: false,
     });
     setEditId(null);
     setShowPassword(true);
@@ -439,6 +444,33 @@ export default function AdminInstitutesPage() {
                     {isAllPkgSelected ? " (Included in All Package)" : ""}
                   </span>
                 </label>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    marginTop: "-6px",
+                    marginBottom: "14px",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    color: formData.canUpdateUbtListening ? "#0369a1" : "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData.canUpdateUbtListening)}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        canUpdateUbtListening: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>
+                    🎯 Allow UBT Set Listening Update (Particular Institute Only — Save Q21–Q40 to UBT Sets)
+                  </span>
+                </label>
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold" }}>
@@ -623,6 +655,23 @@ export default function AdminInstitutesPage() {
                     <td style={tdStyle}>{inst.studentCount || 0}</td>
                     <td style={tdStyle}>
                       <span style={{ fontWeight: "bold", color: "#2563eb" }}>{inst.examPackage}</span>
+                      {inst.canUpdateUbtListening && (
+                        <span
+                          style={{
+                            display: "inline-block",
+                            marginLeft: "6px",
+                            backgroundColor: "#e0f2fe",
+                            color: "#0369a1",
+                            border: "1px solid #7dd3fc",
+                            padding: "1px 6px",
+                            borderRadius: "10px",
+                            fontSize: "10.5px",
+                            fontWeight: "700",
+                          }}
+                        >
+                          🎯 UBT Listening Update
+                        </span>
+                      )}
                       <br />
                       <span style={{ fontSize: "12px", color: inst.status === "Expired" ? "#dc2626" : "#475569" }}>
                         {inst.subscription === "Lifetime" || (inst.expireDate && inst.expireDate >= "2099-01-01") ? "Lifetime Access" : `Ends: ${inst.expireDate}`}

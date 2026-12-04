@@ -20,6 +20,7 @@ export default function AiStudio({
   embedded = false,
   instituteLanguage = null,
   institutePackage = null,
+  canUpdateUbtListening = false,
   userRole = null,
   activeFemaleModelId = null,
   activeMaleModelId = null,
@@ -72,27 +73,55 @@ export default function AiStudio({
     if (typeof window !== 'undefined') {
       const pathname = window.location.pathname || '';
       if (pathname.includes('/student')) return false;
-      const storedPkg =
+      let storedPkg =
         institutePackage ||
         localStorage.getItem('instituteExamPackage') ||
         localStorage.getItem('currentInstitutePackage') ||
         '';
+      if (!storedPkg) {
+        try {
+          const su = JSON.parse(localStorage.getItem('sigma_current_user') || 'null');
+          storedPkg = su?.instituteExamPackage || su?.institute?.examPackage || '';
+        } catch (e) {}
+      }
       const storedRole = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
       if (r === 'institute' || storedRole === 'institute' || pathname.startsWith('/institute')) {
-        return hasEpsListeningStudioAccess(storedPkg);
+        return hasEpsListeningStudioAccess(storedPkg) || Boolean(canUpdateUbtListening || localStorage.getItem('instituteCanUpdateUbtListening') === 'true');
       }
     }
-    return Boolean(r === 'institute' && hasEpsListeningStudioAccess(institutePackage));
+    return Boolean(r === 'institute' && (hasEpsListeningStudioAccess(institutePackage) || canUpdateUbtListening));
   });
 
-  const canUseListeningStudio = isSuperAdmin || hasInstituteListeningAccess;
+  // Particular institute UBT listening update authority (Super Admin only grants this)
+  const [hasUbtSyncAuthority, setHasUbtSyncAuthority] = useState(() => {
+    const r = String(userRole || '').toLowerCase();
+    if (r === 'student' || r === 'staff' || r === 'teacher') return false;
+    if (isSuperAdmin) return true;
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname || '';
+      if (pathname.includes('/student')) return false;
+      if (pathname.startsWith('/admin')) return true;
+      if (r === 'institute' || pathname.startsWith('/institute')) {
+        return Boolean(canUpdateUbtListening || localStorage.getItem('instituteCanUpdateUbtListening') === 'true');
+      }
+    }
+    return Boolean(r === 'institute' && canUpdateUbtListening);
+  });
+
+  const canUseListeningStudio = isSuperAdmin || hasInstituteListeningAccess || hasUbtSyncAuthority;
 
   useEffect(() => {
-    const pkgToCheck =
+    let pkgToCheck =
       institutePackage ||
       (typeof window !== 'undefined'
         ? localStorage.getItem('instituteExamPackage') || localStorage.getItem('currentInstitutePackage') || ''
         : '');
+    if (!pkgToCheck && typeof window !== 'undefined') {
+      try {
+        const su = JSON.parse(localStorage.getItem('sigma_current_user') || 'null');
+        pkgToCheck = su?.instituteExamPackage || su?.institute?.examPackage || '';
+      } catch (e) {}
+    }
     const r = (
       userRole ||
       (typeof window !== 'undefined' ? localStorage.getItem('currentRole') || localStorage.getItem('role') : '') ||
@@ -102,9 +131,12 @@ export default function AiStudio({
 
     if (pathname.includes('/student') || r === 'student' || r === 'staff' || r === 'teacher') {
       setHasInstituteListeningAccess(false);
+      setHasUbtSyncAuthority(false);
     } else if (r === 'institute' || pathname.startsWith('/institute')) {
-      setHasInstituteListeningAccess(hasEpsListeningStudioAccess(pkgToCheck));
-      // Also confirm live institute.examPackage from server session
+      const localUbtAuth = typeof window !== 'undefined' && localStorage.getItem('instituteCanUpdateUbtListening') === 'true';
+      setHasInstituteListeningAccess(hasEpsListeningStudioAccess(pkgToCheck) || Boolean(canUpdateUbtListening || localUbtAuth));
+      setHasUbtSyncAuthority(Boolean(canUpdateUbtListening || localUbtAuth));
+      // Also confirm live institute.examPackage & canUpdateUbtListening from server session
       fetch('/api/auth/me', { headers: getAuthHeaders(), cache: 'no-store' })
         .then((res) => res.json())
         .then((data) => {
@@ -112,24 +144,33 @@ export default function AiStudio({
           const liveRole = String(data?.user?.role || '').toLowerCase();
           if (liveRole === 'student' || liveRole === 'staff') {
             setHasInstituteListeningAccess(false);
+            setHasUbtSyncAuthority(false);
             return;
           }
           if (liveRole === 'admin' || liveRole === 'superadmin') {
             setHasInstituteListeningAccess(true);
+            setHasUbtSyncAuthority(true);
             return;
           }
           const serverPkg = data?.user?.instituteExamPackage || data?.user?.institute?.examPackage;
+          const liveUbtSync = Boolean(data?.user?.canUpdateUbtListening);
+          try {
+            localStorage.setItem('instituteCanUpdateUbtListening', liveUbtSync ? 'true' : 'false');
+          } catch (e) {}
+          setHasUbtSyncAuthority(liveUbtSync);
           if (serverPkg) {
             try {
               localStorage.setItem('instituteExamPackage', serverPkg);
               localStorage.setItem('currentInstitutePackage', serverPkg);
             } catch (e) {}
-            setHasInstituteListeningAccess(hasEpsListeningStudioAccess(serverPkg));
+            setHasInstituteListeningAccess(hasEpsListeningStudioAccess(serverPkg) || liveUbtSync);
+          } else if (liveUbtSync) {
+            setHasInstituteListeningAccess(true);
           }
         })
         .catch(() => {});
     }
-  }, [userRole, institutePackage]);
+  }, [userRole, institutePackage, canUpdateUbtListening]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -2658,6 +2699,7 @@ return (
       instituteLanguage={effectiveInstLang}
       isSuperAdmin={isSuperAdmin}
       hasListeningAccess={canUseListeningStudio}
+      canUpdateUbtSets={isSuperAdmin || hasUbtSyncAuthority}
     />
   )
 }

@@ -94,7 +94,7 @@ export default function LoginPage() {
             'sigma_token', 'sigma_session', 'currentUser', 'currentRole', 'user', 'role',
             'auth', 'studentPhone', 'studentName', 'currentStudentPhone', 'currentStudentName',
             'instituteName', 'currentInstitute', 'currentInstituteId', 'currentInstitutePackage',
-            'instituteExamPackage', 'billingRole', 'selectedBillingStudent', 'users', 'token',
+            'instituteExamPackage', 'instituteCanUpdateUbtListening', 'billingRole', 'selectedBillingStudent', 'users', 'token',
             'activeSessionId', 'sigma_current_user', 'isFreeStudent', 'isGoogleAuth',
             'currentStudentPackage', 'currentStudentExpiryDate', 'unlockedStudentExamSets',
             'releasedStudentExamSets', 'studentPurchasedSets', 'purchasedPackages',
@@ -184,6 +184,7 @@ export default function LoginPage() {
         localStorage.setItem("instituteExamPackage", instPkg);
         localStorage.setItem("currentInstitutePackage", instPkg);
       }
+      localStorage.setItem("instituteCanUpdateUbtListening", user.canUpdateUbtListening ? "true" : "false");
       redirectUrl = "/institute";
 
       // If signing in as institute by mobile, auto-rotate to landscape while user click gesture is active

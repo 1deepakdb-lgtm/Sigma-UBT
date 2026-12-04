@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth';
 import { requireAdmin } from '@/lib/rbac';
+import {
+  isInstituteAuthorizedForUbtListening,
+  setInstituteUbtListeningAuthority,
+} from '@/lib/listeningSyncAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +60,8 @@ export async function GET(req) {
       return {
         ...inst,
         studentCount: inst._count.users,
-        status: isExpired ? 'Expired' : inst.status
+        status: isExpired ? 'Expired' : inst.status,
+        canUpdateUbtListening: isInstituteAuthorizedForUbtListening(inst.id, inst.username),
       };
     });
 
@@ -80,7 +85,8 @@ export async function POST(req) {
       entryDate = new Date().toISOString().slice(0, 10),
       examPackage = 'Full Set UBT',
       watermarkText = '',
-      language = 'both'
+      language = 'both',
+      canUpdateUbtListening = false
     } = await req.json();
 
     const cleanName = String(name || '').trim();
@@ -184,7 +190,16 @@ export async function POST(req) {
       });
     }
 
-    return NextResponse.json({ success: true, institute });
+    const savedUbtAuthority = setInstituteUbtListeningAuthority(
+      institute.id,
+      institute.username,
+      Boolean(canUpdateUbtListening)
+    );
+
+    return NextResponse.json({
+      success: true,
+      institute: { ...institute, canUpdateUbtListening: savedUbtAuthority }
+    });
   } catch (err) {
     console.error('Error creating institute:', err);
     return NextResponse.json({ error: `Failed to create institute: ${err?.message || 'Unknown error'}` }, { status: 500 });
@@ -208,6 +223,8 @@ export async function PUT(req) {
       language,
       // Optional: reset the institute's login user password
       newPassword,
+      // Super Admin only: particular institute UBT listening update permission
+      canUpdateUbtListening,
     } = await req.json();
 
     if (!id) return NextResponse.json({ error: 'Institute ID is required' }, { status: 400 });
@@ -288,8 +305,20 @@ export async function PUT(req) {
       console.log(`[SuperAdmin] Password reset for institute ${id} by admin ${session.id}`);
     }
 
+    let currentUbtAuthority = isInstituteAuthorizedForUbtListening(updated.id, updated.username);
+    if (canUpdateUbtListening !== undefined) {
+      currentUbtAuthority = setInstituteUbtListeningAuthority(
+        updated.id,
+        updated.username,
+        Boolean(canUpdateUbtListening)
+      );
+    }
+
     console.log(`[SuperAdmin] Institute ${id} updated by admin ${session.id}`);
-    return NextResponse.json({ success: true, institute: updated });
+    return NextResponse.json({
+      success: true,
+      institute: { ...updated, canUpdateUbtListening: currentUbtAuthority }
+    });
   } catch (err) {
     console.error('Error updating institute:', err);
     return NextResponse.json({ error: 'Failed to update institute' }, { status: 500 });
@@ -455,6 +484,8 @@ export async function DELETE(req) {
         ]
       }
     });
+
+    setInstituteUbtListeningAuthority(instId, instUsername, false);
 
     // Re-enable foreign keys
     try {

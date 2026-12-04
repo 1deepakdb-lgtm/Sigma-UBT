@@ -167,7 +167,7 @@ export const JAPANESE_MALE_VOICE_MODELS = VOICE_PROFILES
 export const FEMALE_VOICE_MODELS = KOREAN_FEMALE_VOICE_MODELS;
 export const MALE_VOICE_MODELS = KOREAN_MALE_VOICE_MODELS;
 
-export default function DictionarySection({ title = "", instituteLanguage: propInstituteLanguage, institutePackage: propInstitutePackage = null, userRole: propUserRole }) {
+export default function DictionarySection({ title = "", instituteLanguage: propInstituteLanguage, institutePackage: propInstitutePackage = null, canUpdateUbtListening: propCanUpdateUbtListening = false, userRole: propUserRole }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -192,12 +192,25 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     }
     return '';
   });
+  const [canUpdateUbtListening, setCanUpdateUbtListening] = useState(() => {
+    if (propCanUpdateUbtListening) return true;
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('instituteCanUpdateUbtListening') === 'true';
+    }
+    return false;
+  });
 
   useEffect(() => {
     if (propInstitutePackage) {
       setInstPackage(propInstitutePackage);
     }
   }, [propInstitutePackage]);
+
+  useEffect(() => {
+    if (propCanUpdateUbtListening) {
+      setCanUpdateUbtListening(true);
+    }
+  }, [propCanUpdateUbtListening]);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (propUserRole === 'institute' || window.location.pathname.startsWith('/institute'))) {
@@ -209,6 +222,11 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
             setInstPackage(serverPkg);
             localStorage.setItem('instituteExamPackage', serverPkg);
             localStorage.setItem('currentInstitutePackage', serverPkg);
+          }
+          if (data?.authenticated) {
+            const liveUbtSync = Boolean(data?.user?.canUpdateUbtListening);
+            setCanUpdateUbtListening(liveUbtSync);
+            localStorage.setItem('instituteCanUpdateUbtListening', liveUbtSync ? 'true' : 'false');
           }
           const serverLang = data?.user?.institute?.language || data?.user?.instituteLanguage;
           if (serverLang && !isAdminUser) {
@@ -2494,6 +2512,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
               initialLang={activeLang}
               instituteLanguage={instLang}
               institutePackage={instPackage}
+              canUpdateUbtListening={canUpdateUbtListening}
               initialText={searchQuery || (activeLang === 'ja' ? selectedWord?.japanese : selectedWord?.korean) || ''}
               activeFemaleModelId={selectedFemaleModel?.id}
               activeMaleModelId={selectedMaleModel?.id}

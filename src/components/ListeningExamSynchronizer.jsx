@@ -240,7 +240,7 @@ const SAMPLE_EPS_LISTENING_DATA = [
 import { hasEpsListeningStudioAccess } from '@/lib/packageAccess';
 import { getAuthHeaders } from '@/lib/clientAuth';
 
-export default function ListeningExamSynchronizer({ instituteLanguage = 'korean', isSuperAdmin = null, hasListeningAccess = null }) {
+export default function ListeningExamSynchronizer({ instituteLanguage = 'korean', isSuperAdmin = null, hasListeningAccess = null, canUpdateUbtSets = null }) {
   // Access control: Super Admin always; Institute when granted via Assigned Package (e.g. "All Package" or "EPS Listening Studio")
   const [isAuthorized, setIsAuthorized] = useState(() => {
     if (isSuperAdmin === true || hasListeningAccess === true) return true;
@@ -379,23 +379,47 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
   // Individual Option Generating state
   const [generatingKey, setGeneratingKey] = useState(null);
 
+  // UBT Set Update Authority: strictly Super Admin OR Particular Institute explicitly granted by Super Admin
+  const canSyncToUbtSets = (() => {
+    if (isSuperAdmin === true) return true;
+    if (canUpdateUbtSets === true) return true;
+    if (canUpdateUbtSets === false) return false;
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname || '';
+      if (pathname.includes('/student')) return false;
+      if (pathname.startsWith('/admin') || pathname.startsWith('/voice-studio')) return true;
+      const r = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
+      if (r === 'admin' || r === 'superadmin') return true;
+      if (r === 'institute' || pathname.startsWith('/institute')) {
+        return localStorage.getItem('instituteCanUpdateUbtListening') === 'true';
+      }
+    }
+    return false;
+  })();
+
   // ─────────────────────────────────────────────────────────────────────────────
-  // TARGET EXAM SET INTEGRATION (UBT & CHAPTERWISE AUTO-SYNC)
+  // TARGET EXAM SET INTEGRATION (MANUAL SAVE ONLY FOR AUTHORIZED USERS — NO AUTO-UPDATE)
   // ─────────────────────────────────────────────────────────────────────────────
   const [availableSets, setAvailableSets] = useState([]);
   const [selectedSetId, setSelectedSetId] = useState('');
   const [selectedSet, setSelectedSet] = useState(null);
-  const [isAutoSyncEnabled, setIsAutoSyncEnabled] = useState(true);
   const [syncStatus, setSyncStatus] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
   const [setSearchTerm, setSetSearchTerm] = useState('');
   const selectedSetRef = useRef(null);
   selectedSetRef.current = selectedSet;
-  const isAutoSyncRef = useRef(true);
-  isAutoSyncRef.current = isAutoSyncEnabled;
+  // Auto-update from Listening Studio is permanently disabled
+  const isAutoSyncRef = useRef(false);
+  isAutoSyncRef.current = false;
 
-  // Load available Exam Sets (UBT & Chapterwise)
+  // Load available Exam Sets ONLY when caller has UBT Update authority
   useEffect(() => {
+    if (!canSyncToUbtSets) {
+      setAvailableSets([]);
+      setSelectedSetId('');
+      setSelectedSet(null);
+      return;
+    }
     const loadSets = async () => {
       try {
         let localSets = [];
@@ -438,7 +462,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
       }
     };
     loadSets();
-  }, []);
+  }, [canSyncToUbtSets]);
 
   // Separate UBT sets & Chapterwise sets
   const ubtSetsList = availableSets.filter(s => {
@@ -536,9 +560,9 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
     }
   };
 
-  // Sync a single question to target Exam Set (text to text, audio to audio, strictly NO bell/option numbers)
+  // Manual save of a single question to target Exam Set (strictly gated to Super Admin or Particular Authorized Institute)
   const syncQuestionToTargetSet = async (qNum, qData, targetSet = selectedSetRef.current) => {
-    if (!targetSet) return;
+    if (!canSyncToUbtSets || !targetSet) return false;
 
     try {
       const cleanSetName = (targetSet.name || '').trim().toUpperCase();
@@ -609,10 +633,9 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
 
       // 2. Sync to Server SQLite DB
       if (targetSet.id) {
-        try {
-          const isDbId = updatedPayload.id && !updatedPayload.id.startsWith('q-');
-          if (isDbId) {
-            await fetch('/api/admin/questions', {
+        const isDbId = updatedPayload.id && !updatedPayload.id.startsWith('q-');
+        const res = isDbId
+          ? await fetch('/api/admin/questions', {
               method: 'PUT',
               headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
               body: JSON.stringify({
@@ -623,11 +646,11 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                 questionHeading: updatedPayload.questionHeading,
                 description: updatedPayload.description,
                 audio: updatedPayload.audio,
-                options: updatedPayload.options
+                options: updatedPayload.options,
+                source: 'listening_studio'
               })
-            });
-          } else {
-            await fetch('/api/admin/questions', {
+            })
+          : await fetch('/api/admin/questions', {
               method: 'POST',
               headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
               body: JSON.stringify({
@@ -639,24 +662,33 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                 description: updatedPayload.description,
                 audio: updatedPayload.audio,
                 options: updatedPayload.options,
-                answer: updatedPayload.answer
+                answer: updatedPayload.answer,
+                source: 'listening_studio'
               })
             });
-          }
-        } catch (serverErr) {
-          console.warn('Backend question sync notice:', serverErr);
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `Failed to update Q${qNum} (HTTP ${res.status})`);
         }
       }
 
-      setSyncStatus(`✓ Q${qNum} Auto-Updated to ${cleanSetName}! (Text & Audio updated, bell/numbers untouched)`);
+      setSyncStatus(`✓ Q${qNum} Saved to ${cleanSetName}! (Text & Audio updated, bell/numbers untouched)`);
       setTimeout(() => setSyncStatus(''), 3000);
+      return true;
     } catch (err) {
       console.error('Failed to sync question to target set:', err);
+      setSyncStatus(`⚠️ ${err.message || 'Update failed'}`);
+      return false;
     }
   };
 
-  // Sync All 20 Questions (Q21 to Q40) at once
+  // Sync All 20 Questions (Q21 to Q40) at once (Manual click only)
   const handleSyncAllQuestions = async () => {
+    if (!canSyncToUbtSets) {
+      alert('Only Super Admin or an authorized institute can update UBT exam sets.');
+      return;
+    }
     if (!selectedSet) {
       alert('Please select an Exam Set first!');
       return;
@@ -666,7 +698,10 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
 
     try {
       for (const q of questions) {
-        await syncQuestionToTargetSet(q.qNum, q, selectedSet);
+        const ok = await syncQuestionToTargetSet(q.qNum, q, selectedSet);
+        if (!ok) {
+          throw new Error(`Could not save Q${q.qNum} to ${selectedSet.name}`);
+        }
       }
       setSyncStatus(`✓ Successfully updated Q21–Q40 in ${selectedSet.name}!`);
       setTimeout(() => setSyncStatus(''), 4000);
@@ -1567,168 +1602,164 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
       </div>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
-          TARGET EXAM SET AUTO-SYNC PANEL (UBT & CHAPTERWISE)
+          TARGET EXAM SET PANEL (STRICTLY MANUAL SAVE ONLY — SUPER ADMIN OR AUTHORIZED INSTITUTE)
       ───────────────────────────────────────────────────────────────────────────── */}
-      <div style={{
-        backgroundColor: '#f0f9ff',
-        border: '1.5px solid #38bdf8',
-        borderRadius: '12px',
-        padding: '16px 18px',
-        marginBottom: '20px',
-        boxShadow: '0 3px 12px rgba(56, 189, 248, 0.12)'
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '22px' }}>🎯</span>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: '800', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>Target Exam Set (Auto-Sync Listening Q21–Q40)</span>
-                {selectedSet && (
-                  <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '11px', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
-                    Active: {selectedSet.name}
-                  </span>
-                )}
+      {canSyncToUbtSets ? (
+        <div style={{
+          backgroundColor: '#f0f9ff',
+          border: '1.5px solid #38bdf8',
+          borderRadius: '12px',
+          padding: '16px 18px',
+          marginBottom: '20px',
+          boxShadow: '0 3px 12px rgba(56, 189, 248, 0.12)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '22px' }}>🎯</span>
+              <div>
+                <div style={{ fontSize: '15px', fontWeight: '800', color: '#0369a1', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>Target Exam Set (Manual Update Q21–Q40)</span>
+                  {selectedSet && (
+                    <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '11px', padding: '2px 8px', borderRadius: '10px', fontWeight: '800' }}>
+                      Active: {selectedSet.name}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                  Auto-update बन्द छ — सेट छानेर तलको Save बटन थिच्दा मात्र त्यस सेटमा listening text र audio अपडेट हुनेछ।
+                </div>
               </div>
-              <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
-                UBT वा Chapterwise सेट छान्नुहोस् — यहाँ बनाइएको listening question र option को text तथा audio सिधै त्यस सेटमा auto-update हुनेछ (option number र bell sound यथावत रहनेछन्)।
-              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {selectedSet && (
+                <button
+                  type="button"
+                  onClick={handleSyncAllQuestions}
+                  disabled={isSyncing}
+                  style={{
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '7px 16px',
+                    fontWeight: '700',
+                    fontSize: '12px',
+                    cursor: isSyncing ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.3)'
+                  }}
+                >
+                  <span>💾 Save All Q21–Q40 to {selectedSet.name}</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <label style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: isAutoSyncEnabled ? '#dcfce7' : '#ffffff',
-              border: isAutoSyncEnabled ? '1.5px solid #16a34a' : '1px solid #cbd5e1',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontWeight: '700',
-              fontSize: '12px',
-              color: isAutoSyncEnabled ? '#15803d' : '#64748b',
-              userSelect: 'none'
-            }}>
-              <input
-                type="checkbox"
-                checked={isAutoSyncEnabled}
-                onChange={(e) => setIsAutoSyncEnabled(e.target.checked)}
-              />
-              <span>⚡ Real-Time Auto-Sync ({isAutoSyncEnabled ? 'ACTIVE' : 'OFF'})</span>
-            </label>
+          {/* Set Selector Dropdown */}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ flex: '1 1 320px' }}>
+              <select
+                value={selectedSetId}
+                onChange={(e) => handleSelectSet(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1.5px solid #0284c7',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  color: '#0f172a',
+                  backgroundColor: '#ffffff',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="">-- Choose UBT or Chapterwise Exam Set (Manual Update Only) --</option>
+                
+                {ubtSetsList.length > 0 && (
+                  <optgroup label="📂 UBT Exam Sets (Full 40 Qs)">
+                    {ubtSetsList.map(s => (
+                      <option key={s.id || s.name} value={s.id || s.name}>
+                        {s.name} ({s.packageName || 'Full Set UBT'})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+
+                {chapterSetsList.length > 0 && (
+                  <optgroup label="📖 Chapterwise Exam Sets">
+                    {chapterSetsList.map(s => (
+                      <option key={s.id || s.name} value={s.id || s.name}>
+                        {s.name} ({s.packageName || '30 Set Chapter UBT'})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
 
             {selectedSet && (
               <button
                 type="button"
-                onClick={handleSyncAllQuestions}
+                onClick={() => handleSelectSet(selectedSetId)}
                 disabled={isSyncing}
                 style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
+                  backgroundColor: '#ffffff',
+                  border: '1.5px solid #38bdf8',
+                  color: '#0369a1',
                   borderRadius: '8px',
-                  padding: '7px 16px',
-                  fontWeight: '700',
+                  padding: '8px 14px',
                   fontSize: '12px',
+                  fontWeight: '700',
                   cursor: isSyncing ? 'wait' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 2px 8px rgba(2, 132, 199, 0.3)'
+                  gap: '6px'
                 }}
               >
-                <span>💾 Save All Q21–Q40 to {selectedSet.name}</span>
+                <span>🔄 Reload from {selectedSet.name}</span>
               </button>
             )}
           </div>
-        </div>
 
-        {/* Set Selector Dropdown */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: '1 1 320px' }}>
-            <select
-              value={selectedSetId}
-              onChange={(e) => handleSelectSet(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1.5px solid #0284c7',
-                fontSize: '13px',
-                fontWeight: '700',
-                color: '#0f172a',
-                backgroundColor: '#ffffff',
-                cursor: 'pointer'
-              }}
-            >
-              <option value="">-- Choose UBT or Chapterwise Exam Set (Q21–Q40 Auto-Sync) --</option>
-              
-              {ubtSetsList.length > 0 && (
-                <optgroup label="📂 UBT Exam Sets (Full 40 Qs)">
-                  {ubtSetsList.map(s => (
-                    <option key={s.id || s.name} value={s.id || s.name}>
-                      {s.name} ({s.packageName || 'Full Set UBT'})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-
-              {chapterSetsList.length > 0 && (
-                <optgroup label="📖 Chapterwise Exam Sets">
-                  {chapterSetsList.map(s => (
-                    <option key={s.id || s.name} value={s.id || s.name}>
-                      {s.name} ({s.packageName || '30 Set Chapter UBT'})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
-
-          {selectedSet && (
-            <button
-              type="button"
-              onClick={() => handleSelectSet(selectedSetId)}
-              disabled={isSyncing}
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1.5px solid #38bdf8',
-                color: '#0369a1',
-                borderRadius: '8px',
-                padding: '8px 14px',
-                fontSize: '12px',
-                fontWeight: '700',
-                cursor: isSyncing ? 'wait' : 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              <span>🔄 Reload from {selectedSet.name}</span>
-            </button>
+          {syncStatus && (
+            <div style={{
+              marginTop: '10px',
+              padding: '7px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: '700',
+              backgroundColor: syncStatus.startsWith('✓') ? '#f0fdf4' : syncStatus.startsWith('⚠️') ? '#fef2f2' : '#eff6ff',
+              color: syncStatus.startsWith('✓') ? '#15803d' : syncStatus.startsWith('⚠️') ? '#b91c1c' : '#1e40af',
+              border: syncStatus.startsWith('✓') ? '1px solid #bbf7d0' : syncStatus.startsWith('⚠️') ? '1px solid #fecaca' : '1px solid #bfdbfe',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}>
+              <span>{syncStatus}</span>
+            </div>
           )}
         </div>
-
-        {/* Real-time sync notification badge */}
-        {syncStatus && (
-          <div style={{
-            marginTop: '10px',
-            padding: '7px 12px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            fontWeight: '700',
-            backgroundColor: syncStatus.startsWith('✓') ? '#f0fdf4' : '#eff6ff',
-            color: syncStatus.startsWith('✓') ? '#15803d' : '#1e40af',
-            border: syncStatus.startsWith('✓') ? '1px solid #bbf7d0' : '1px solid #bfdbfe',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}>
-            <span>{syncStatus}</span>
-          </div>
-        )}
-      </div>
+      ) : (
+        <div style={{
+          backgroundColor: '#f8fafc',
+          border: '1px solid #cbd5e1',
+          borderRadius: '10px',
+          padding: '10px 14px',
+          marginBottom: '18px',
+          fontSize: '12.5px',
+          fontWeight: '700',
+          color: '#475569',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          <span>🎧</span>
+          <span>Listening Audio Generator Mode — Create, preview, and download Q21–Q40 listening audio tracks. (UBT Exam Set update access requires Super Admin permission.)</span>
+        </div>
+      )}
 
       {/* Synthesis Progress Bar */}
       {isSynthesizing && (
@@ -2194,7 +2225,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
               Next (Q{activeQNum + 1})
             </button>
 
-            {selectedSet && (
+            {canSyncToUbtSets && selectedSet && (
               <button
                 type="button"
                 onClick={() => syncQuestionToTargetSet(activeQNum, currentQuestion, selectedSet)}
@@ -2213,9 +2244,9 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                   gap: '4px',
                   boxShadow: '0 1px 4px rgba(2, 132, 199, 0.3)'
                 }}
-                title={`Sync Q${activeQNum} to ${selectedSet.name}`}
+                title={`Save Q${activeQNum} to ${selectedSet.name}`}
               >
-                <span>⚡ Sync Q{activeQNum} to Set</span>
+                <span>💾 Save Q{activeQNum} to Set</span>
               </button>
             )}
           </div>

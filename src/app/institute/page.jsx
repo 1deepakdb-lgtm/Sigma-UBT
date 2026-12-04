@@ -68,6 +68,12 @@ const InstituteDashboard = () => {
     }
     return "Full Set UBT";
   });
+  const [canUpdateUbtListening, setCanUpdateUbtListening] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("instituteCanUpdateUbtListening") === "true";
+    }
+    return false;
+  });
   const [studentLangFilter, setStudentLangFilter] = useState("all"); // "all" | "korean" | "japanese"
 
   useEffect(() => {
@@ -125,6 +131,9 @@ const InstituteDashboard = () => {
             localStorage.setItem("instituteExamPackage", serverPkg);
             localStorage.setItem("currentInstitutePackage", serverPkg);
           }
+          const serverCanSyncUbt = Boolean(data.user.canUpdateUbtListening);
+          setCanUpdateUbtListening(serverCanSyncUbt);
+          localStorage.setItem("instituteCanUpdateUbtListening", serverCanSyncUbt ? "true" : "false");
           if (lang === "korean" || lang === "japanese") {
             setFormData(prev => ({ ...prev, language: lang }));
             setNoticeTargetTrack(lang);
@@ -3705,6 +3714,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           <DictionarySection
             instituteLanguage={instituteLanguage}
             institutePackage={instituteExamPackage}
+            canUpdateUbtListening={canUpdateUbtListening}
             userRole="institute"
           />
         )}

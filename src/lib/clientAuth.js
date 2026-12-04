@@ -45,6 +45,7 @@ export async function performLogout() {
         'currentInstituteId',
         'currentInstitutePackage',
         'instituteExamPackage',
+        'instituteCanUpdateUbtListening',
         'instituteStudents',
         'instituteStudentsUnlocked',
         'instituteBillingUnlocked',

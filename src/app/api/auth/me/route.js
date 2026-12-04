@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { isInstituteAuthorizedForUbtListening } from '@/lib/listeningSyncAuth';
 
 export async function GET(req) {
   try {
@@ -275,12 +276,19 @@ export async function GET(req) {
       }
     }
 
+    const canUpdateUbtListening = user.role === 'admin'
+      ? true
+      : user.role === 'institute'
+      ? isInstituteAuthorizedForUbtListening(user.institute?.id || user.instituteId, user.institute?.username || user.username)
+      : false;
+
     return NextResponse.json({
       authenticated: true,
       user: {
         ...user,
         instituteName: user.institute?.name || null,
         instituteExamPackage: user.institute?.examPackage || null,
+        canUpdateUbtListening,
         studentPackage,
         unlockedSets: Array.from(new Set(serverUnlockedSets)),
         purchasedPackages: Array.from(new Set(serverPurchasedPackages)),
