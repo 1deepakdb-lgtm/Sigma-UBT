@@ -2108,7 +2108,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         )}
 
         {activeTab === "dashboard" && (
-          <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+          <div style={{ maxWidth: "760px", margin: "0 auto" }}>
             <div style={{ textAlign: "center", marginBottom: "22px" }}>
               <h1 style={{ color: "#111827", margin: "0 0 8px 0", fontSize: "24px", fontWeight: "800" }}>
                 Dashboard
@@ -2120,7 +2120,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }}>
               {[
                 { tab: "billing", title: "Billing", icon: "💳", bg: "linear-gradient(145deg, #dcfce7 0%, #bbf7d0 100%)", border: "#86efac" },
                 { tab: "listening", title: "Study Materials", icon: "🎧", bg: "linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%)", border: "#93c5fd" },
@@ -2134,6 +2134,9 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   type="button"
                   onClick={() => handleTabChange(card.tab)}
                   style={{
+                    flex: "1 1 200px",
+                    maxWidth: "236px",
+                    minHeight: "118px",
                     background: card.bg,
                     border: `1.5px solid ${card.border}`,
                     borderRadius: "16px",
