@@ -234,23 +234,29 @@ function AdminQuestionManagerContent() {
       const savedSets = safeJsonParse(localStorage.getItem("examSets"), []);
       const savedQuestions = safeJsonParse(localStorage.getItem("questionBank"), []);
 
-      // Force ALL set names to be in capital letters (uppercase) and retain creator info
-      let normalizedSets = savedSets.map((s) => {
-        const upperName = (s.name || "").trim().toUpperCase();
-        const sType = s.setType || (upperName.includes("CHAPTER") ? "Chapterwise" : "UBT");
-        return {
-          ...s,
-          name: upperName,
-          setType: sType,
-          creatorInstituteName: s.creatorInstituteName || "Super Admin",
-          isPublished: s.isPublished !== undefined ? s.isPublished : true,
-          isPrivate: s.isPrivate !== undefined ? s.isPrivate : false,
-          isFree: Boolean(s.isFree || s.setType === "FREE" || (s.name && s.name.toLowerCase().includes("free demo")))
-        };
-      });
+      const deletedSetNames = new Set(
+        safeJsonParse(localStorage.getItem("deletedExamSets"), []).map((n) => String(n || "").trim().toUpperCase())
+      );
 
-      // Ensure default fallback sets exist so counts and views are never empty
-      if (!normalizedSets.some((s) => s.name === "UBT SET 01")) {
+      // Force ALL set names to be in capital letters (uppercase) and retain creator info
+      let normalizedSets = savedSets
+        .map((s) => {
+          const upperName = (s.name || "").trim().toUpperCase();
+          const sType = s.setType || (upperName.includes("CHAPTER") ? "Chapterwise" : "UBT");
+          return {
+            ...s,
+            name: upperName,
+            setType: sType,
+            creatorInstituteName: s.creatorInstituteName || "Super Admin",
+            isPublished: s.isPublished !== undefined ? s.isPublished : true,
+            isPrivate: s.isPrivate !== undefined ? s.isPrivate : false,
+            isFree: Boolean(s.isFree || s.setType === "FREE" || (s.name && s.name.toLowerCase().includes("free demo")))
+          };
+        })
+        .filter((s) => !deletedSetNames.has(s.name));
+
+      // Ensure default fallback sets exist so counts and views are never empty (unless permanently deleted)
+      if (!deletedSetNames.has("UBT SET 01") && !normalizedSets.some((s) => s.name === "UBT SET 01")) {
         normalizedSets.push({
           id: "set-ubt-01",
           name: "UBT SET 01",
@@ -262,7 +268,7 @@ function AdminQuestionManagerContent() {
           isPrivate: false
         });
       }
-      if (!normalizedSets.some((s) => s.name === "SET 1")) {
+      if (!deletedSetNames.has("SET 1") && !normalizedSets.some((s) => s.name === "SET 1")) {
         normalizedSets.push({
           id: "set-chapter-01",
           name: "SET 1",
@@ -276,11 +282,13 @@ function AdminQuestionManagerContent() {
       }
       localStorage.setItem("examSets", JSON.stringify(normalizedSets));
 
-      // Force questions to uppercase set references
-      const normalizedQuestions = savedQuestions.map((q) => ({
-        ...q,
-        set: (q.set || "").trim().toUpperCase()
-      }));
+      // Force questions to uppercase set references and drop questions for deleted sets
+      const normalizedQuestions = savedQuestions
+        .map((q) => ({
+          ...q,
+          set: (q.set || "").trim().toUpperCase()
+        }))
+        .filter((q) => !deletedSetNames.has(q.set));
       localStorage.setItem("questionBank", JSON.stringify(normalizedQuestions));
 
       setPackages(savedPackages);
@@ -306,10 +314,31 @@ function AdminQuestionManagerContent() {
       const res = await fetch("/api/admin/packages?all=true&superadmin=true");
       if (res.ok) {
         const data = await res.json();
-        if (data.sets && Array.isArray(data.sets) && data.sets.length > 0) {
+        const serverDeleted = Array.isArray(data.deletedSetNames)
+          ? data.deletedSetNames.map((n) => String(n || "").trim().toUpperCase()).filter(Boolean)
+          : [];
+        const localDeleted = safeJsonParse(localStorage.getItem("deletedExamSets"), [])
+          .map((n) => String(n || "").trim().toUpperCase())
+          .filter(Boolean);
+        const deletedSet = new Set([...localDeleted, ...serverDeleted]);
+        try {
+          localStorage.setItem("deletedExamSets", JSON.stringify(Array.from(deletedSet)));
+        } catch (e) {}
+
+        if (serverDeleted.length > 0) {
+          setQuestions((prevQs) => {
+            const nextQs = prevQs.filter((q) => !deletedSet.has(String(q.set || "").trim().toUpperCase()));
+            try { localStorage.setItem("questionBank", JSON.stringify(nextQs)); } catch (e) {}
+            return nextQs;
+          });
+        }
+
+        if (data.sets && Array.isArray(data.sets)) {
           setSets((prevSets) => {
             const map = new Map();
-            prevSets.forEach((s) => map.set((s.name || "").trim().toUpperCase(), s));
+            prevSets
+              .filter((s) => !deletedSet.has(String(s.name || "").trim().toUpperCase()))
+              .forEach((s) => map.set((s.name || "").trim().toUpperCase(), s));
 
             data.sets.forEach((dbSet) => {
               const upper = (dbSet.name || "").trim().toUpperCase();
@@ -892,27 +921,7 @@ function AdminQuestionManagerContent() {
     handleSelectSetForUpload(newSetObj);
   };
 
-  // Delete Set
-  const handleDeleteSet = (setId, setName) => {
-    if (window.confirm(`Are you sure you want to delete set "${setName}"? All associated questions will be removed.`)) {
-      const updatedSets = sets.filter(s => s.id !== setId && s.name !== setName);
-      setSets(updatedSets);
-      localStorage.setItem("examSets", JSON.stringify(updatedSets));
-
-      const updatedQuestions = questions.filter(q => q.set !== setName && q.setId !== setId);
-      setQuestions(updatedQuestions);
-      localStorage.setItem("questionBank", JSON.stringify(updatedQuestions));
-
-      if (filterSet === setName) {
-        if (updatedSets.length > 0) {
-          setFilterSet(updatedSets[0].name);
-          setFilterPackage(updatedSets[0].packageName);
-        } else {
-          setFilterSet("");
-        }
-      }
-    }
-  };
+  // Delete Set has been moved exclusively to Super Admin Settings -> Danger Zone
 
   // Generate 20 Reading + 20 Listening Template
   const generate40Template = (targetSetName, targetPackage) => {
@@ -3145,22 +3154,6 @@ function AdminQuestionManagerContent() {
                                 >
                                   Edit
                                 </button>
-                                <button
-                                  onClick={() => handleDeleteSet(setObj.id, setObj.name)}
-                                  style={{
-                                    backgroundColor: "#fee2e2",
-                                    color: "#dc2626",
-                                    border: "1px solid #fca5a5",
-                                    padding: "3px 5px",
-                                    borderRadius: "3px",
-                                    cursor: "pointer",
-                                    fontSize: "10.5px",
-                                    fontWeight: "600",
-                                    whiteSpace: "nowrap"
-                                  }}
-                                >
-                                  Delete
-                                </button>
                               </div>
                             </td>
                           </tr>
@@ -3973,22 +3966,6 @@ function AdminQuestionManagerContent() {
                                   }}
                                 >
                                   Upload / Edit
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteSet(setObj.id, setObj.name)}
-                                  style={{
-                                    backgroundColor: "#fee2e2",
-                                    color: "#dc2626",
-                                    border: "1px solid #fca5a5",
-                                    padding: "4px 7px",
-                                    borderRadius: "4px",
-                                    cursor: "pointer",
-                                    fontSize: "11px",
-                                    fontWeight: "600",
-                                    whiteSpace: "nowrap"
-                                  }}
-                                >
-                                  Delete
                                 </button>
                               </div>
                             </td>
@@ -5146,22 +5123,6 @@ function AdminQuestionManagerContent() {
                                   }}
                                 >
                                   Manage
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteSet(s.id, s.name)}
-                                  style={{
-                                    backgroundColor: "#fee2e2",
-                                    color: "#dc2626",
-                                    border: "1px solid #fca5a5",
-                                    padding: "3px 5px",
-                                    borderRadius: "3px",
-                                    cursor: "pointer",
-                                    fontSize: "10.5px",
-                                    fontWeight: "600",
-                                    whiteSpace: "nowrap"
-                                  }}
-                                >
-                                  Delete
                                 </button>
                               </div>
                             </td>

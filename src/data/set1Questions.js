@@ -129,9 +129,13 @@ export function seedSet1Questions() {
       };
     });
 
-    // Seed Chapter-wise set
+    const deletedSetNames = new Set(
+      safeParse(localStorage.getItem("deletedExamSets"), []).map((n) => String(n || "").trim().toUpperCase())
+    );
+
+    // Seed Chapter-wise set unless permanently deleted
     const hasChapterSet = nextSets.some((s) => (s.name || "").toUpperCase() === SET_NAME);
-    if (!hasChapterSet) {
+    if (!hasChapterSet && !deletedSetNames.has(SET_NAME)) {
       nextSets.push({
         id: "set-chapter-01",
         name: SET_NAME,
@@ -141,9 +145,9 @@ export function seedSet1Questions() {
       });
     }
 
-    // Seed UBT set
+    // Seed UBT set unless permanently deleted
     const hasUbtSet = nextSets.some((s) => (s.name || "").toUpperCase() === UBT_SET_NAME);
-    if (!hasUbtSet) {
+    if (!hasUbtSet && !deletedSetNames.has(UBT_SET_NAME)) {
       nextSets.push({
         id: "set-ubt-01",
         name: UBT_SET_NAME,
@@ -171,7 +175,7 @@ export function seedSet1Questions() {
     const hasSet1 = nextQuestions.some((item) => (item.set || "").toUpperCase() === SET_NAME);
     const hasUbt1 = nextQuestions.some((item) => (item.set || "").toUpperCase() === UBT_SET_NAME);
 
-    if (!hasSet1) {
+    if (!hasSet1 && !deletedSetNames.has(SET_NAME)) {
       nextQuestions = [...nextQuestions, ...SET1_QUESTIONS];
     }
     if (!hasUbt1) {

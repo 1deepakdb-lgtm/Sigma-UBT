@@ -2,8 +2,58 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requireInstituteOrAdmin, ROLES } from '@/lib/rbac';
 import { getSessionUser } from '@/lib/auth';
+import fs from 'fs';
+import path from 'path';
 
 export const dynamic = 'force-dynamic';
+
+function getDeletedSetsFile() {
+  const cpanelRoot = '/home/examjkco/repositories/Sigma-UBT';
+  try {
+    if (fs.existsSync(path.join(cpanelRoot, 'prisma', 'dev.db'))) {
+      return path.join(cpanelRoot, 'data', 'deleted-exam-sets.json');
+    }
+  } catch (e) {}
+  return path.join(process.cwd(), 'data', 'deleted-exam-sets.json');
+}
+
+function readDeletedSetNames() {
+  try {
+    const file = getDeletedSetsFile();
+    if (!fs.existsSync(file)) return [];
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf-8') || '[]');
+    return Array.isArray(parsed) ? parsed.map((n) => String(n).trim().toUpperCase()).filter(Boolean) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordDeletedSetName(name) {
+  const upper = String(name || '').trim().toUpperCase();
+  if (!upper) return;
+  try {
+    const file = getDeletedSetsFile();
+    const dir = path.dirname(file);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const next = Array.from(new Set([...readDeletedSetNames(), upper]));
+    fs.writeFileSync(file, JSON.stringify(next, null, 2), 'utf-8');
+  } catch (e) {
+    console.warn('[packages] Failed to record deleted set name:', e?.message);
+  }
+}
+
+function unrecordDeletedSetName(name) {
+  const upper = String(name || '').trim().toUpperCase();
+  if (!upper) return;
+  try {
+    const file = getDeletedSetsFile();
+    if (!fs.existsSync(file)) return;
+    const next = readDeletedSetNames().filter((n) => n !== upper);
+    fs.writeFileSync(file, JSON.stringify(next, null, 2), 'utf-8');
+  } catch (e) {
+    console.warn('[packages] Failed to unrecord deleted set name:', e?.message);
+  }
+}
 
 async function resolveSessionInstId(session, fallbackId = null) {
   if (session?.instituteId) return session.instituteId;
@@ -76,7 +126,7 @@ export async function GET(req) {
       orderBy: { name: 'asc' }
     });
 
-    return NextResponse.json({ packages, sets });
+    return NextResponse.json({ packages, sets, deletedSetNames: readDeletedSetNames() });
   } catch (err) {
     console.error('Error fetching packages and sets:', err);
     return NextResponse.json({ error: 'Failed to fetch packages' }, { status: 500 });
@@ -158,6 +208,7 @@ export async function POST(req) {
           isFree: finalIsFree
         }
       });
+      unrecordDeletedSetName(setName);
       return NextResponse.json({ success: true, set: created });
     }
 
@@ -278,12 +329,37 @@ export async function POST(req) {
       });
     }
 
-    // 4. DELETE SET (IDOR Protected)
+    // 4. DELETE SET (IDOR Protected — permanently removes exam set and all linked data)
     if (action === 'delete_set') {
-      if (!setId) return NextResponse.json({ error: 'Set ID is required' }, { status: 400 });
+      if (!setId && !setName) {
+        return NextResponse.json({ error: 'Set ID or Set Name is required' }, { status: 400 });
+      }
 
-      const targetSet = await prisma.examSet.findUnique({ where: { id: setId } });
+      let targetSet = null;
+      if (setId) {
+        targetSet = await prisma.examSet.findUnique({ where: { id: setId } });
+      }
+      if (!targetSet && setName) {
+        const cleanUpper = String(setName).trim().toUpperCase();
+        targetSet = await prisma.examSet.findFirst({
+          where: { OR: [{ name: String(setName).trim() }, { name: cleanUpper }] }
+        });
+        if (!targetSet) {
+          const allSets = await prisma.examSet.findMany();
+          targetSet = allSets.find((s) => String(s.name || '').trim().toUpperCase() === cleanUpper) || null;
+        }
+      }
+
       if (!targetSet) {
+        if (isAdmin && setName) {
+          recordDeletedSetName(setName);
+          return NextResponse.json({
+            success: true,
+            deletedId: setId || null,
+            deletedName: String(setName).trim().toUpperCase(),
+            message: 'Exam set permanently removed.'
+          });
+        }
         return NextResponse.json({ error: 'Exam Set not found' }, { status: 404 });
       }
 
@@ -294,8 +370,28 @@ export async function POST(req) {
         }, { status: 403 });
       }
 
-      await prisma.examSet.delete({ where: { id: setId } });
-      return NextResponse.json({ success: true, message: 'Exam set deleted successfully' });
+      try {
+        await prisma.$executeRawUnsafe('PRAGMA foreign_keys = OFF;');
+      } catch (e) {}
+      try {
+        await prisma.examResult.deleteMany({ where: { examSetId: targetSet.id } });
+        await prisma.examSession.deleteMany({ where: { examSetId: targetSet.id } });
+        await prisma.question.deleteMany({ where: { examSetId: targetSet.id } });
+        await prisma.instituteExamSet.deleteMany({ where: { examSetId: targetSet.id } });
+        await prisma.examSet.delete({ where: { id: targetSet.id } });
+      } finally {
+        try {
+          await prisma.$executeRawUnsafe('PRAGMA foreign_keys = ON;');
+        } catch (e) {}
+      }
+
+      recordDeletedSetName(targetSet.name);
+      return NextResponse.json({
+        success: true,
+        deletedId: targetSet.id,
+        deletedName: targetSet.name,
+        message: `Exam set "${targetSet.name}" and all its data deleted permanently.`
+      });
     }
 
     // 5. DELETE PACKAGE (IDOR Protected)

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
+import { getAuthHeaders } from '@/lib/clientAuth';
 
 /**
  * AdminSettings — Super Admin Account & Security Management
@@ -63,11 +64,112 @@ export default function AdminSettings() {
     }
   };
 
+  // ── UBT Exam Sets Delete Management (Super Admin Settings Danger Zone Only) ──
+  const [examSets, setExamSets] = useState([]);
+  const [loadingExamSets, setLoadingExamSets] = useState(false);
+  const [deletingSetKey, setDeletingSetKey] = useState(null);
+  const [examSetMsg, setExamSetMsg] = useState({ text: '', isError: false });
+  const [examSearch, setExamSearch] = useState('');
+  const [examTypeFilter, setExamTypeFilter] = useState('All');
+
+  const loadExamSetsList = async () => {
+    setLoadingExamSets(true);
+    try {
+      const res = await fetch('/api/admin/packages?all=true&superadmin=true', {
+        headers: getAuthHeaders(),
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const serverSets = Array.isArray(data.sets) ? data.sets : [];
+        const deletedUpper = new Set(
+          (Array.isArray(data.deletedSetNames) ? data.deletedSetNames : []).map((n) => String(n || '').trim().toUpperCase())
+        );
+        try {
+          const localDeleted = JSON.parse(localStorage.getItem('deletedExamSets') || '[]');
+          if (Array.isArray(localDeleted)) {
+            localDeleted.forEach((n) => deletedUpper.add(String(n || '').trim().toUpperCase()));
+          }
+          localStorage.setItem('deletedExamSets', JSON.stringify(Array.from(deletedUpper)));
+        } catch (e) {}
+        setExamSets(serverSets);
+      }
+    } catch (e) {
+      console.error('Failed to load exam sets in settings:', e);
+    } finally {
+      setLoadingExamSets(false);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'institutes') {
       loadInstitutesList();
+    } else if (activeTab === 'ubtDanger') {
+      loadExamSetsList();
     }
   }, [activeTab]);
+
+  const handleDeleteExamSet = async (setObj) => {
+    const label = setObj.name || setObj.id;
+    const confirmed = window.confirm(
+      `⚠️ DANGER ZONE — PERMANENTLY DELETE EXAM SET\n\nAre you sure you want to permanently delete:\n\n"${label}" (${setObj.packageName || setObj.setType || 'UBT'})\n\nThis will permanently delete this exam set, all its questions, student exam sessions, and exam results from the database. This action CANNOT be undone.`
+    );
+    if (!confirmed) return;
+
+    const doubleCheck = window.confirm(
+      `🔴 FINAL CONFIRMATION\n\nConfirm permanent deletion of UBT Exam "${label}".\n\nIt will be permanently deleted from database and exam lists.`
+    );
+    if (!doubleCheck) return;
+
+    const rowKey = setObj.id || setObj.name;
+    setDeletingSetKey(rowKey);
+    setExamSetMsg({ text: '', isError: false });
+    try {
+      const res = await fetch('/api/admin/packages', {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          action: 'delete_set',
+          setId: setObj.id,
+          setName: setObj.name,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setExamSetMsg({ text: '❌ Failed to delete: ' + (data.error || 'Unknown error'), isError: true });
+      } else {
+        const upperName = String(setObj.name || '').trim().toUpperCase();
+        try {
+          const prevSets = JSON.parse(localStorage.getItem('examSets') || '[]');
+          if (Array.isArray(prevSets)) {
+            const nextSets = prevSets.filter(
+              (s) => s.id !== setObj.id && String(s.name || '').trim().toUpperCase() !== upperName
+            );
+            localStorage.setItem('examSets', JSON.stringify(nextSets));
+          }
+          const prevQs = JSON.parse(localStorage.getItem('questionBank') || '[]');
+          if (Array.isArray(prevQs)) {
+            const nextQs = prevQs.filter(
+              (q) => q.setId !== setObj.id && String(q.set || '').trim().toUpperCase() !== upperName
+            );
+            localStorage.setItem('questionBank', JSON.stringify(nextQs));
+          }
+          const prevDeleted = JSON.parse(localStorage.getItem('deletedExamSets') || '[]');
+          const nextDeleted = Array.from(new Set([...(Array.isArray(prevDeleted) ? prevDeleted : []), upperName].filter(Boolean)));
+          localStorage.setItem('deletedExamSets', JSON.stringify(nextDeleted));
+        } catch (e) {}
+
+        setExamSetMsg({ text: `✅ Exam set "${label}" and all its data have been permanently deleted.`, isError: false });
+        setExamSets((prev) => prev.filter((s) => s.id !== setObj.id && String(s.name || '').trim().toUpperCase() !== upperName));
+        await loadExamSetsList();
+      }
+    } catch (err) {
+      console.error('Delete exam set failed:', err);
+      setExamSetMsg({ text: '❌ Delete failed. Please try again.', isError: true });
+    } finally {
+      setDeletingSetKey(null);
+    }
+  };
 
   const handleDeleteInstitute = async (inst) => {
     const confirmed = window.confirm(
@@ -236,13 +338,13 @@ export default function AdminSettings() {
       fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
     },
     content: {
-      maxWidth: '640px',
+      maxWidth: '760px',
       margin: '0 auto',
       padding: '32px 20px',
     },
     heading: { fontSize: '22px', fontWeight: '700', color: '#0f172a', marginBottom: '6px' },
     sub: { fontSize: '14px', color: '#64748b', marginBottom: '24px' },
-    tabs: { display: 'flex', gap: '8px', marginBottom: '24px' },
+    tabs: { display: 'flex', gap: '8px', marginBottom: '24px', flexWrap: 'wrap' },
     tab: (active) => ({
       padding: '9px 18px',
       borderRadius: '8px',
@@ -402,6 +504,16 @@ export default function AdminSettings() {
           </button>
           <button style={s.tab(activeTab === 'institutes')} onClick={() => setActiveTab('institutes')}>
             🗑️ Delete Institutes
+          </button>
+          <button
+            style={{
+              ...s.tab(activeTab === 'ubtDanger'),
+              backgroundColor: activeTab === 'ubtDanger' ? '#dc2626' : '#fee2e2',
+              color: activeTab === 'ubtDanger' ? '#ffffff' : '#991b1b',
+            }}
+            onClick={() => setActiveTab('ubtDanger')}
+          >
+            ⚠️ Danger Zone (UBT Exams)
           </button>
         </div>
 
@@ -793,6 +905,146 @@ export default function AdminSettings() {
                 </table>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ── Danger Zone: Delete UBT Exam Sets (Super Admin Settings Only) ─────── */}
+        {activeTab === 'ubtDanger' && (
+          <div style={{ ...s.card, border: '1.5px solid #fecaca' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+              <h3 style={{ ...s.cardTitle, margin: 0, color: '#991b1b' }}>⚠️ Danger Zone — Permanent Delete UBT Exam Sets</h3>
+              <button
+                type="button"
+                onClick={loadExamSetsList}
+                disabled={loadingExamSets}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  cursor: loadingExamSets ? 'wait' : 'pointer',
+                }}
+              >
+                {loadingExamSets ? 'Loading...' : '🔄 Refresh'}
+              </button>
+            </div>
+
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 14px', fontSize: '13px', color: '#991b1b', marginBottom: '16px' }}>
+              ⚠️ <strong>Danger Zone:</strong> Deleting a UBT exam set here permanently removes the exam set, all its questions, exam sessions, and results from the database.
+            </div>
+
+            {examSetMsg.text && (
+              <div style={s.alert(examSetMsg.isError)}>{examSetMsg.text}</div>
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                placeholder="Search exam set name or package..."
+                value={examSearch}
+                onChange={(e) => setExamSearch(e.target.value)}
+                style={{ ...s.input, flex: '1 1 220px' }}
+              />
+              <select
+                value={examTypeFilter}
+                onChange={(e) => setExamTypeFilter(e.target.value)}
+                style={{ ...s.input, width: 'auto', minWidth: '150px' }}
+              >
+                <option value="All">All Types</option>
+                <option value="UBT">UBT Exams</option>
+                <option value="Chapterwise">Chapterwise</option>
+                <option value="MOCK">Mock Tests</option>
+              </select>
+            </div>
+
+            {(() => {
+              const q = examSearch.trim().toLowerCase();
+              const filteredSets = examSets.filter((setObj) => {
+                const sType = String(setObj.setType || 'UBT').toUpperCase();
+                if (examTypeFilter !== 'All') {
+                  if (examTypeFilter === 'Chapterwise' && !sType.includes('CHAPTER')) return false;
+                  if (examTypeFilter === 'MOCK' && !sType.includes('MOCK')) return false;
+                  if (examTypeFilter === 'UBT' && (sType.includes('CHAPTER') || sType.includes('MOCK'))) return false;
+                }
+                if (!q) return true;
+                return (
+                  String(setObj.name || '').toLowerCase().includes(q) ||
+                  String(setObj.packageName || '').toLowerCase().includes(q) ||
+                  String(setObj.creatorInstituteName || '').toLowerCase().includes(q)
+                );
+              });
+
+              if (loadingExamSets && examSets.length === 0) {
+                return (
+                  <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '14px' }}>
+                    Loading exam sets...
+                  </div>
+                );
+              }
+
+              if (filteredSets.length === 0) {
+                return (
+                  <div style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '14px', background: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
+                    No exam sets found.
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ overflowX: 'auto', maxHeight: '460px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                    <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                      <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                        <th style={{ padding: '10px 12px' }}>Exam Set</th>
+                        <th style={{ padding: '10px 12px' }}>Package</th>
+                        <th style={{ padding: '10px 12px' }}>Type</th>
+                        <th style={{ padding: '10px 12px', textAlign: 'center' }}>Questions</th>
+                        <th style={{ padding: '10px 12px' }}>Creator</th>
+                        <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredSets.map((setObj) => {
+                        const rowKey = setObj.id || setObj.name;
+                        const qCount = setObj._count?.questions ?? 0;
+                        return (
+                          <tr key={rowKey} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                            <td style={{ padding: '10px 12px', fontWeight: '700', color: '#0f172a' }}>{setObj.name}</td>
+                            <td style={{ padding: '10px 12px', color: '#2563eb', fontWeight: '600', fontSize: '12px' }}>{setObj.packageName || 'Full Set UBT'}</td>
+                            <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>{setObj.setType || 'UBT'}</td>
+                            <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: '700', color: '#334155' }}>{qCount}</td>
+                            <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>{setObj.creatorInstituteName || 'Super Admin'}</td>
+                            <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteExamSet(setObj)}
+                                disabled={deletingSetKey === rowKey}
+                                style={{
+                                  backgroundColor: deletingSetKey === rowKey ? '#fca5a5' : '#dc2626',
+                                  color: '#ffffff',
+                                  border: 'none',
+                                  padding: '6px 12px',
+                                  borderRadius: '6px',
+                                  cursor: deletingSetKey === rowKey ? 'not-allowed' : 'pointer',
+                                  fontSize: '12px',
+                                  fontWeight: '700',
+                                  whiteSpace: 'nowrap'
+                                }}
+                              >
+                                {deletingSetKey === rowKey ? 'Deleting...' : '🗑️ Permanent Delete'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>
