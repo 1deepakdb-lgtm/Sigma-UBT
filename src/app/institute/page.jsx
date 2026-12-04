@@ -33,7 +33,7 @@ const InstituteDashboard = () => {
   const [userRole, setUserRole] = useState("institute");
   const [mounted, setMounted] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("billing");
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
 
