@@ -4668,9 +4668,12 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
-                          예비편 (प्रारम्भिक पाठ — कोरियन वर्णमाला र अभिवादन)
+                        <h3 style={{ margin: "0 0 3px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                          예비편 (한글과 인사말)
                         </h3>
+                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                          प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)
+                        </p>
                       </div>
                     </div>
 
@@ -4730,7 +4733,7 @@ export default function EpsBookReader({
                             boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
                             border: c.chapter <= 30 ? "1px solid #bfdbfe" : "1px solid #fde68a"
                           }}>
-                            अध्याय {c.chapter}
+                            च्याप्टर {c.chapter}
                           </span>
                         </div>
 
@@ -4753,9 +4756,14 @@ export default function EpsBookReader({
                         </div>
 
                         <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                          <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
-                            {c.titleKo ? `${c.titleKo} (${c.titleNe || `अध्याय ${c.chapter}`})` : (c.titleNe || `अध्याय ${c.chapter}`)}
+                          <h3 style={{ margin: "0 0 3px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                            {c.titleKo || `च्याप्टर ${c.chapter}`}
                           </h3>
+                          {c.titleNe && (
+                            <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                              {c.titleNe}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -4845,9 +4853,12 @@ export default function EpsBookReader({
                       </div>
 
                       <div className="chapter-unit-info" style={{ textAlign: "center", marginTop: "6px" }}>
-                        <h3 style={{ margin: "0 0 2px 0", fontSize: "15.5px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
-                          부록 (परिशिष्ट)
+                        <h3 style={{ margin: "0 0 3px 0", fontSize: "16px", fontWeight: "800", color: "#0f172a" }}>
+                          부록
                         </h3>
+                        <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#475569", lineHeight: "1.35" }}>
+                          परिशिष्ट
+                        </p>
                       </div>
                     </div>
 

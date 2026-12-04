@@ -1575,18 +1575,18 @@
       }
       updateAllWrapperDimensions();
 
-      if (totalPages >= 2) {
-        var initialWrap2 = document.getElementById('page-wrapper-2');
-        if (initialWrap2) renderPage(2, initialWrap2).catch(function() {});
-      }
-      if (totalPages >= 3) {
-        var initialWrap3 = document.getElementById('page-wrapper-3');
-        if (initialWrap3) renderPage(3, initialWrap3).catch(function() {});
-      }
-      if (totalPages >= 4) {
-        var initialWrap4 = document.getElementById('page-wrapper-4');
-        if (initialWrap4) renderPage(4, initialWrap4).catch(function() {});
-      }
+      // Pre-render ALL remaining pages immediately so every page, text, and graphic is ready while scrolling
+      (async function renderAllRemainingPages() {
+        for (var p = 2; p <= totalPages; p++) {
+          if (!pdfDoc) break;
+          if (!renderedPages.has(p)) {
+            var pWrap = document.getElementById('page-wrapper-' + p);
+            if (pWrap) {
+              try { await renderPage(p, pWrap); } catch (e) {}
+            }
+          }
+        }
+      })();
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
@@ -1606,18 +1606,8 @@
       }
 
       function pruneDistantPages(activePage) {
-        if (!pdfDoc) return;
-        var maxKeep = isLowResourceDevice ? 6 : 12; // Keep generous nearby pages rendered for seamless smooth scrolling without blank flashes
-        var toUnrender = [];
-        renderedPages.forEach(function(p) {
-          if (Math.abs(p - activePage) > maxKeep) {
-            toUnrender.push(p);
-          }
-        });
-        toUnrender.forEach(function(p) {
-          var el = document.getElementById('page-wrapper-' + p);
-          if (el) unrenderPage(p, el);
-        });
+        // Keep all rendered pages in memory so scrolling up/down shows every graphic & text instantly without blank flashes
+        return;
       }
 
       // IntersectionObserver for lazy page rendering and 2GB RAM memory virtualization
@@ -1628,12 +1618,6 @@
             if (entry.isIntersecting) {
               if (!renderedPages.has(pageNum)) {
                 renderPage(pageNum, entry.target);
-              }
-            } else {
-              var activePage = getActivePageNum();
-              var maxDistance = isLowResourceDevice ? 5 : 9;
-              if (Math.abs(pageNum - activePage) > maxDistance) {
-                unrenderPage(pageNum, entry.target);
               }
             }
           });
