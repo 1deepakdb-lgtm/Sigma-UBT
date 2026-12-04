@@ -817,37 +817,18 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
 
   const playJamoNe = (jamoChar, id = null) => {
     if (!jamoChar || typeof window === 'undefined') return;
-    const neOverrideMap = {
-      'ㅊ': 'च',
-      'ㅇ': 'अ',
-      'ㅆ': 'स'
+    const naturalKoreanSampleMap = {
+      'ㄱ': '가', 'ㄴ': '나', 'ㄷ': '다', 'ㄹ': '라', 'ㅁ': '마',
+      'ㅂ': '바', 'ㅅ': '사', 'ㅇ': '아', 'ㅈ': '자', 'ㅊ': '차',
+      'ㅋ': '카', 'ㅌ': '타', 'ㅍ': '파', 'ㅎ': '하',
+      'ㄲ': '까', 'ㄸ': '따', 'ㅃ': '빠', 'ㅆ': '싸', 'ㅉ': '짜',
+      'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오',
+      'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이',
+      'ㅐ': '애', 'ㅒ': '얘', 'ㅔ': '에', 'ㅖ': '예',
+      'ㅘ': '와', 'ㅙ': '왜', 'ㅚ': '외', 'ㅝ': '워', 'ㅞ': '웨', 'ㅟ': '위', 'ㅢ': '의'
     };
-    const overrideText = neOverrideMap[jamoChar];
-    if (overrideText) {
-      playInstantAudio({
-        url: null,
-        text: overrideText,
-        lang: 'ne',
-        gender: 'female',
-        id: id || `jamo_${jamoChar}`,
-        onStart: () => setLocalPlayingId(id || `jamo_${jamoChar}`),
-        onEnd: () => setLocalPlayingId(null),
-        onError: () => setLocalPlayingId(null)
-      });
-      return;
-    }
-    const url = getJamoAudioUrl(jamoChar);
-    if (!url) return;
-    playInstantAudio({
-      url,
-      text: jamoChar,
-      lang: 'ne',
-      gender: 'male',
-      id: id || `jamo_${jamoChar}`,
-      onStart: () => setLocalPlayingId(id || `jamo_${jamoChar}`),
-      onEnd: () => setLocalPlayingId(null),
-      onError: () => setLocalPlayingId(null)
-    });
+    const targetSound = naturalKoreanSampleMap[jamoChar] || jamoChar;
+    onPlay(targetSound, id || `jamo_${jamoChar}`);
   };
 
   const composedBuilderSyllable = useMemo(() => {
@@ -966,11 +947,11 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         flexDirection: "column",
         gap: "10px"
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "12px", fontWeight: "800", color: "#1e3a8a", minWidth: "90px" }}>
-            व्यञ्जनवर्ण:
+        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <span style={{ fontSize: "12.5px", fontWeight: "800", color: "#1e3a8a" }}>
+            व्यञ्जनवर्ण (Consonants)
           </span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", flex: 1 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
             {["ㄱ","ㄴ","ㄷ","ㄹ","ㅁ","ㅂ","ㅅ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ","ㄲ","ㄸ","ㅃ","ㅆ","ㅉ"].map((ch) => {
               const active = isAudioPlaying(`top_c_${ch}`);
               return (
@@ -979,8 +960,8 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
                   type="button"
                   onClick={() => playJamoNe(ch, `top_c_${ch}`)}
                   style={{
-                    minWidth: "32px",
-                    height: "32px",
+                    minWidth: "34px",
+                    height: "34px",
                     padding: "0 6px",
                     borderRadius: "8px",
                     border: active ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
@@ -1001,11 +982,11 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "12px", fontWeight: "800", color: "#0f766e", minWidth: "90px" }}>
-            स्वरवर्ण:
+        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <span style={{ fontSize: "12.5px", fontWeight: "800", color: "#0f766e" }}>
+            स्वरवर्ण (Vowels)
           </span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", flex: 1 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
             {["ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ","ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"].map((ch) => {
               const active = isAudioPlaying(`top_v_${ch}`);
               return (
