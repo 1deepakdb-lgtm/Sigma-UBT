@@ -43,14 +43,8 @@ export async function GET(req) {
     // If an institute was deleted & recreated cleanly using the same login username, recover active record
     if (!user && session.username && (session.role === 'institute' || session.role === 'staff')) {
       const cleanSessionUsername = String(session.username).trim().toLowerCase();
-      const matched = await prisma.user.findFirst({
-        where: {
-          role: session.role,
-          OR: [
-            { username: session.username },
-            { username: cleanSessionUsername }
-          ]
-        },
+      const candidates = await prisma.user.findMany({
+        where: { role: { in: ['institute', 'staff'] } },
         select: {
           id: true,
           username: true,
@@ -78,6 +72,9 @@ export async function GET(req) {
           }
         }
       });
+      const matched =
+        candidates.find((u) => (u.username || '').trim().toLowerCase() === cleanSessionUsername && u.role === session.role) ||
+        candidates.find((u) => (u.username || '').trim().toLowerCase() === cleanSessionUsername);
       if (matched && matched.status !== 'Blocked') {
         user = matched;
       }
@@ -87,8 +84,8 @@ export async function GET(req) {
       return NextResponse.json({ authenticated: false, user: null }, { status: 401 });
     }
 
-    // Fallback institute resolution if user.instituteId wasn't directly linked yet
-    if (!user.institute && (user.role === 'institute' || user.role === 'staff')) {
+    // Fallback institute resolution if user.instituteId wasn't directly linked yet or pointed to examjk-open*
+    if ((!user.institute || String(user.institute.id || '').startsWith('examjk-open')) && (user.role === 'institute' || user.role === 'staff')) {
       const cleanUname = (user.username || '').trim().toLowerCase();
       const instSelect = {
         id: true,
@@ -103,30 +100,22 @@ export async function GET(req) {
         language: true
       };
       let resolvedInst = null;
-      if (user.instituteId) {
+      if (user.instituteId && !String(user.instituteId).startsWith('examjk-open')) {
         resolvedInst = await prisma.institute.findUnique({ where: { id: user.instituteId }, select: instSelect });
       }
       if (!resolvedInst && user.role === 'institute') {
-        resolvedInst = await prisma.institute.findFirst({
-          where: {
-            OR: [
-              ...(user.username ? [{ username: user.username }, { username: cleanUname }] : []),
-              ...(user.name ? [{ name: user.name }] : [])
-            ]
-          },
-          select: instSelect
-        });
-        if (!resolvedInst) {
-          const allInsts = await prisma.institute.findMany({ select: instSelect });
-          resolvedInst = allInsts.find(
-            (i) =>
-              (cleanUname && String(i.username || '').trim().toLowerCase() === cleanUname) ||
-              (user.name && String(i.name || '').trim().toLowerCase() === String(user.name).trim().toLowerCase())
-          ) || null;
-        }
+        const allInsts = await prisma.institute.findMany({ select: instSelect });
+        resolvedInst = allInsts.find(
+          (i) =>
+            !String(i.id || '').startsWith('examjk-open') &&
+            !String(i.username || '').startsWith('examjk-open') &&
+            ((cleanUname && String(i.username || '').trim().toLowerCase() === cleanUname) ||
+              (user.name && String(i.name || '').trim().toLowerCase() === String(user.name).trim().toLowerCase()))
+        ) || null;
       }
       if (resolvedInst) {
         user = { ...user, instituteId: resolvedInst.id, institute: resolvedInst };
+        await prisma.user.update({ where: { id: user.id }, data: { instituteId: resolvedInst.id } }).catch(() => {});
       }
     }
 

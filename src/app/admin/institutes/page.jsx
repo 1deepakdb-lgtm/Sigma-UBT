@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
-import { performLogout } from "@/lib/clientAuth";
+import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
 import {
   EPS_LISTENING_STUDIO_PKG,
   ALL_PACKAGE_NAME,
@@ -54,7 +54,7 @@ export default function AdminInstitutesPage() {
           !String(inst.username || "").startsWith("examjk-open")
       );
     try {
-      const res = await fetch("/api/admin/institutes");
+      const res = await fetch("/api/admin/institutes", { headers: getAuthHeaders(), cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setInstitutes(filterRealInstitutes(data.institutes));
@@ -127,7 +127,7 @@ export default function AdminInstitutesPage() {
         }
         const res = await fetch("/api/admin/institutes", {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(body),
         });
         const data = await res.json();
@@ -140,7 +140,7 @@ export default function AdminInstitutesPage() {
       } else {
         const res = await fetch("/api/admin/institutes", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             name: formData.name,
             username: formData.username.trim().toLowerCase(),

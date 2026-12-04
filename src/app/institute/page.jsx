@@ -111,6 +111,13 @@ const InstituteDashboard = () => {
       .then((res) => res.json())
       .then((data) => {
         if (data.authenticated && data.user) {
+          if (data.user.role === "staff") {
+            setUserRole("staff");
+          } else if (data.user.role === "institute") {
+            setUserRole("institute");
+            localStorage.setItem("role", "institute");
+            localStorage.setItem("currentRole", "institute");
+          }
           const verifiedInstId = data.user.instituteId || data.user.institute?.id || null;
           const verifiedInstName = data.user.instituteName || data.user.institute?.name || (data.user.role === "institute" ? data.user.name : null);
           if (verifiedInstId) {

@@ -52,10 +52,35 @@ export async function POST(req) {
       orConditions.push({ username: { contains: last10 } });
     }
 
-    let user = await prisma.user.findFirst({
+    const matchedCandidates = await prisma.user.findMany({
       where: { OR: orConditions },
       include: { institute: true }
     });
+    let user = null;
+    if (matchedCandidates.length > 0) {
+      const idLower = identifier.toLowerCase();
+      user =
+        matchedCandidates.find((u) => (u.username || '').trim().toLowerCase() === idLower && u.role === 'institute') ||
+        matchedCandidates.find((u) => (u.username || '').trim().toLowerCase() === idLower) ||
+        matchedCandidates.find((u) => u.role === 'institute') ||
+        matchedCandidates[0];
+    }
+
+    // Fallback: If user.role is institute/staff and institute link is missing or points to examjk-open*, resolve real institute
+    if (user && (user.role === 'institute' || user.role === 'staff') && (!user.institute || String(user.institute.id || '').startsWith('examjk-open'))) {
+      const cleanUname = (user.username || '').trim().toLowerCase();
+      const allInsts = await prisma.institute.findMany();
+      const realInst = allInsts.find(
+        (i) =>
+          !String(i.id || '').startsWith('examjk-open') &&
+          ((cleanUname && String(i.username || '').trim().toLowerCase() === cleanUname) ||
+            (user.name && String(i.name || '').trim().toLowerCase() === String(user.name).trim().toLowerCase()))
+      );
+      if (realInst) {
+        user = { ...user, instituteId: realInst.id, institute: realInst };
+        await prisma.user.update({ where: { id: user.id }, data: { instituteId: realInst.id } }).catch(() => {});
+      }
+    }
 
     // Also match Institute by Institute name or username if not found
     if (!user) {
