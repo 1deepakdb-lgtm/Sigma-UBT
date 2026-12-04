@@ -1742,24 +1742,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
             </div>
           )}
         </div>
-      ) : (
-        <div style={{
-          backgroundColor: '#f8fafc',
-          border: '1px solid #cbd5e1',
-          borderRadius: '10px',
-          padding: '10px 14px',
-          marginBottom: '18px',
-          fontSize: '12.5px',
-          fontWeight: '700',
-          color: '#475569',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
-          <span>🎧</span>
-          <span>Listening Audio Generator Mode — Create, preview, and download Q21–Q40 listening audio tracks. (UBT Exam Set update access requires Super Admin permission.)</span>
-        </div>
-      )}
+      ) : null}
 
       {/* Synthesis Progress Bar */}
       {isSynthesizing && (
