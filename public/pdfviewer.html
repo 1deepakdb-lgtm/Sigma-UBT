@@ -1793,17 +1793,9 @@
       }
     }, 5000);
 
-    // Auto-enter immersive fullscreen on user interaction to suppress mobile status bar
+    // Notify parent to enter immersive fullscreen without hijacking iframe fullscreen (keeps parent audio button visible)
     function triggerImmersiveFullscreen() {
       try {
-        if (!document.fullscreenElement) {
-          var el = document.documentElement;
-          if (el.requestFullscreen) {
-            el.requestFullscreen({ navigationUI: "hide" }).catch(function(){});
-          } else if (el.webkitRequestFullscreen) {
-            el.webkitRequestFullscreen().catch(function(){});
-          }
-        }
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: "EXAMJK_ENTER_FULLSCREEN" }, "*");
         }
