@@ -2145,8 +2145,8 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   src={logoWatermark}
                   alt={instituteName || "Institute"}
                   style={{
-                    width: isPortraitMobile ? "110px" : "160px",
-                    height: isPortraitMobile ? "110px" : "160px",
+                    width: isPortraitMobile ? "110px" : "1.5in",
+                    height: isPortraitMobile ? "110px" : "1.5in",
                     borderRadius: "50%",
                     objectFit: "cover",
                     border: "3px solid #bfdbfe",
