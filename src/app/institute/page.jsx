@@ -2172,13 +2172,32 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "Billing",
                   bg: "linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%)",
                   border: "#6ee7b7",
-                  badgeBg: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
-                  badgeShadow: "0 8px 18px rgba(5, 150, 105, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="2" y="5" width="20" height="14" rx="3" />
-                      <line x1="2" y1="10" x2="22" y2="10" />
-                      <line x1="6" y1="15" x2="10" y2="15" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(5, 150, 105, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="billPadGrad" x1="12" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#ffffff" />
+                          <stop offset="100%" stopColor="#e2e8f0" />
+                        </linearGradient>
+                        <linearGradient id="billTopGrad" x1="14" y1="8" x2="46" y2="20" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#10b981" />
+                          <stop offset="100%" stopColor="#047857" />
+                        </linearGradient>
+                        <linearGradient id="billCoinGrad" x1="36" y1="34" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#fde047" />
+                          <stop offset="100%" stopColor="#d97706" />
+                        </linearGradient>
+                      </defs>
+                      <rect x="12" y="8" width="34" height="46" rx="5" fill="url(#billPadGrad)" stroke="#94a3b8" strokeWidth="1.5" />
+                      <path d="M12 13C12 10.2386 14.2386 8 17 8H41C43.7614 8 46 10.2386 46 13V19H12V13Z" fill="url(#billTopGrad)" />
+                      <circle cx="20" cy="13.5" r="1.5" fill="#ffffff" />
+                      <circle cx="25" cy="13.5" r="1.5" fill="#ffffff" opacity="0.7" />
+                      <rect x="17" y="24" width="24" height="3.5" rx="1.75" fill="#64748b" />
+                      <rect x="17" y="31" width="18" height="3" rx="1.5" fill="#94a3b8" />
+                      <rect x="17" y="37" width="14" height="3" rx="1.5" fill="#94a3b8" />
+                      <rect x="17" y="44" width="12" height="3.5" rx="1.75" fill="#10b981" />
+                      <circle cx="45" cy="44" r="11" fill="url(#billCoinGrad)" stroke="#ffffff" strokeWidth="2" />
+                      <text x="45" y="48.5" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">$</text>
                     </svg>
                   )
                 },
@@ -2187,12 +2206,31 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "Study Materials",
                   bg: "linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%)",
                   border: "#93c5fd",
-                  badgeBg: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
-                  badgeShadow: "0 8px 18px rgba(29, 78, 216, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-                      <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(37, 99, 235, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="bookBlue" x1="10" y1="34" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#3b82f6" />
+                          <stop offset="100%" stopColor="#1d4ed8" />
+                        </linearGradient>
+                        <linearGradient id="bookRed" x1="12" y1="22" x2="52" y2="38" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#f43f5e" />
+                          <stop offset="100%" stopColor="#be123c" />
+                        </linearGradient>
+                        <linearGradient id="bookGreen" x1="14" y1="10" x2="50" y2="26" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#34d399" />
+                          <stop offset="100%" stopColor="#059669" />
+                        </linearGradient>
+                      </defs>
+                      <rect x="10" y="38" width="44" height="14" rx="3" fill="url(#bookBlue)" />
+                      <rect x="14" y="41" width="38" height="8" rx="1.5" fill="#f8fafc" />
+                      <rect x="10" y="38" width="6" height="14" rx="2" fill="#1e40af" />
+                      <rect x="13" y="25" width="40" height="13" rx="3" fill="url(#bookRed)" />
+                      <rect x="17" y="28" width="34" height="7" rx="1.5" fill="#fff1f2" />
+                      <rect x="13" y="25" width="6" height="13" rx="2" fill="#9f1239" />
+                      <rect x="16" y="12" width="36" height="13" rx="3" fill="url(#bookGreen)" />
+                      <rect x="20" y="15" width="30" height="7" rx="1.5" fill="#ecfdf5" />
+                      <rect x="16" y="12" width="6" height="13" rx="2" fill="#065f46" />
                     </svg>
                   )
                 },
@@ -2201,12 +2239,26 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "Dictionary",
                   bg: "linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%)",
                   border: "#c4b5fd",
-                  badgeBg: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
-                  badgeShadow: "0 8px 18px rgba(109, 40, 217, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(109, 40, 217, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="dictCover" x1="10" y1="10" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#8b5cf6" />
+                          <stop offset="100%" stopColor="#5b21b6" />
+                        </linearGradient>
+                        <linearGradient id="searchRing" x1="34" y1="30" x2="54" y2="50" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#38bdf8" />
+                          <stop offset="100%" stopColor="#0284c7" />
+                        </linearGradient>
+                      </defs>
+                      <rect x="12" y="10" width="34" height="44" rx="4" fill="url(#dictCover)" />
+                      <rect x="12" y="10" width="7" height="44" rx="2" fill="#4c1d95" />
+                      <rect x="22" y="16" width="18" height="10" rx="2" fill="#ffffff" opacity="0.92" />
+                      <text x="31" y="24" textAnchor="middle" fill="#6d28d9" fontSize="8" fontWeight="900">A-Z</text>
+                      <rect x="22" y="31" width="14" height="2.5" rx="1.25" fill="#ddd6fe" />
+                      <rect x="22" y="36" width="10" height="2.5" rx="1.25" fill="#ddd6fe" />
+                      <circle cx="43" cy="40" r="10" fill="#e0f2fe" stroke="url(#searchRing)" strokeWidth="3.5" />
+                      <line x1="50" y1="47" x2="56" y2="53" stroke="#0369a1" strokeWidth="4" strokeLinecap="round" />
                     </svg>
                   )
                 },
@@ -2215,12 +2267,24 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "Notice",
                   bg: "linear-gradient(145deg, #fff1f2 0%, #ffe4e6 100%)",
                   border: "#fda4af",
-                  badgeBg: "linear-gradient(135deg, #f43f5e 0%, #be123c 100%)",
-                  badgeShadow: "0 8px 18px rgba(190, 18, 60, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(225, 29, 72, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="noticeBoard" x1="12" y1="14" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#ffffff" />
+                          <stop offset="100%" stopColor="#ffe4e6" />
+                        </linearGradient>
+                        <linearGradient id="pinRed" x1="28" y1="6" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#fb7185" />
+                          <stop offset="100%" stopColor="#be123c" />
+                        </linearGradient>
+                      </defs>
+                      <rect x="12" y="14" width="40" height="40" rx="6" fill="url(#noticeBoard)" stroke="#fb7185" strokeWidth="2" />
+                      <circle cx="32" cy="13" r="6" fill="url(#pinRed)" stroke="#ffffff" strokeWidth="1.5" />
+                      <path d="M32 19V25" stroke="#9f1239" strokeWidth="2.5" strokeLinecap="round" />
+                      <rect x="19" y="29" width="26" height="4" rx="2" fill="#e11d48" />
+                      <rect x="19" y="37" width="22" height="3.5" rx="1.75" fill="#fb7185" />
+                      <rect x="19" y="44" width="16" height="3.5" rx="1.75" fill="#fda4af" />
                     </svg>
                   )
                 },
@@ -2229,14 +2293,26 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "Manage Students",
                   bg: "linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%)",
                   border: "#fcd34d",
-                  badgeBg: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
-                  badgeShadow: "0 8px 18px rgba(217, 119, 6, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                      <circle cx="9" cy="7" r="4" />
-                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(217, 119, 6, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="stuFront" x1="20" y1="22" x2="44" y2="54" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#fbbf24" />
+                          <stop offset="100%" stopColor="#d97706" />
+                        </linearGradient>
+                        <linearGradient id="stuCap" x1="18" y1="8" x2="46" y2="22" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#334155" />
+                          <stop offset="100%" stopColor="#0f172a" />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="17" cy="27" r="6" fill="#f59e0b" opacity="0.85" />
+                      <path d="M8 46C8 39.5 12 36 17 36C22 36 26 39.5 26 46" fill="#f59e0b" opacity="0.85" />
+                      <circle cx="47" cy="27" r="6" fill="#f59e0b" opacity="0.85" />
+                      <path d="M38 46C38 39.5 42 36 47 36C52 36 56 39.5 56 46" fill="#f59e0b" opacity="0.85" />
+                      <circle cx="32" cy="26" r="8.5" fill="url(#stuFront)" stroke="#ffffff" strokeWidth="2" />
+                      <path d="M18 51C18 42.5 24 37.5 32 37.5C40 37.5 46 42.5 46 51" fill="url(#stuFront)" stroke="#ffffff" strokeWidth="2" />
+                      <polygon points="32,8 46,14 32,20 18,14" fill="url(#stuCap)" />
+                      <line x1="44" y1="15" x2="44" y2="22" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round" />
                     </svg>
                   )
                 }] : []),
@@ -2245,13 +2321,17 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   title: "About Us",
                   bg: "linear-gradient(145deg, #f0fdfa 0%, #ccfbf1 100%)",
                   border: "#5eead4",
-                  badgeBg: "linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)",
-                  badgeShadow: "0 8px 18px rgba(15, 118, 110, 0.28)",
                   svg: (
-                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="16" x2="12" y2="12" />
-                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    <svg width={isPortraitMobile ? "52" : "70"} height={isPortraitMobile ? "52" : "70"} viewBox="0 0 64 64" fill="none" style={{ filter: "drop-shadow(0 6px 10px rgba(15, 118, 110, 0.25))" }}>
+                      <defs>
+                        <linearGradient id="aboutGrad" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#2dd4bf" />
+                          <stop offset="100%" stopColor="#0f766e" />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="32" cy="32" r="22" fill="url(#aboutGrad)" stroke="#ffffff" strokeWidth="2.5" />
+                      <circle cx="32" cy="22" r="3" fill="#ffffff" />
+                      <rect x="29.2" y="28" width="5.6" height="16" rx="2.8" fill="#ffffff" />
                     </svg>
                   )
                 }
@@ -2278,18 +2358,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                     transition: "transform 0.15s ease"
                   }}
                 >
-                  <span
-                    style={{
-                      width: isPortraitMobile ? "46px" : "62px",
-                      height: isPortraitMobile ? "46px" : "62px",
-                      borderRadius: isPortraitMobile ? "14px" : "18px",
-                      background: card.badgeBg,
-                      boxShadow: card.badgeShadow,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center"
-                    }}
-                  >
+                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                     {card.svg}
                   </span>
                   <span style={{ fontSize: isPortraitMobile ? "15px" : "20px", fontWeight: "800", color: "#0f172a" }}>{card.title}</span>
