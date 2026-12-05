@@ -1792,7 +1792,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <img
                 src={logoWatermark}
                 alt={instituteName || "Institute"}
-                style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid rgba(255,255,255,0.5)", flexShrink: 0 }}
+                style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid rgba(255,255,255,0.6)", flexShrink: 0 }}
               />
             )}
             <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
@@ -2140,14 +2140,23 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         {activeTab === "dashboard" && (
           <div style={{ maxWidth: isPortraitMobile ? "760px" : "1140px", margin: "0 auto", minHeight: isPortraitMobile ? "auto" : "calc(100vh - 110px)", display: "flex", flexDirection: "column", justifyContent: isPortraitMobile ? "flex-start" : "center" }}>
             <div style={{ textAlign: "center", marginBottom: isPortraitMobile ? "22px" : "36px" }}>
+              {logoWatermark && (
+                <img
+                  src={logoWatermark}
+                  alt={instituteName || "Institute"}
+                  style={{
+                    width: isPortraitMobile ? "56px" : "76px",
+                    height: isPortraitMobile ? "56px" : "76px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "2.5px solid #bfdbfe",
+                    boxShadow: "0 6px 18px rgba(30, 58, 138, 0.14)",
+                    display: "block",
+                    margin: "0 auto 12px"
+                  }}
+                />
+              )}
               <div style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: isPortraitMobile ? "6px 16px" : "8px 22px", backgroundColor: "#eff6ff", borderRadius: "24px", border: "1px solid #bfdbfe" }}>
-                {logoWatermark && (
-                  <img
-                    src={logoWatermark}
-                    alt={instituteName || "Institute"}
-                    style={{ width: isPortraitMobile ? "22px" : "28px", height: isPortraitMobile ? "22px" : "28px", borderRadius: "50%", objectFit: "cover" }}
-                  />
-                )}
                 <span style={{ fontSize: isPortraitMobile ? "13px" : "16px", color: "#1e3a8a", fontWeight: "700" }}>
                   Welcome, {instituteName || "Institute"}
                 </span>
