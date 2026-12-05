@@ -1538,9 +1538,9 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
     backgroundColor: "#1e3a8a",
     color: "white",
     padding: "0 28px",
-    height: "64px",
-    minHeight: "64px",
-    maxHeight: "64px",
+    height: "72px",
+    minHeight: "72px",
+    maxHeight: "72px",
     display: "flex",
     alignItems: "center",
     boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
@@ -1792,7 +1792,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <img
                 src={logoWatermark}
                 alt={instituteName || "Institute"}
-                style={{ width: "64px", height: "64px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+                style={{ width: "72px", height: "72px", minWidth: "72px", minHeight: "72px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
               />
             )}
             <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
@@ -2145,8 +2145,10 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   src={logoWatermark}
                   alt={instituteName || "Institute"}
                   style={{
-                    width: isPortraitMobile ? "110px" : "1.5in",
-                    height: isPortraitMobile ? "110px" : "1.5in",
+                    width: isPortraitMobile ? "120px" : "2in",
+                    height: isPortraitMobile ? "120px" : "2in",
+                    minWidth: isPortraitMobile ? "120px" : "2in",
+                    minHeight: isPortraitMobile ? "120px" : "2in",
                     borderRadius: "50%",
                     objectFit: "cover",
                     border: "3px solid #bfdbfe",
