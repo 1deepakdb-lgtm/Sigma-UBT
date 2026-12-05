@@ -2167,12 +2167,94 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
 
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: isPortraitMobile ? "16px" : "28px" }}>
               {[
-                { tab: "billing", title: "Billing", icon: "💳", bg: "linear-gradient(145deg, #dcfce7 0%, #bbf7d0 100%)", border: "#86efac" },
-                { tab: "listening", title: "Study Materials", icon: "🎧", bg: "linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%)", border: "#93c5fd" },
-                { tab: "dictionary", title: "Dictionary", icon: "📖", bg: "linear-gradient(145deg, #f3e8ff 0%, #e9d5ff 100%)", border: "#d8b4fe" },
-                { tab: "news", title: "Notice", icon: "📢", bg: "linear-gradient(145deg, #ede9fe 0%, #ddd6fe 100%)", border: "#c4b5fd" },
-                ...(userRole !== "staff" ? [{ tab: "students", title: "Manage Students", icon: "👥", bg: "linear-gradient(145deg, #fef3c7 0%, #fde68a 100%)", border: "#fcd34d" }] : []),
-                { tab: "about", title: "About Us", icon: "ℹ️", bg: "linear-gradient(145deg, #f1f5f9 0%, #e2e8f0 100%)", border: "#cbd5e1" }
+                {
+                  tab: "billing",
+                  title: "Billing",
+                  bg: "linear-gradient(145deg, #ecfdf5 0%, #d1fae5 100%)",
+                  border: "#6ee7b7",
+                  badgeBg: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
+                  badgeShadow: "0 8px 18px rgba(5, 150, 105, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="3" />
+                      <line x1="2" y1="10" x2="22" y2="10" />
+                      <line x1="6" y1="15" x2="10" y2="15" />
+                    </svg>
+                  )
+                },
+                {
+                  tab: "listening",
+                  title: "Study Materials",
+                  bg: "linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%)",
+                  border: "#93c5fd",
+                  badgeBg: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+                  badgeShadow: "0 8px 18px rgba(29, 78, 216, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                      <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                    </svg>
+                  )
+                },
+                {
+                  tab: "dictionary",
+                  title: "Dictionary",
+                  bg: "linear-gradient(145deg, #f5f3ff 0%, #ede9fe 100%)",
+                  border: "#c4b5fd",
+                  badgeBg: "linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)",
+                  badgeShadow: "0 8px 18px rgba(109, 40, 217, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                  )
+                },
+                {
+                  tab: "news",
+                  title: "Notice",
+                  bg: "linear-gradient(145deg, #fff1f2 0%, #ffe4e6 100%)",
+                  border: "#fda4af",
+                  badgeBg: "linear-gradient(135deg, #f43f5e 0%, #be123c 100%)",
+                  badgeShadow: "0 8px 18px rgba(190, 18, 60, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                  )
+                },
+                ...(userRole !== "staff" ? [{
+                  tab: "students",
+                  title: "Manage Students",
+                  bg: "linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%)",
+                  border: "#fcd34d",
+                  badgeBg: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)",
+                  badgeShadow: "0 8px 18px rgba(217, 119, 6, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  )
+                }] : []),
+                {
+                  tab: "about",
+                  title: "About Us",
+                  bg: "linear-gradient(145deg, #f0fdfa 0%, #ccfbf1 100%)",
+                  border: "#5eead4",
+                  badgeBg: "linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)",
+                  badgeShadow: "0 8px 18px rgba(15, 118, 110, 0.28)",
+                  svg: (
+                    <svg width={isPortraitMobile ? "24" : "30"} height={isPortraitMobile ? "24" : "30"} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="16" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    </svg>
+                  )
+                }
               ].map((card) => (
                 <button
                   key={card.tab}
@@ -2196,7 +2278,20 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                     transition: "transform 0.15s ease"
                   }}
                 >
-                  <span style={{ fontSize: isPortraitMobile ? "30px" : "48px", lineHeight: 1 }}>{card.icon}</span>
+                  <span
+                    style={{
+                      width: isPortraitMobile ? "46px" : "62px",
+                      height: isPortraitMobile ? "46px" : "62px",
+                      borderRadius: isPortraitMobile ? "14px" : "18px",
+                      background: card.badgeBg,
+                      boxShadow: card.badgeShadow,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}
+                  >
+                    {card.svg}
+                  </span>
                   <span style={{ fontSize: isPortraitMobile ? "15px" : "20px", fontWeight: "800", color: "#0f172a" }}>{card.title}</span>
                 </button>
               ))}
