@@ -132,7 +132,37 @@ export default function PwaDesktopInstaller() {
           });
       }
 
+      // Real-time buildId version check: auto-refresh whenever cPanel deploys a new build
+      let activeBuildId = null;
+      const checkLiveBuild = async () => {
+        try {
+          const res = await fetch('/api/health', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const liveId = data && data.buildId;
+          if (!liveId || liveId === 'unknown') return;
+          if (!activeBuildId) {
+            activeBuildId = liveId;
+          } else if (activeBuildId !== liveId) {
+            activeBuildId = liveId;
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+            window.location.reload();
+          }
+        } catch {}
+      };
+      checkLiveBuild();
+      const buildCheckTimer = setInterval(checkLiveBuild, 60000);
+      const handleBuildFocus = () => {
+        if (document.visibilityState === 'visible') checkLiveBuild();
+      };
+      document.addEventListener('visibilitychange', handleBuildFocus);
+
       return () => {
+        clearInterval(buildCheckTimer);
+        document.removeEventListener('visibilitychange', handleBuildFocus);
         document.removeEventListener('visibilitychange', handleVisibilitySync);
         window.removeEventListener('orientationchange', syncSystemBarInsets);
         window.removeEventListener('resize', syncSystemBarInsets);
