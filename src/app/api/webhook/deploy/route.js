@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { exec } from 'child_process';
+import { exec, spawn } from 'child_process';
 import { promisify } from 'util';
 import { getSessionUser } from '@/lib/auth';
 import fs from 'fs';
@@ -316,26 +316,22 @@ async function runDeployTasks(repoDir, forceRestore = false) {
     addLog(`ℹ️ Cache purge notice: ${e.message}`);
   }
 
-  // 6. Phusion Passenger restart trigger
+  // 6. Background Next.js rebuild + Passenger restart trigger (real-time auto-deploy)
   const tmpDir = path.join(repoDir, 'tmp');
   const restartFile = path.join(tmpDir, 'restart.txt');
   try {
     if (!fs.existsSync(tmpDir)) {
       fs.mkdirSync(tmpDir, { recursive: true });
     }
-    fs.writeFileSync(restartFile, `Restart triggered by ExamJK Deploy at ${new Date().toISOString()}\n`);
-    addLog(`🔄 Touched tmp/restart.txt — Phusion Passenger reload initiated.`);
-
-    // Gracefully terminate the current Node process after response delivery so Passenger / LiteSpeed immediately respawns a clean process with new code
-    try {
-      setTimeout(() => {
-        console.log('[ExamJK] Webhook: Terminating worker process to force clean reload...');
-        process.exit(0);
-      }, 1000);
-      addLog(`⚡ Scheduled Node worker process restart in 1s.`);
-    } catch {}
+    const buildCmd = `cd "${repoDir}" && (source ~/nodevenv/repositories/Sigma-UBT/*/bin/activate 2>/dev/null || true) && NEXT_TELEMETRY_DISABLED=1 RAYON_NUM_THREADS=1 UV_THREADPOOL_SIZE=1 NODE_OPTIONS="--max-old-space-size=768" npm run build >> "${tmpDir}/deploy-build.log" 2>&1 && touch "${restartFile}"`;
+    const child = spawn('bash', ['-lc', buildCmd], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.unref();
+    addLog(`🚀 Started background Next.js build + auto-restart (log: tmp/deploy-build.log).`);
   } catch (e) {
-    addLog(`⚠️ Restart touch warning: ${e.message}`);
+    addLog(`⚠️ Background build trigger warning: ${e.message}`);
   }
 
   // 7. Latest commit details

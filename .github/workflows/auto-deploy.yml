@@ -1,0 +1,13 @@
+name: Auto Deploy to ExamJK
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger live deploy webhook
+        run: |
+          curl -fsS -X POST "https://examjk.com/api/webhook/deploy?key=examjk_deploy_2026"
