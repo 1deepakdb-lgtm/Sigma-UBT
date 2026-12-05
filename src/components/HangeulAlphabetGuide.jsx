@@ -758,7 +758,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
         "ㅏ","ㅑ","ㅓ","ㅕ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ",
         "ㅐ","ㅒ","ㅔ","ㅖ","ㅘ","ㅙ","ㅚ","ㅝ","ㅞ","ㅟ","ㅢ"
       ];
-      prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne_v2/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3?v=madhur1`), "ne", "female");
+      prefetchBatch(allJamoChars.map((ch) => `/audio/jamo_ne_v2/jamo_${ch.charCodeAt(0).toString(16).toLowerCase()}.mp3?v=hemkala1`), "ne", "female");
     } catch (e) {}
   }, []);
 
@@ -811,7 +811,7 @@ export default function HangeulAlphabetGuide({ handlePlayAudio, playingAudioId }
   const getJamoAudioUrl = (jamoChar) => {
     if (!jamoChar) return null;
     const hex = String(jamoChar).trim().charCodeAt(0).toString(16).toLowerCase();
-    return `/audio/jamo_ne_v2/jamo_${hex}.mp3?v=madhur1`;
+    return `/audio/jamo_ne_v2/jamo_${hex}.mp3?v=hemkala1`;
   };
 
   const playJamoNe = (jamoChar, id = null) => {
