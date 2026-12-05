@@ -2125,19 +2125,19 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         })()}
 
         {activeTab === "dashboard" && (
-          <div style={{ maxWidth: "760px", margin: "0 auto" }}>
-            <div style={{ textAlign: "center", marginBottom: "22px" }}>
-              <h1 style={{ color: "#111827", margin: "0 0 8px 0", fontSize: "24px", fontWeight: "800" }}>
+          <div style={{ maxWidth: isPortraitMobile ? "760px" : "980px", margin: "0 auto", minHeight: isPortraitMobile ? "auto" : "calc(100vh - 160px)", display: "flex", flexDirection: "column", justifyContent: isPortraitMobile ? "flex-start" : "center" }}>
+            <div style={{ textAlign: "center", marginBottom: isPortraitMobile ? "22px" : "30px" }}>
+              <h1 style={{ color: "#111827", margin: "0 0 8px 0", fontSize: isPortraitMobile ? "24px" : "32px", fontWeight: "800" }}>
                 Dashboard
               </h1>
-              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "5px 16px", backgroundColor: "#eff6ff", borderRadius: "20px", border: "1px solid #bfdbfe" }}>
-                <span style={{ fontSize: "13px", color: "#1e3a8a", fontWeight: "700" }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: isPortraitMobile ? "5px 16px" : "6px 20px", backgroundColor: "#eff6ff", borderRadius: "20px", border: "1px solid #bfdbfe" }}>
+                <span style={{ fontSize: isPortraitMobile ? "13px" : "15px", color: "#1e3a8a", fontWeight: "700" }}>
                   Welcome, {instituteName || "Institute"}
                 </span>
               </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "16px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: isPortraitMobile ? "16px" : "22px" }}>
               {[
                 { tab: "billing", title: "Billing", icon: "💳", bg: "linear-gradient(145deg, #dcfce7 0%, #bbf7d0 100%)", border: "#86efac" },
                 { tab: "listening", title: "Study Materials", icon: "🎧", bg: "linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%)", border: "#93c5fd" },
@@ -2151,25 +2151,25 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   type="button"
                   onClick={() => handleTabChange(card.tab)}
                   style={{
-                    flex: "1 1 200px",
-                    maxWidth: "236px",
-                    minHeight: "118px",
+                    flex: isPortraitMobile ? "1 1 200px" : "1 1 260px",
+                    maxWidth: isPortraitMobile ? "236px" : "300px",
+                    minHeight: isPortraitMobile ? "118px" : "154px",
                     background: card.bg,
                     border: `1.5px solid ${card.border}`,
-                    borderRadius: "16px",
-                    padding: "22px 14px",
+                    borderRadius: isPortraitMobile ? "16px" : "20px",
+                    padding: isPortraitMobile ? "22px 14px" : "28px 18px",
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: "10px",
+                    gap: isPortraitMobile ? "10px" : "14px",
                     cursor: "pointer",
                     boxShadow: "0 4px 12px rgba(15, 23, 42, 0.06)",
                     transition: "transform 0.15s ease"
                   }}
                 >
-                  <span style={{ fontSize: "30px", lineHeight: 1 }}>{card.icon}</span>
-                  <span style={{ fontSize: "15px", fontWeight: "800", color: "#0f172a" }}>{card.title}</span>
+                  <span style={{ fontSize: isPortraitMobile ? "30px" : "40px", lineHeight: 1 }}>{card.icon}</span>
+                  <span style={{ fontSize: isPortraitMobile ? "15px" : "17px", fontWeight: "800", color: "#0f172a" }}>{card.title}</span>
                 </button>
               ))}
             </div>
