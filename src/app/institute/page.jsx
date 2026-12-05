@@ -1792,7 +1792,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <img
                 src={logoWatermark}
                 alt={instituteName || "Institute"}
-                style={{ width: "56px", height: "56px", borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(255,255,255,0.7)", flexShrink: 0 }}
+                style={{ width: "64px", height: "64px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
               />
             )}
             <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
@@ -2145,8 +2145,8 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                   src={logoWatermark}
                   alt={instituteName || "Institute"}
                   style={{
-                    width: isPortraitMobile ? "88px" : "120px",
-                    height: isPortraitMobile ? "88px" : "120px",
+                    width: isPortraitMobile ? "110px" : "160px",
+                    height: isPortraitMobile ? "110px" : "160px",
                     borderRadius: "50%",
                     objectFit: "cover",
                     border: "3px solid #bfdbfe",
