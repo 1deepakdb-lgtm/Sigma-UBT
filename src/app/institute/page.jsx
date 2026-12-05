@@ -27,6 +27,7 @@ import { JLPT_MOCK_SETS_META } from "@/data/jlptMockTestData";
 const InstituteDashboard = () => {
   const router = useRouter();
   const [instituteName, setInstituteName] = useState("Language Institute");
+  const [instituteLogo, setInstituteLogo] = useState("");
 
   const [instId, setInstId] = useState(null);
 
@@ -128,6 +129,11 @@ const InstituteDashboard = () => {
             setInstituteName(verifiedInstName);
             localStorage.setItem("currentInstitute", verifiedInstName);
             localStorage.setItem("instituteName", verifiedInstName);
+          }
+          const verifiedInstLogo = data.user.institute?.logoUrl || data.user.instituteLogo || "";
+          if (verifiedInstLogo) {
+            setInstituteLogo(verifiedInstLogo);
+            localStorage.setItem("currentInstituteLogo", verifiedInstLogo);
           }
           const lang = data.user.instituteLanguage || data.user.institute?.language || "both";
           setInstituteLanguage(lang);
@@ -446,7 +452,7 @@ const InstituteDashboard = () => {
 
   const institutes = JSON.parse(localStorage.getItem("institutes")) || [];
   const currentInst = institutes.find(i => i.name === instituteName);
-  const logoWatermark = currentInst?.logoUrl || "";
+  const logoWatermark = instituteLogo || currentInst?.logoUrl || (typeof window !== "undefined" ? localStorage.getItem("currentInstituteLogo") : "") || "";
 
   const handleToggleSetForPackage = (setName) => {
     setSelectedSetsForPkg(prev =>
@@ -1782,6 +1788,13 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
       <div style={topNavStyle} className={`institute-top-nav ${showLandscapeBars ? "revealed" : ""}`}>
         <div style={navInnerStyle} className="institute-nav-inner">
           <div style={navLeftSlotStyle} className="institute-nav-left">
+            {logoWatermark && (
+              <img
+                src={logoWatermark}
+                alt={instituteName || "Institute"}
+                style={{ width: "28px", height: "28px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid rgba(255,255,255,0.5)", flexShrink: 0 }}
+              />
+            )}
             <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
             {userRole === "staff" && (
               <span style={{ fontSize: "11px", backgroundColor: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "bold", flexShrink: 0, whiteSpace: "nowrap" }}>
