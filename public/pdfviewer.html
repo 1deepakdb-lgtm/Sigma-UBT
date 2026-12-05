@@ -1000,22 +1000,6 @@
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
 
-    container.addEventListener('touchstart', function(e) {
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage('EPS_AUDIO_COLLAPSE', '*');
-        }
-      } catch (err) {}
-    }, { passive: true });
-
-    container.addEventListener('mousedown', function(e) {
-      try {
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage('EPS_AUDIO_COLLAPSE', '*');
-        }
-      } catch (err) {}
-    }, { passive: true });
-
     // Strict Smartboard & Mobile Pull-Down Scroll / Refresh Blocker
     // overscroll-behavior: none handles pull-to-refresh blocking cleanly.
     // We only prevent overscroll boundary bouncing when already at top or bottom,
@@ -1050,8 +1034,12 @@
         wheelAnimFrame = null;
       }
       wheelTargetTop = null;
+      // Immediately halt any active scroll inertia right at the touched position
+      container.scrollTop = container.scrollTop;
     }
     container.addEventListener('touchstart', cancelWheelMomentum, { passive: true });
+    container.addEventListener('pointerdown', cancelWheelMomentum, { passive: true });
+    container.addEventListener('mousedown', cancelWheelMomentum, { passive: true });
 
     function blockWheelOverScroll(e) {
       if (e.ctrlKey || e.metaKey) return;
@@ -1064,14 +1052,14 @@
         wheelTargetTop = 0;
         return;
       }
-      // Cap ultra-fast mouse wheel / trackpad impulses so scrolling advances smoothly & steadily
+      // Smooth, responsive wheel/trackpad scrolling within a comfortable limit
       var absDy = Math.abs(e.deltaY);
       if (absDy > 0 && e.deltaMode === 0 && Math.abs(e.deltaX) < 10) {
         if (e.cancelable) {
           e.preventDefault();
           e.stopPropagation();
         }
-        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 68);
+        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 140);
         var maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
         if (wheelTargetTop === null) wheelTargetTop = container.scrollTop;
         wheelTargetTop = Math.max(0, Math.min(maxScrollTop, wheelTargetTop + clampedDelta));
@@ -1083,9 +1071,8 @@
               wheelAnimFrame = null;
               return;
             }
-            // Limit per-frame step so even rapid scrolling progresses at a steady comfortable pace
-            var step = diff * 0.22;
-            if (Math.abs(step) > 18) step = Math.sign(step) * 18;
+            var step = diff * 0.38;
+            if (Math.abs(step) > 42) step = Math.sign(step) * 42;
             container.scrollTop += step;
             wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
           };

@@ -2478,12 +2478,6 @@ export default function EpsBookReader({
         if (selectedChapter) { closeFullScreen(true); return; }
         return;
       }
-      if (e.data === "EPS_AUDIO_COLLAPSE" || (e.data && e.data.type === "EPS_AUDIO_COLLAPSE")) {
-        if (Date.now() - playerOpenTimeRef.current > 350) {
-          setPopupMode("gesture");
-          setShowTrackDropdown(false);
-        }
-      }
     };
 
     window.__handleAppBack = () => {
@@ -2564,31 +2558,7 @@ export default function EpsBookReader({
     };
   }, [viewingMaterial, viewingMeaningChapter, isKoreanFolderOpen, isJapaneseFolderOpen]);
 
-  // Auto-shrink audio popup to floating audio button when clicking or tapping outside
-  useEffect(() => {
-    if (popupMode !== "full") return;
-
-    const handleOutsideClick = (e) => {
-      // Ignore events within 500ms of opening (prevents immediate self-close on mobile)
-      if (Date.now() - playerOpenTimeRef.current < 500) return;
-      // Ignore if click is inside the full popup panel
-      if (popupContainerRef.current && popupContainerRef.current.contains(e.target)) return;
-      // Ignore if click is on the mini audio button itself
-      if (miniAudioBtnRef.current && miniAudioBtnRef.current.contains(e.target)) return;
-      // Collapse to mini floating button
-      setPopupMode("gesture");
-      setShowTrackDropdown(false);
-    };
-
-    // Use both capture-phase listeners — covers iframe postMessage limitation too
-    window.addEventListener("pointerdown", handleOutsideClick, { capture: true });
-    window.addEventListener("touchstart", handleOutsideClick, { capture: true, passive: true });
-
-    return () => {
-      window.removeEventListener("pointerdown", handleOutsideClick, { capture: true });
-      window.removeEventListener("touchstart", handleOutsideClick, { capture: true });
-    };
-  }, [popupMode]);
+  // Keep audio tab and floating audio button always visible (never auto-hide on outside touch/scroll)
 
   // Playable audio URL (checks offline cached blob first, then direct URL or TTS fallback)
   const getPlayableAudioUrl = (track) => {
