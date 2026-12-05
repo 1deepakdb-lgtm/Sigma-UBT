@@ -909,6 +909,29 @@ export default function EpsBookReader({
   const miniDragRef = useRef({ startX: 0, startY: 0, initialX: 10, initialY: 56, currentX: 10, currentY: 56, moved: false, isDown: false });
   const miniAudioBtnRef = useRef(null);
 
+  // Keep audio button & popup strictly inside visible viewport across portrait/landscape rotations
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const clampAudioControls = () => {
+      const vw = window.innerWidth || 1000;
+      const vh = window.innerHeight || 700;
+      setMiniAudioPos((prev) => ({
+        x: Math.max(8, Math.min(vw - 66, prev.x)),
+        y: Math.max(8, Math.min(vh - 66, prev.y))
+      }));
+      setPopupPos((prev) => ({
+        x: Math.max(8, Math.min(vw - 348, prev.x)),
+        y: Math.max(8, Math.min(vh - 110, prev.y))
+      }));
+    };
+    window.addEventListener("resize", clampAudioControls);
+    window.addEventListener("orientationchange", clampAudioControls);
+    return () => {
+      window.removeEventListener("resize", clampAudioControls);
+      window.removeEventListener("orientationchange", clampAudioControls);
+    };
+  }, []);
+
   // Platform detection: Website vs Android/iOS Mobile Apps & Mobile screens
   const [isMobileApp, setIsMobileApp] = useState(false);
   useEffect(() => {
@@ -3743,8 +3766,8 @@ export default function EpsBookReader({
               alignItems: "center",
               justifyContent: "center",
               background: isPlaying
-                ? "rgba(37, 99, 235, 0.48)" // Transparent Blue when playing
-                : "rgba(37, 99, 235, 0.40)", // Transparent Blue tint by default
+                ? "rgba(37, 99, 235, 0.80)" // Clear semi-transparent Blue when playing
+                : "rgba(37, 99, 235, 0.70)", // Clear semi-transparent Blue tint by default
               backdropFilter: "blur(6px)",
               WebkitBackdropFilter: "blur(6px)",
               color: "#ffffff",
