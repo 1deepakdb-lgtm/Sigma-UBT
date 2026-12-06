@@ -146,6 +146,12 @@ export async function POST(req) {
         }
       });
     } else {
+      // Ensure zero leftover orphaned data for this username/name before fresh create
+      await prisma.billingProfile.deleteMany({ where: { instituteId: cleanUsername } }).catch(() => {});
+      await prisma.billRecord.deleteMany({ where: { instituteId: cleanUsername } }).catch(() => {});
+      await prisma.instituteExamSet.deleteMany({ where: { instituteId: cleanUsername } }).catch(() => {});
+      await prisma.notice.deleteMany({ where: { OR: [{ instituteId: cleanUsername }, { instituteName: cleanName }] } }).catch(() => {});
+
       institute = await prisma.institute.create({
         data: {
           name: cleanName,
@@ -458,6 +464,16 @@ export async function DELETE(req) {
         ]
       }
     }).catch(e => console.warn('Clean billRecord:', e.message));
+
+    await prisma.notice.deleteMany({
+      where: {
+        OR: [
+          { instituteId: instId },
+          { instituteId: instUsername },
+          ...(institute.name ? [{ instituteName: institute.name }] : [])
+        ]
+      }
+    }).catch(e => console.warn('Clean notice:', e.message));
 
     // 6. Unlink any ExamSets / ExamPackages created by this institute
     await prisma.examSet.updateMany({
