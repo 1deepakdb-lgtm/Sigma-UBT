@@ -513,7 +513,7 @@ export default function AdminSettings() {
             }}
             onClick={() => setActiveTab('ubtDanger')}
           >
-            ⚠️ Danger Zone (UBT Exams)
+            🗑️ Delete UBT
           </button>
         </div>
 
@@ -912,7 +912,7 @@ export default function AdminSettings() {
         {activeTab === 'ubtDanger' && (
           <div style={{ ...s.card, border: '1.5px solid #fecaca' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
-              <h3 style={{ ...s.cardTitle, margin: 0, color: '#991b1b' }}>⚠️ Danger Zone — Permanent Delete UBT Exam Sets</h3>
+              <h3 style={{ ...s.cardTitle, margin: 0, color: '#991b1b' }}>🗑️ Delete UBT Exam Sets</h3>
               <button
                 type="button"
                 onClick={loadExamSetsList}
