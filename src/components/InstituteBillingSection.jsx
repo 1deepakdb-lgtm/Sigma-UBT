@@ -7820,7 +7820,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     padding: "14px 16px",
                     marginBottom: "16px"
                   }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "14px", alignItems: "start" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "14px", alignItems: "start" }}>
                       <div>
                         <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "5px" }}>
                           Standard Course
