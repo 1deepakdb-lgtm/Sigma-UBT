@@ -1105,14 +1105,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     setIsPdfGenerating(true);
     try {
       setSelectedInvoice(bill);
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 30));
 
       const billElem = document.getElementById("printable-bill-pad");
       if (billElem) {
         const html2canvasModule = (await import("html2canvas")).default;
 
         const canvas = await html2canvasModule(billElem, {
-          scale: 3,
+          scale: 1.5,
           useCORS: true,
           logging: false,
           backgroundColor: "#ffffff",
