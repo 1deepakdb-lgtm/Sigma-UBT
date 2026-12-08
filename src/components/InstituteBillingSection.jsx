@@ -423,7 +423,15 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         "Other"
       ];
     }
-    return COURSE_OPTIONS;
+    const baseCourses = COURSE_OPTIONS;
+    if (!customCourses || customCourses.length === 0) return baseCourses;
+    const withoutOther = baseCourses.filter(c => c !== "Other");
+    const merged = [...withoutOther];
+    customCourses.forEach(cc => {
+      if (cc && !merged.includes(cc)) merged.push(cc);
+    });
+    merged.push("Other");
+    return merged;
   };
 
   const defaultCourse = effectiveInstLang === "japanese" ? "Japanese Language N5 & N4" : "EPS Topik Full course";
@@ -496,6 +504,17 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
   const [showFeeConfigModal, setShowFeeConfigModal] = useState(false);
   const [selectedCourseForFees, setSelectedCourseForFees] = useState(defaultCourse);
+  const [customCourses, setCustomCourses] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem(`instituteCustomCourses_${instKey}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newCustomCourseName, setNewCustomCourseName] = useState("");
+  const [newCustomCoursePrice, setNewCustomCoursePrice] = useState("");
   const [editingCourseFees, setEditingCourseFees] = useState({});
   const [editingPackageFees, setEditingPackageFees] = useState(() => ({ ...DEFAULT_PACKAGE_FEES }));
   const [selectedDefaultPkg, setSelectedDefaultPkg] = useState("Full course");
@@ -7864,6 +7883,65 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             ))}
                           </optgroup>
                         </select>
+                        {!isStaff && (
+                          <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                            <input
+                              type="text"
+                              value={newCustomCourseName}
+                              onChange={(e) => setNewCustomCourseName(e.target.value)}
+                              placeholder="New course name..."
+                              style={{ flex: "1 1 130px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                            />
+                            <input
+                              type="number"
+                              value={newCustomCoursePrice}
+                              onChange={(e) => setNewCustomCoursePrice(e.target.value)}
+                              placeholder="Default Rs."
+                              style={{ width: "95px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const name = newCustomCourseName.trim();
+                                const priceNum = Number(newCustomCoursePrice) || 0;
+                                if (!name) return;
+                                const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
+                                setCustomCourses(nextCustom);
+                                try {
+                                  localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                                } catch {}
+                                if (priceNum > 0) {
+                                  setEditingCourseFees((prev) => ({
+                                    ...prev,
+                                    [name]: {
+                                      ...(prev[name] || {}),
+                                      defaultPackage: "Full course",
+                                      packages: {
+                                        ...((prev[name] && prev[name].packages) || {}),
+                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                      }
+                                    }
+                                  }));
+                                }
+                                setSelectedCourseForFees(name);
+                                setNewCustomCourseName("");
+                                setNewCustomCoursePrice("");
+                              }}
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                border: "none",
+                                backgroundColor: "#16a34a",
+                                color: "#ffffff",
+                                fontWeight: "bold",
+                                fontSize: "12px",
+                                cursor: "pointer"
+                              }}
+                            >
+                              + Add Course
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div>
