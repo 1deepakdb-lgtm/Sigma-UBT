@@ -399,35 +399,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   ).toLowerCase();
 
   const getFilteredCourses = () => {
-    let baseCourses = COURSE_OPTIONS;
-    if (effectiveInstLang === "korean") {
-      baseCourses = [
-        "EPS Topik Full course",
-        "Topik Level 1",
-        "Topik Level 2",
-        "Topik Level 3",
-        "IELTS",
-        "PTE",
-        "English",
-        "Other"
-      ];
-    } else if (effectiveInstLang === "japanese") {
-      baseCourses = [
-        "Japanese Language N5 & N4",
-        "Japanese Language N5",
-        "Japanese Language N4",
-        "Japanese Language N3",
-        "IELTS",
-        "PTE",
-        "English",
-        "Other"
-      ];
-    }
-    if (!customCourses || customCourses.length === 0) return baseCourses;
-    const withoutOther = baseCourses.filter(c => c !== "Other");
-    const merged = [...withoutOther];
-    customCourses.forEach(cc => {
-      if (cc && !merged.includes(cc)) merged.push(cc);
+    const merged = [];
+    (customCourses || []).forEach(cc => {
+      if (cc && cc !== "Other" && !merged.includes(cc)) merged.push(cc);
     });
     merged.push("Other");
     return merged;
