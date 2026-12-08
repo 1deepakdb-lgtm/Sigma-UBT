@@ -7888,13 +7888,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       <div>
                         {userRole !== "staff" && (
                           <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
-                            <input
-                              type="text"
-                              value={newCustomPkgName}
-                              onChange={(e) => setNewCustomPkgName(e.target.value)}
-                              placeholder="New package name..."
-                              style={{ flex: "1 1 160px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
-                            />
                             <button
                               type="button"
                               onClick={() => {
@@ -7946,7 +7939,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                 whiteSpace: "nowrap"
                               }}
                             >
-                              + Add Course & Package
+                              + Add Course
                             </button>
                             {(customCourses.includes(selectedCourseForFees) || customPackages.includes(selectedDefaultPkg)) && (
                               <button
