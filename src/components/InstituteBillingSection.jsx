@@ -9111,7 +9111,7 @@ function getOrCreateStudentBillsSheet() {
       s = allSheets[0];
     } else {
       try {
-        s = ss.insertSheet("StudentBills", 0);
+        s = ss.insertSheet("Billing", 0);
       } catch (e) {
         s = ss.insertSheet();
       }
@@ -9167,6 +9167,9 @@ function getOrCreateExpenseSheet() {
         es = ss.getSheetByName("Expenses") || ss.insertSheet();
       }
     }
+  }
+  if (es && es.getName().trim().toLowerCase() !== "expenses") {
+    try { es.setName("Expenses"); } catch (e) {}
   }
 
   var expHeaders = [
