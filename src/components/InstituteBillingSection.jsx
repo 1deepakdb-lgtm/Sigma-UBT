@@ -7902,7 +7902,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     padding: "14px 16px",
                     marginBottom: "16px"
                   }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px", alignItems: "center" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "14px", alignItems: "start" }}>
                       <div>
                         <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "5px" }}>
                           Standard Course
@@ -7938,20 +7938,20 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           </optgroup>
                         </select>
                         {userRole !== "staff" && (
-                          <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                          <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "nowrap", alignItems: "center" }}>
                             <input
                               type="text"
                               value={newCustomCourseName}
                               onChange={(e) => setNewCustomCourseName(e.target.value)}
                               placeholder="New course name..."
-                              style={{ flex: "1 1 130px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                              style={{ flex: 1, minWidth: 0, padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
                             />
                             <input
                               type="number"
                               value={newCustomCoursePrice}
                               onChange={(e) => setNewCustomCoursePrice(e.target.value)}
-                              placeholder="Default Rs."
-                              style={{ width: "95px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                              placeholder="Rs."
+                              style={{ width: "74px", flexShrink: 0, padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
                             />
                             <button
                               type="button"
@@ -7959,37 +7959,47 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                 const name = newCustomCourseName.trim();
                                 const priceNum = Number(newCustomCoursePrice) || 0;
                                 if (!name) return;
+                                const pkgForCourse = newCustomPkgName.trim() || selectedDefaultPkg || "Full course";
+                                if (newCustomPkgName.trim() && !allPackages.includes(pkgForCourse)) {
+                                  const nextPkgs = [...customPackages, pkgForCourse];
+                                  setCustomPackages(nextPkgs);
+                                  try {
+                                    localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
+                                  } catch {}
+                                  setNewCustomPkgName("");
+                                }
                                 const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
                                 setCustomCourses(nextCustom);
                                 try {
                                   localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
                                 } catch {}
-                                if (priceNum > 0) {
-                                  setEditingCourseFees((prev) => ({
-                                    ...prev,
-                                    [name]: {
-                                      ...(prev[name] || {}),
-                                      defaultPackage: "Full course",
-                                      packages: {
-                                        ...((prev[name] && prev[name].packages) || {}),
-                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
-                                      }
+                                setEditingCourseFees((prev) => ({
+                                  ...prev,
+                                  [name]: {
+                                    ...(prev[name] || {}),
+                                    defaultPackage: pkgForCourse,
+                                    packages: {
+                                      ...((prev[name] && prev[name].packages) || {}),
+                                      ...(priceNum > 0 ? { [pkgForCourse]: { grossFee: priceNum, discountPercent: 0, fee: priceNum, originalFee: priceNum, days: 90 } } : {})
                                     }
-                                  }));
-                                }
+                                  }
+                                }));
                                 setSelectedCourseForFees(name);
+                                setSelectedDefaultPkg(pkgForCourse);
                                 setNewCustomCourseName("");
                                 setNewCustomCoursePrice("");
                               }}
                               style={{
-                                padding: "6px 12px",
+                                padding: "6px 10px",
                                 borderRadius: "6px",
                                 border: "none",
                                 backgroundColor: "#16a34a",
                                 color: "#ffffff",
                                 fontWeight: "bold",
                                 fontSize: "12px",
-                                cursor: "pointer"
+                                cursor: "pointer",
+                                whiteSpace: "nowrap",
+                                flexShrink: 0
                               }}
                             >
                               + Add Course
