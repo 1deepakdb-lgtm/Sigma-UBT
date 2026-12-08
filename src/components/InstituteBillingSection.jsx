@@ -1104,6 +1104,11 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
 
     setIsPdfGenerating(true);
+    // Pre-open tab synchronously on user click so Safari/iOS/Mobile popup blockers never block WhatsApp
+    const preOpenedTab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
+    if (preOpenedTab) {
+      try { preOpenedTab.opener = null; } catch {}
+    }
     try {
       setSelectedInvoice(bill);
       await new Promise(r => setTimeout(r, 200));
@@ -1156,25 +1161,31 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           console.log("Web share status:", shareErr);
         }
 
-        // 4. Open Direct WhatsApp in a brand new tab explicitly
+        // 4. Open Direct WhatsApp universally across all devices & browsers
         if (!shareSuccess) {
           const encodedText = encodeURIComponent(waMessage);
-          const waUrl = `https://api.whatsapp.com/send?phone=977${phone}&text=${encodedText}`;
+          const waUrl = `https://wa.me/977${phone}?text=${encodedText}`;
 
-          // Always ensure opening in a separate new tab
-          const newTab = window.open("", "_blank");
-          if (newTab) {
-            newTab.opener = null;
-            newTab.location.href = waUrl;
+          if (preOpenedTab && !preOpenedTab.closed) {
+            preOpenedTab.location.href = waUrl;
           } else {
-            window.open(waUrl, "_blank", "noopener,noreferrer");
+            const fallbackTab = window.open(waUrl, "_blank", "noopener,noreferrer");
+            if (!fallbackTab) {
+              window.location.href = waUrl;
+            }
           }
+        } else if (preOpenedTab && !preOpenedTab.closed) {
+          preOpenedTab.close();
         }
       }
     } catch (err) {
       console.error("Screenshot or WhatsApp error:", err);
-      const waUrl = `https://api.whatsapp.com/send?phone=977${phone}`;
-      window.open(waUrl, "_blank");
+      const waUrl = `https://wa.me/977${phone}`;
+      if (preOpenedTab && !preOpenedTab.closed) {
+        preOpenedTab.location.href = waUrl;
+      } else {
+        window.location.href = waUrl;
+      }
     } finally {
       setIsPdfGenerating(false);
     }
