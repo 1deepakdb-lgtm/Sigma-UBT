@@ -8143,6 +8143,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                               <td style={{ padding: "8px 12px" }}>
                                 <input
                                   type="number"
+                                  step="any"
                                   min="0"
                                   max="100"
                                   placeholder="0"
