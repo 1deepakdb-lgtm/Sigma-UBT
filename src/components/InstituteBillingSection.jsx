@@ -7886,41 +7886,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       </div>
 
                       <div>
-                        <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "5px" }}>
-                          Default Child Package for {selectedCourseForFees === "STANDARD_DEFAULT" ? "All Courses" : selectedCourseForFees}
-                        </label>
-                        <select
-                          value={selectedDefaultPkg}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setSelectedDefaultPkg(val);
-                            if (selectedCourseForFees !== "STANDARD_DEFAULT") {
-                              setEditingCourseFees(prev => {
-                                const cur = prev[selectedCourseForFees] || feeConfig.courseFees?.[selectedCourseForFees] || {
-                                  defaultPackage: val,
-                                  packages: { ...(editingPackageFees || DEFAULT_PACKAGE_FEES) }
-                                };
-                                return { ...prev, [selectedCourseForFees]: { ...cur, defaultPackage: val } };
-                              });
-                            }
-                          }}
-                          style={{
-                            width: "100%",
-                            padding: "8px 12px",
-                            borderRadius: "6px",
-                            border: "1.5px solid #3b82f6",
-                            fontWeight: "bold",
-                            fontSize: "13px",
-                            backgroundColor: "#ffffff",
-                            boxSizing: "border-box"
-                          }}
-                        >
-                          {allPackages.map((pkg) => (
-                            <option key={pkg} value={pkg}>
-                              {pkg}
-                            </option>
-                          ))}
-                        </select>
                         {userRole !== "staff" && (
                           <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                             <input
