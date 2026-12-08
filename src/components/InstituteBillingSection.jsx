@@ -299,12 +299,7 @@ export const PAYMENT_METHODS = [
 
 // Predefined Course Package Options
 export const COURSE_PACKAGES = [
-  "Full course",
-  "30 days",
-  "45 days",
-  "2 months",
-  "3 months",
-  "6 months"
+  "Full course"
 ];
 
 export const DEFAULT_PACKAGE_FEES = {
