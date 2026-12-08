@@ -6408,7 +6408,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
-                    {!isStaff && (
+                    {userRole !== "staff" && (
                       <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                         <input
                           type="text"
@@ -6562,7 +6562,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
-                    {!isStaff && (
+                    {userRole !== "staff" && (
                       <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                         <input
                           type="text"
@@ -6866,7 +6866,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
-                    {!isStaff && (
+                    {userRole !== "staff" && (
                       <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                         <input
                           type="text"
@@ -8036,7 +8036,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         title="Updated default fee date"
                       />
                     </div>
-                    {!isStaff && (
+                    {userRole !== "staff" && (
                       <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                         <input
                           type="text"
@@ -8171,7 +8171,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             ))}
                           </optgroup>
                         </select>
-                        {!isStaff && (
+                        {userRole !== "staff" && (
                           <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
                             <input
                               type="text"
