@@ -6408,6 +6408,78 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
+                    {!isStaff && (
+                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <input
+                          type="text"
+                          value={newCustomCourseName}
+                          onChange={(e) => setNewCustomCourseName(e.target.value)}
+                          placeholder="New course name..."
+                          style={{ flex: "1 1 160px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <input
+                          type="number"
+                          value={newCustomCoursePrice}
+                          onChange={(e) => setNewCustomCoursePrice(e.target.value)}
+                          placeholder="Price (Rs.)"
+                          style={{ width: "110px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = newCustomCourseName.trim();
+                            const priceNum = Number(newCustomCoursePrice) || 0;
+                            if (!name) return;
+                            const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
+                            setCustomCourses(nextCustom);
+                            try {
+                              localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                            } catch {}
+                            if (priceNum > 0) {
+                              setFeeConfig((prev) => {
+                                const updated = {
+                                  ...prev,
+                                  courseFees: {
+                                    ...(prev.courseFees || {}),
+                                    [name]: {
+                                      defaultPackage: "Full course",
+                                      packages: {
+                                        ...((prev.courseFees && prev.courseFees[name] && prev.courseFees[name].packages) || {}),
+                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                      }
+                                    }
+                                  }
+                                };
+                                try {
+                                  localStorage.setItem(`instituteFeeConfig_${instKey}`, JSON.stringify(updated));
+                                } catch {}
+                                return updated;
+                              });
+                            }
+                            setForm((prev) => ({
+                              ...prev,
+                              courseDetail: name,
+                              ...(priceNum > 0 ? { courseFee: priceNum } : {})
+                            }));
+                            setNewCustomCourseName("");
+                            setNewCustomCoursePrice("");
+                          }}
+                          style={{
+                            height: "34px",
+                            padding: "0 14px",
+                            borderRadius: "5px",
+                            border: "none",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: "12px",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Course
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* 3. Parents Name */}
@@ -6490,6 +6562,78 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
+                    {!isStaff && (
+                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <input
+                          type="text"
+                          value={newCustomCourseName}
+                          onChange={(e) => setNewCustomCourseName(e.target.value)}
+                          placeholder="New course name..."
+                          style={{ flex: "1 1 160px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <input
+                          type="number"
+                          value={newCustomCoursePrice}
+                          onChange={(e) => setNewCustomCoursePrice(e.target.value)}
+                          placeholder="Price (Rs.)"
+                          style={{ width: "110px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = newCustomCourseName.trim();
+                            const priceNum = Number(newCustomCoursePrice) || 0;
+                            if (!name) return;
+                            const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
+                            setCustomCourses(nextCustom);
+                            try {
+                              localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                            } catch {}
+                            if (priceNum > 0) {
+                              setFeeConfig((prev) => {
+                                const updated = {
+                                  ...prev,
+                                  courseFees: {
+                                    ...(prev.courseFees || {}),
+                                    [name]: {
+                                      defaultPackage: "Full course",
+                                      packages: {
+                                        ...((prev.courseFees && prev.courseFees[name] && prev.courseFees[name].packages) || {}),
+                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                      }
+                                    }
+                                  }
+                                };
+                                try {
+                                  localStorage.setItem(`instituteFeeConfig_${instKey}`, JSON.stringify(updated));
+                                } catch {}
+                                return updated;
+                              });
+                            }
+                            setForm((prev) => ({
+                              ...prev,
+                              courseDetail: name,
+                              ...(priceNum > 0 ? { courseFee: priceNum } : {})
+                            }));
+                            setNewCustomCourseName("");
+                            setNewCustomCoursePrice("");
+                          }}
+                          style={{
+                            height: "34px",
+                            padding: "0 14px",
+                            borderRadius: "5px",
+                            border: "none",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: "12px",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Course
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* 5. Student Address (Optional) */}
@@ -6722,6 +6866,78 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         }}
                       />
                     </div>
+                    {!isStaff && (
+                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <input
+                          type="text"
+                          value={newCustomCourseName}
+                          onChange={(e) => setNewCustomCourseName(e.target.value)}
+                          placeholder="New course name..."
+                          style={{ flex: "1 1 160px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <input
+                          type="number"
+                          value={newCustomCoursePrice}
+                          onChange={(e) => setNewCustomCoursePrice(e.target.value)}
+                          placeholder="Price (Rs.)"
+                          style={{ width: "110px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = newCustomCourseName.trim();
+                            const priceNum = Number(newCustomCoursePrice) || 0;
+                            if (!name) return;
+                            const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
+                            setCustomCourses(nextCustom);
+                            try {
+                              localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                            } catch {}
+                            if (priceNum > 0) {
+                              setFeeConfig((prev) => {
+                                const updated = {
+                                  ...prev,
+                                  courseFees: {
+                                    ...(prev.courseFees || {}),
+                                    [name]: {
+                                      defaultPackage: "Full course",
+                                      packages: {
+                                        ...((prev.courseFees && prev.courseFees[name] && prev.courseFees[name].packages) || {}),
+                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                      }
+                                    }
+                                  }
+                                };
+                                try {
+                                  localStorage.setItem(`instituteFeeConfig_${instKey}`, JSON.stringify(updated));
+                                } catch {}
+                                return updated;
+                              });
+                            }
+                            setForm((prev) => ({
+                              ...prev,
+                              courseDetail: name,
+                              ...(priceNum > 0 ? { courseFee: priceNum } : {})
+                            }));
+                            setNewCustomCourseName("");
+                            setNewCustomCoursePrice("");
+                          }}
+                          style={{
+                            height: "34px",
+                            padding: "0 14px",
+                            borderRadius: "5px",
+                            border: "none",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: "12px",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Course
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* ADD ITEM WITH DROP DOWN ARROW ONLY (PLACED AS ITS OWN SECTION ABOVE FEE BREAKDOWN) */}
@@ -7820,6 +8036,78 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         title="Updated default fee date"
                       />
                     </div>
+                    {!isStaff && (
+                      <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                        <input
+                          type="text"
+                          value={newCustomCourseName}
+                          onChange={(e) => setNewCustomCourseName(e.target.value)}
+                          placeholder="New course name..."
+                          style={{ flex: "1 1 160px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <input
+                          type="number"
+                          value={newCustomCoursePrice}
+                          onChange={(e) => setNewCustomCoursePrice(e.target.value)}
+                          placeholder="Price (Rs.)"
+                          style={{ width: "110px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = newCustomCourseName.trim();
+                            const priceNum = Number(newCustomCoursePrice) || 0;
+                            if (!name) return;
+                            const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
+                            setCustomCourses(nextCustom);
+                            try {
+                              localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                            } catch {}
+                            if (priceNum > 0) {
+                              setFeeConfig((prev) => {
+                                const updated = {
+                                  ...prev,
+                                  courseFees: {
+                                    ...(prev.courseFees || {}),
+                                    [name]: {
+                                      defaultPackage: "Full course",
+                                      packages: {
+                                        ...((prev.courseFees && prev.courseFees[name] && prev.courseFees[name].packages) || {}),
+                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                      }
+                                    }
+                                  }
+                                };
+                                try {
+                                  localStorage.setItem(`instituteFeeConfig_${instKey}`, JSON.stringify(updated));
+                                } catch {}
+                                return updated;
+                              });
+                            }
+                            setForm((prev) => ({
+                              ...prev,
+                              courseDetail: name,
+                              ...(priceNum > 0 ? { courseFee: priceNum } : {})
+                            }));
+                            setNewCustomCourseName("");
+                            setNewCustomCoursePrice("");
+                          }}
+                          style={{
+                            height: "34px",
+                            padding: "0 14px",
+                            borderRadius: "5px",
+                            border: "none",
+                            backgroundColor: "#16a34a",
+                            color: "#ffffff",
+                            fontWeight: "bold",
+                            fontSize: "12px",
+                            cursor: "pointer"
+                          }}
+                        >
+                          + Add Course
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"
