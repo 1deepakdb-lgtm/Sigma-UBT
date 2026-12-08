@@ -398,8 +398,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     (customCourses || []).forEach(cc => {
       if (cc && cc !== "Other" && !merged.includes(cc)) merged.push(cc);
     });
-    merged.push("Other");
-    return merged;
+    return merged.length > 0 ? merged : ["Other"];
   };
 
   const defaultCourse = "Other";
@@ -7918,7 +7917,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         >
                           {allPackages.map((pkg) => (
                             <option key={pkg} value={pkg}>
-                              {pkg} {pkg === "Full course" ? "(Standard Full Package)" : ""}
+                              {pkg}
                             </option>
                           ))}
                         </select>
