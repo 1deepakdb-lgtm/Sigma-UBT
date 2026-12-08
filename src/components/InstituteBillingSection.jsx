@@ -8014,6 +8014,32 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             >
                               + Add Course
                             </button>
+                            {customCourses.includes(selectedCourseForFees) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const target = selectedCourseForFees;
+                                  const nextCustom = customCourses.filter(c => c !== target);
+                                  setCustomCourses(nextCustom);
+                                  try {
+                                    localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                                  } catch {}
+                                  setSelectedCourseForFees("STANDARD_DEFAULT");
+                                }}
+                                style={{
+                                  padding: "6px 12px",
+                                  borderRadius: "6px",
+                                  border: "none",
+                                  backgroundColor: "#dc2626",
+                                  color: "#ffffff",
+                                  fontWeight: "bold",
+                                  fontSize: "12px",
+                                  cursor: "pointer"
+                                }}
+                              >
+                                🗑️ Delete Course
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -8098,10 +8124,11 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", tableLayout: "fixed" }}>
                       <thead>
                         <tr style={{ backgroundColor: "#1e3a8a", borderBottom: "1.5px solid #172554", textAlign: "left" }}>
-                          <th style={{ padding: "10px 14px", color: "#ffffff", fontWeight: "bold", width: "34%", borderTopLeftRadius: "6px" }}>Course Child Package</th>
-                          <th style={{ padding: "10px 12px", color: "#ffffff", fontWeight: "bold", width: "25%" }}>Gross Fee (NPR)</th>
-                          <th style={{ padding: "10px 12px", color: "#ffffff", fontWeight: "bold", width: "18%" }}>Discount %</th>
-                          <th style={{ padding: "10px 14px", color: "#ffffff", fontWeight: "bold", textAlign: "right", width: "23%", borderTopRightRadius: "6px" }}>Net Payable</th>
+                          <th style={{ padding: "10px 14px", color: "#ffffff", fontWeight: "bold", width: "28%", borderTopLeftRadius: "6px" }}>Course Child Package</th>
+                          <th style={{ padding: "10px 12px", color: "#ffffff", fontWeight: "bold", width: "20%" }}>Gross Fee (NPR)</th>
+                          <th style={{ padding: "10px 12px", color: "#ffffff", fontWeight: "bold", width: "16%" }}>Discount %</th>
+                          <th style={{ padding: "10px 12px", color: "#ffffff", fontWeight: "bold", width: "16%" }}>Discount (Rs.)</th>
+                          <th style={{ padding: "10px 14px", color: "#ffffff", fontWeight: "bold", textAlign: "right", width: "20%", borderTopRightRadius: "6px" }}>Net Payable</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -8121,7 +8148,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
                           const gross = Number(pkgData.grossFee) || 0;
                           const discPct = Number(pkgData.discountPercent) || 0;
-                          const net = Math.max(0, gross - (gross * (discPct / 100)));
+                          const discRs = Math.round(gross * (discPct / 100));
+                          const net = Math.max(0, Math.round(gross - discRs));
                           const isPrimaryDefault = selectedDefaultPkg === pkg;
 
                           const updateFeeValue = (field, val) => {
@@ -8201,6 +8229,29 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                     fontWeight: "bold",
                                     boxSizing: "border-box",
                                     textAlign: "center"
+                                  }}
+                                />
+                              </td>
+                              <td style={{ padding: "8px 12px" }}>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  placeholder="0"
+                                  value={discRs === 0 ? "" : discRs}
+                                  onChange={(e) => {
+                                    const rs = Math.max(0, Math.round(Number(e.target.value) || 0));
+                                    const pct = gross > 0 ? Math.min(100, Number(((rs / gross) * 100).toFixed(2))) : 0;
+                                    updateFeeValue("discountPercent", e.target.value === "" ? "" : pct);
+                                  }}
+                                  style={{
+                                    width: "100%",
+                                    padding: "7px 8px",
+                                    borderRadius: "4px",
+                                    border: "1.5px solid #fca5a5",
+                                    fontWeight: "bold",
+                                    color: "#dc2626",
+                                    boxSizing: "border-box",
+                                    textAlign: "right"
                                   }}
                                 />
                               </td>
