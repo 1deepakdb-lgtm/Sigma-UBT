@@ -1103,11 +1103,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
 
     setIsPdfGenerating(true);
-    // Pre-open tab synchronously on user click so Safari/iOS/Mobile popup blockers never block WhatsApp
-    const preOpenedTab = typeof window !== "undefined" ? window.open("about:blank", "_blank") : null;
-    if (preOpenedTab) {
-      try { preOpenedTab.opener = null; } catch {}
-    }
     try {
       setSelectedInvoice(bill);
       await new Promise(r => setTimeout(r, 200));
@@ -1165,24 +1160,17 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           const encodedText = encodeURIComponent(waMessage);
           const waUrl = `https://wa.me/977${phone}?text=${encodedText}`;
 
-          if (preOpenedTab && !preOpenedTab.closed) {
-            preOpenedTab.location.href = waUrl;
-          } else {
-            const fallbackTab = window.open(waUrl, "_blank", "noopener,noreferrer");
-            if (!fallbackTab) {
-              window.location.href = waUrl;
-            }
+          const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+          if (!opened) {
+            window.location.href = waUrl;
           }
-        } else if (preOpenedTab && !preOpenedTab.closed) {
-          preOpenedTab.close();
         }
       }
     } catch (err) {
       console.error("Screenshot or WhatsApp error:", err);
       const waUrl = `https://wa.me/977${phone}`;
-      if (preOpenedTab && !preOpenedTab.closed) {
-        preOpenedTab.location.href = waUrl;
-      } else {
+      const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (!opened) {
         window.location.href = waUrl;
       }
     } finally {
