@@ -7869,85 +7869,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                               value={newCustomCoursePrice}
                               onChange={(e) => setNewCustomCoursePrice(e.target.value)}
                               placeholder="Rs."
-                              style={{ width: "74px", flexShrink: 0, padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                              style={{ width: "80px", flexShrink: 0, padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
                             />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const name = newCustomCourseName.trim();
-                                const priceNum = Number(newCustomCoursePrice) || 0;
-                                if (!name) return;
-                                const pkgForCourse = newCustomPkgName.trim() || selectedDefaultPkg || "Full course";
-                                if (newCustomPkgName.trim() && !allPackages.includes(pkgForCourse)) {
-                                  const nextPkgs = [...customPackages, pkgForCourse];
-                                  setCustomPackages(nextPkgs);
-                                  try {
-                                    localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
-                                  } catch {}
-                                  setNewCustomPkgName("");
-                                }
-                                const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
-                                setCustomCourses(nextCustom);
-                                try {
-                                  localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
-                                } catch {}
-                                setEditingCourseFees((prev) => ({
-                                  ...prev,
-                                  [name]: {
-                                    ...(prev[name] || {}),
-                                    defaultPackage: pkgForCourse,
-                                    packages: {
-                                      ...((prev[name] && prev[name].packages) || {}),
-                                      ...(priceNum > 0 ? { [pkgForCourse]: { grossFee: priceNum, discountPercent: 0, fee: priceNum, originalFee: priceNum, days: 90 } } : {})
-                                    }
-                                  }
-                                }));
-                                setSelectedCourseForFees(name);
-                                setSelectedDefaultPkg(pkgForCourse);
-                                setNewCustomCourseName("");
-                                setNewCustomCoursePrice("");
-                              }}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                border: "none",
-                                backgroundColor: "#16a34a",
-                                color: "#ffffff",
-                                fontWeight: "bold",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                                whiteSpace: "nowrap",
-                                flexShrink: 0
-                              }}
-                            >
-                              + Add Course
-                            </button>
-                            {customCourses.includes(selectedCourseForFees) && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const target = selectedCourseForFees;
-                                  const nextCustom = customCourses.filter(c => c !== target);
-                                  setCustomCourses(nextCustom);
-                                  try {
-                                    localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
-                                  } catch {}
-                                  setSelectedCourseForFees("STANDARD_DEFAULT");
-                                }}
-                                style={{
-                                  padding: "6px 12px",
-                                  borderRadius: "6px",
-                                  border: "none",
-                                  backgroundColor: "#dc2626",
-                                  color: "#ffffff",
-                                  fontWeight: "bold",
-                                  fontSize: "12px",
-                                  cursor: "pointer"
-                                }}
-                              >
-                                🗑️ Delete Course
-                              </button>
-                            )}
                           </div>
                         )}
                       </div>
@@ -7995,55 +7918,88 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                               value={newCustomPkgName}
                               onChange={(e) => setNewCustomPkgName(e.target.value)}
                               placeholder="New package name..."
-                              style={{ flex: "1 1 130px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                              style={{ flex: "1 1 160px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
                             />
                             <button
                               type="button"
                               onClick={() => {
-                                const pkgName = newCustomPkgName.trim();
-                                if (!pkgName) return;
-                                const nextPkgs = allPackages.includes(pkgName) ? customPackages : [...customPackages, pkgName];
-                                setCustomPackages(nextPkgs);
-                                try {
-                                  localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
-                                } catch {}
-                                setSelectedDefaultPkg(pkgName);
+                                const cName = newCustomCourseName.trim();
+                                const pName = newCustomPkgName.trim();
+                                const priceNum = Number(newCustomCoursePrice) || 0;
+                                if (!cName && !pName) return;
+                                const targetPkg = pName || selectedDefaultPkg || "Full course";
+                                if (pName && !allPackages.includes(pName)) {
+                                  const nextPkgs = [...customPackages, pName];
+                                  setCustomPackages(nextPkgs);
+                                  try {
+                                    localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
+                                  } catch {}
+                                }
+                                if (cName) {
+                                  const nextCustom = customCourses.includes(cName) ? customCourses : [...customCourses, cName];
+                                  setCustomCourses(nextCustom);
+                                  try {
+                                    localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
+                                  } catch {}
+                                  setEditingCourseFees((prev) => ({
+                                    ...prev,
+                                    [cName]: {
+                                      ...(prev[cName] || {}),
+                                      defaultPackage: targetPkg,
+                                      packages: {
+                                        ...((prev[cName] && prev[cName].packages) || {}),
+                                        ...(priceNum > 0 ? { [targetPkg]: { grossFee: priceNum, discountPercent: 0, fee: priceNum, originalFee: priceNum, days: 90 } } : {})
+                                      }
+                                    }
+                                  }));
+                                  setSelectedCourseForFees(cName);
+                                }
+                                setSelectedDefaultPkg(targetPkg);
+                                setNewCustomCourseName("");
+                                setNewCustomCoursePrice("");
                                 setNewCustomPkgName("");
                               }}
                               style={{
-                                padding: "6px 12px",
+                                padding: "6px 14px",
                                 borderRadius: "6px",
                                 border: "none",
                                 backgroundColor: "#16a34a",
                                 color: "#ffffff",
                                 fontWeight: "bold",
                                 fontSize: "12px",
-                                cursor: "pointer"
+                                cursor: "pointer",
+                                whiteSpace: "nowrap"
                               }}
                             >
-                              + Add Package
+                              + Add Course & Package
                             </button>
-                            {customPackages.includes(selectedDefaultPkg) && (
+                            {(customCourses.includes(selectedCourseForFees) || customPackages.includes(selectedDefaultPkg)) && (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const target = selectedDefaultPkg;
-                                  const nextPkgs = customPackages.filter(p => p !== target);
-                                  setCustomPackages(nextPkgs);
-                                  try {
-                                    localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
-                                  } catch {}
-                                  setSelectedDefaultPkg("Full course");
+                                  if (customCourses.includes(selectedCourseForFees)) {
+                                    const nextCustom = customCourses.filter(c => c !== selectedCourseForFees);
+                                    setCustomCourses(nextCustom);
+                                    try { localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom)); } catch {}
+                                    setSelectedCourseForFees("STANDARD_DEFAULT");
+                                  }
+                                  if (customPackages.includes(selectedDefaultPkg)) {
+                                    const nextPkgs = customPackages.filter(p => p !== selectedDefaultPkg);
+                                    setCustomPackages(nextPkgs);
+                                    try { localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs)); } catch {}
+                                    setSelectedDefaultPkg("Full course");
+                                  }
                                 }}
                                 style={{
-                                  padding: "6px 12px",
+                                  padding: "6px 14px",
                                   borderRadius: "6px",
                                   border: "none",
                                   backgroundColor: "#dc2626",
                                   color: "#ffffff",
                                   fontWeight: "bold",
                                   fontSize: "12px",
-                                  cursor: "pointer"
+                                  cursor: "pointer",
+                                  whiteSpace: "nowrap"
                                 }}
                               >
                                 🗑️ Delete
