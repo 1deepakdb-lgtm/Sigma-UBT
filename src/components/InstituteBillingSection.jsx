@@ -9166,6 +9166,10 @@ function cleanDuplicateBillsManual() {
 }
 
 function doGet(e) {
+  try {
+    getOrCreateStudentBillsSheet();
+    getOrCreateExpenseSheet();
+  } catch (err) {}
   return ContentService.createTextOutput(JSON.stringify({
     status: "online",
     message: "ExamJK Billing & Expense Webhook is Online and Ready! (Single Unique Entry Mode Active)",
