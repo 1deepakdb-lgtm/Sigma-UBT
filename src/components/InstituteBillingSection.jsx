@@ -402,7 +402,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return merged;
   };
 
-  const defaultCourse = (customCourses && customCourses[0]) || "Other";
+  const defaultCourse = "Other";
 
   // Compulsory Authentication & Auto-Logout (30 seconds of inactivity)
   const [isBillingAuthenticated, setIsBillingAuthenticated] = useState(false);
