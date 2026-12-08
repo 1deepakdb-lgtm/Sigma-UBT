@@ -399,8 +399,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   ).toLowerCase();
 
   const getFilteredCourses = () => {
+    let baseCourses = COURSE_OPTIONS;
     if (effectiveInstLang === "korean") {
-      return [
+      baseCourses = [
         "EPS Topik Full course",
         "Topik Level 1",
         "Topik Level 2",
@@ -410,9 +411,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         "English",
         "Other"
       ];
-    }
-    if (effectiveInstLang === "japanese") {
-      return [
+    } else if (effectiveInstLang === "japanese") {
+      baseCourses = [
         "Japanese Language N5 & N4",
         "Japanese Language N5",
         "Japanese Language N4",
@@ -423,7 +423,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         "Other"
       ];
     }
-    const baseCourses = COURSE_OPTIONS;
     if (!customCourses || customCourses.length === 0) return baseCourses;
     const withoutOther = baseCourses.filter(c => c !== "Other");
     const merged = [...withoutOther];
@@ -515,6 +514,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   });
   const [newCustomCourseName, setNewCustomCourseName] = useState("");
   const [newCustomCoursePrice, setNewCustomCoursePrice] = useState("");
+  const [newCustomCourseDiscount, setNewCustomCourseDiscount] = useState("");
   const [editingCourseFees, setEditingCourseFees] = useState({});
   const [editingPackageFees, setEditingPackageFees] = useState(() => ({ ...DEFAULT_PACKAGE_FEES }));
   const [selectedDefaultPkg, setSelectedDefaultPkg] = useState("Full course");
@@ -6736,13 +6736,22 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           value={newCustomCoursePrice}
                           onChange={(e) => setNewCustomCoursePrice(e.target.value)}
                           placeholder="Price (Rs.)"
-                          style={{ width: "110px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                          style={{ width: "100px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
+                        />
+                        <input
+                          type="number"
+                          value={newCustomCourseDiscount}
+                          onChange={(e) => setNewCustomCourseDiscount(e.target.value)}
+                          placeholder="Disc (%)"
+                          style={{ width: "85px", height: "34px", padding: "0 10px", borderRadius: "5px", border: "1px solid #cbd5e1", fontSize: "12px", boxSizing: "border-box" }}
                         />
                         <button
                           type="button"
                           onClick={() => {
                             const name = newCustomCourseName.trim();
                             const priceNum = Number(newCustomCoursePrice) || 0;
+                            const discPct = Math.max(0, Math.min(100, Number(newCustomCourseDiscount) || 0));
+                            const discAmt = Math.round((priceNum * discPct) / 100);
                             if (!name) return;
                             const nextCustom = customCourses.includes(name) ? customCourses : [...customCourses, name];
                             setCustomCourses(nextCustom);
@@ -6759,7 +6768,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                       defaultPackage: "Full course",
                                       packages: {
                                         ...((prev.courseFees && prev.courseFees[name] && prev.courseFees[name].packages) || {}),
-                                        "Full course": { fee: priceNum, originalFee: priceNum, days: 90 }
+                                        "Full course": { grossFee: priceNum, discountPercent: discPct, fee: priceNum, originalFee: priceNum, days: 90 }
                                       }
                                     }
                                   }
@@ -6773,10 +6782,11 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             setForm((prev) => ({
                               ...prev,
                               courseDetail: name,
-                              ...(priceNum > 0 ? { courseFee: priceNum } : {})
+                              ...(priceNum > 0 ? { grossFee: priceNum, courseFee: priceNum, discountPercent: discPct, discountAmount: discAmt } : {})
                             }));
                             setNewCustomCourseName("");
                             setNewCustomCoursePrice("");
+                            setNewCustomCourseDiscount("");
                           }}
                           style={{
                             height: "34px",
