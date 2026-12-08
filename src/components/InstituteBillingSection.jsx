@@ -484,6 +484,17 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [newCustomCourseName, setNewCustomCourseName] = useState("");
   const [newCustomCoursePrice, setNewCustomCoursePrice] = useState("");
   const [newCustomCourseDiscount, setNewCustomCourseDiscount] = useState("");
+  const [customPackages, setCustomPackages] = useState(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem(`instituteCustomPackages_${instKey}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newCustomPkgName, setNewCustomPkgName] = useState("");
+  const allPackages = [...COURSE_PACKAGES, ...(customPackages || []).filter(p => p && !COURSE_PACKAGES.includes(p))];
   const [editingCourseFees, setEditingCourseFees] = useState({});
   const [editingPackageFees, setEditingPackageFees] = useState(() => ({ ...DEFAULT_PACKAGE_FEES }));
   const [selectedDefaultPkg, setSelectedDefaultPkg] = useState("Full course");
@@ -8043,12 +8054,75 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             boxSizing: "border-box"
                           }}
                         >
-                          {COURSE_PACKAGES.map((pkg) => (
+                          {allPackages.map((pkg) => (
                             <option key={pkg} value={pkg}>
                               {pkg} {pkg === "Full course" ? "(Standard Full Package)" : ""}
                             </option>
                           ))}
                         </select>
+                        {userRole !== "staff" && (
+                          <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                            <input
+                              type="text"
+                              value={newCustomPkgName}
+                              onChange={(e) => setNewCustomPkgName(e.target.value)}
+                              placeholder="New package name..."
+                              style={{ flex: "1 1 130px", padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const pkgName = newCustomPkgName.trim();
+                                if (!pkgName) return;
+                                const nextPkgs = allPackages.includes(pkgName) ? customPackages : [...customPackages, pkgName];
+                                setCustomPackages(nextPkgs);
+                                try {
+                                  localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
+                                } catch {}
+                                setSelectedDefaultPkg(pkgName);
+                                setNewCustomPkgName("");
+                              }}
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: "6px",
+                                border: "none",
+                                backgroundColor: "#16a34a",
+                                color: "#ffffff",
+                                fontWeight: "bold",
+                                fontSize: "12px",
+                                cursor: "pointer"
+                              }}
+                            >
+                              + Add Package
+                            </button>
+                            {customPackages.includes(selectedDefaultPkg) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const target = selectedDefaultPkg;
+                                  const nextPkgs = customPackages.filter(p => p !== target);
+                                  setCustomPackages(nextPkgs);
+                                  try {
+                                    localStorage.setItem(`instituteCustomPackages_${instKey}`, JSON.stringify(nextPkgs));
+                                  } catch {}
+                                  setSelectedDefaultPkg("Full course");
+                                }}
+                                style={{
+                                  padding: "6px 12px",
+                                  borderRadius: "6px",
+                                  border: "none",
+                                  backgroundColor: "#dc2626",
+                                  color: "#ffffff",
+                                  fontWeight: "bold",
+                                  fontSize: "12px",
+                                  cursor: "pointer"
+                                }}
+                              >
+                                🗑️ Delete
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -8101,7 +8175,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         </tr>
                       </thead>
                       <tbody>
-                        {COURSE_PACKAGES.map((pkg) => {
+                        {allPackages.map((pkg) => {
                           const pkgData = (() => {
                             if (selectedCourseForFees === "STANDARD_DEFAULT") {
                               return editingPackageFees[pkg] || DEFAULT_PACKAGE_FEES[pkg] || { grossFee: 15000, discountPercent: 0 };
