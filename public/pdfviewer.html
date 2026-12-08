@@ -1050,34 +1050,6 @@
         }
         container.scrollTop = 0;
         wheelTargetTop = 0;
-        return;
-      }
-      // Smooth, responsive wheel/trackpad scrolling within a comfortable limit
-      var absDy = Math.abs(e.deltaY);
-      if (absDy > 0 && e.deltaMode === 0 && Math.abs(e.deltaX) < 10) {
-        if (e.cancelable) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-        var clampedDelta = Math.sign(e.deltaY) * Math.min(absDy, 140);
-        var maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
-        if (wheelTargetTop === null) wheelTargetTop = container.scrollTop;
-        wheelTargetTop = Math.max(0, Math.min(maxScrollTop, wheelTargetTop + clampedDelta));
-        if (!wheelAnimFrame) {
-          var stepWheelScroll = function() {
-            var diff = wheelTargetTop - container.scrollTop;
-            if (Math.abs(diff) < 0.8) {
-              container.scrollTop = wheelTargetTop;
-              wheelAnimFrame = null;
-              return;
-            }
-            var step = diff * 0.38;
-            if (Math.abs(step) > 42) step = Math.sign(step) * 42;
-            container.scrollTop += step;
-            wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
-          };
-          wheelAnimFrame = requestAnimationFrame(stepWheelScroll);
-        }
       }
     }
     window.addEventListener('wheel', blockWheelOverScroll, { passive: false });

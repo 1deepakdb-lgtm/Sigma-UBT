@@ -3787,6 +3787,7 @@ export default function EpsBookReader({
             {isPlaying && (
               <div
                 style={{
+                  pointerEvents: (isDragging || isMiniDragging) ? "none" : "auto",
                   position: "absolute",
                   inset: "-5px",
                   borderRadius: "50%",
@@ -3887,6 +3888,7 @@ export default function EpsBookReader({
                 allow="fullscreen; autoplay; accelerometer; encrypted-media"
                 allowFullScreen
                 style={{
+                  pointerEvents: (isDragging || isMiniDragging) ? "none" : "auto",
                   position: "absolute",
                   top: 0,
                   left: 0,
