@@ -1231,7 +1231,7 @@
         var dist = getTouchesDist(t1, t2);
         if (initialPinchDist > 0) {
           var factor = dist / initialPinchDist;
-          currentPinchScale = Math.min(4.0, Math.max(0.5, pinchStartZoom * factor));
+          currentPinchScale = Math.min(5.0, Math.max(1.0, pinchStartZoom * factor));
 
           var midX = (t1.clientX + t2.clientX) / 2;
           var midY = (t1.clientY + t2.clientY) / 2;
