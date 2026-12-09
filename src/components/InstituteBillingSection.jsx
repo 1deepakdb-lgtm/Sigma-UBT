@@ -1085,12 +1085,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const encodedText = encodeURIComponent(msg);
     const waUrl = `https://api.whatsapp.com/send?phone=977${phone}&text=${encodedText}`;
 
-    const newTab = window.open("", "_blank");
-    if (newTab) {
-      newTab.opener = null;
-      newTab.location.href = waUrl;
-    } else {
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+    const waTab = window.open(waUrl, "examjk_whatsapp_tab");
+    if (!waTab) {
+      window.location.href = waUrl;
     }
   };
 
@@ -1161,7 +1158,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           const encodedText = encodeURIComponent(waMessage);
           const waUrl = `https://wa.me/977${phone}?text=${encodedText}`;
 
-          const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+          const opened = window.open(waUrl, "examjk_whatsapp_tab");
           if (!opened) {
             window.location.href = waUrl;
           }
@@ -1170,7 +1167,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     } catch (err) {
       console.error("Screenshot or WhatsApp error:", err);
       const waUrl = `https://wa.me/977${phone}`;
-      const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+      const opened = window.open(waUrl, "examjk_whatsapp_tab");
       if (!opened) {
         window.location.href = waUrl;
       }
@@ -2203,7 +2200,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     msg += `\nकृपया तोकिएको मितिभित्र आफ्नो बाँकी शुल्क भुक्तानी गरिदिनुहुन हार्दिक अनुरोध गर्दछौं।\n\nधन्यवाद!`;
 
     const waUrl = `https://web.whatsapp.com/send?phone=977${phone}&text=${encodeURIComponent(msg)}`;
-    window.open(waUrl, "_blank");
+    const waTab = window.open(waUrl, "examjk_whatsapp_tab");
+    if (!waTab) {
+      window.location.href = waUrl;
+    }
   };
 
   // Handle WhatsApp search or input in form
