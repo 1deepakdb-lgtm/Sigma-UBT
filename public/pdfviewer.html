@@ -786,12 +786,12 @@
         // ULTRA-SHARP CLARITY ENGINE:
         // Guarantees 100% razor-sharp, crystal-clear readability for Korean EPS-TOPIK book text, furigana & vocabulary.
         // Backing scale dynamically adapts based on device profile (1.5x on low RAM <= 1.5GB, up to 2.5x-3.0x on HD/4K smartboards & Retina).
-        var backingScale = isLowResourceDevice ? Math.min(Math.max(dpr, 1.75), 2.0) : Math.min(Math.max(dpr, 2.25), 3.0);
+        var backingScale = displayWidth > 1200 ? 1.5 : (isLowResourceDevice ? Math.min(Math.max(dpr, 1.5), 1.75) : Math.min(Math.max(dpr, 1.75), 2.0));
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
-        // Hardware safety guard: prevent canvas dimension from exceeding hardware GPU texture limit (8192)
-        var maxDim = 8192;
+        // Hardware safety guard: keep canvas within 3600px so Smartboards/Android GPU texture limits (4096px) never blank out
+        var maxDim = 3600;
         if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
           finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
         }
