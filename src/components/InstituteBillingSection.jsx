@@ -7897,17 +7897,23 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                   try {
                                     localStorage.setItem(`instituteCustomCourses_${instKey}`, JSON.stringify(nextCustom));
                                   } catch {}
-                                  setEditingCourseFees((prev) => ({
+                                const nextCourseObj = {
+                                  ...(editingCourseFees[cName] || feeConfig.courseFees?.[cName] || {}),
+                                  defaultPackage: targetPkg,
+                                  packages: {
+                                    ...((editingCourseFees[cName] && editingCourseFees[cName].packages) || (feeConfig.courseFees?.[cName]?.packages) || {}),
+                                    ...(priceNum > 0 ? { [targetPkg]: { grossFee: priceNum, discountPercent: 0, fee: priceNum, originalFee: priceNum, days: 90 } } : {})
+                                  }
+                                };
+                                setEditingCourseFees((prev) => ({ ...prev, [cName]: nextCourseObj }));
+                                setFeeConfig((prev) => {
+                                  const updated = {
                                     ...prev,
-                                    [cName]: {
-                                      ...(prev[cName] || {}),
-                                      defaultPackage: targetPkg,
-                                      packages: {
-                                        ...((prev[cName] && prev[cName].packages) || {}),
-                                        ...(priceNum > 0 ? { [targetPkg]: { grossFee: priceNum, discountPercent: 0, fee: priceNum, originalFee: priceNum, days: 90 } } : {})
-                                      }
-                                    }
-                                  }));
+                                    courseFees: { ...(prev.courseFees || {}), [cName]: nextCourseObj }
+                                  };
+                                  try { localStorage.setItem(`instituteFeeConfig_${instKey}`, JSON.stringify(updated)); } catch {}
+                                  return updated;
+                                });
                                   setSelectedCourseForFees(cName);
                                 }
                                 setSelectedDefaultPkg(targetPkg);
