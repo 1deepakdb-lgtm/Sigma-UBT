@@ -2190,7 +2190,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     let msg = `*शुल्क भुक्तानी सम्बन्धी जानकारी (Payment Reminder)*\n`;
     if (instituteName) msg += `🏢 *${instituteName.trim()}*\n`;
-    msg += `आदरणीय *${bill.studentName || "विद्यार्थी"}* ज्यू,\n\n`;
+    msg += `Dear Student *${bill.studentName || "Student"}*,\n\n`;
     msg += `यो तपाईंको आगामी किस्ता शुल्क भुक्तानी सम्बन्धी विनम्र स्मरण पत्र हो।\n\n`;
     msg += `📄 *बिल नं (Bill No):* ${bill.billNumber || "N/A"}\n`;
     msg += `💰 *बाँकी रकम (Remaining Due):* रु. ${dueAmt.toLocaleString()}\n`;
