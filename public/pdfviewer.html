@@ -1130,6 +1130,11 @@
 
         zoomLayer.style.transition = 'none';
         zoomLayer.style.transform = 'none';
+        clearTimeout(window.__zoomRerenderTimer);
+        window.__zoomRerenderTimer = setTimeout(function() {
+          renderedPages.clear();
+          if (typeof updateVisiblePages === 'function') updateVisiblePages();
+        }, 120);
         zoomLayer.style.transformOrigin = '0 0';
         zoomLayer.style.willChange = 'auto';
 
@@ -1283,6 +1288,11 @@
 
         zoomLayer.style.transition = 'none';
         zoomLayer.style.transform = 'none';
+        clearTimeout(window.__zoomRerenderTimer);
+        window.__zoomRerenderTimer = setTimeout(function() {
+          renderedPages.clear();
+          if (typeof updateVisiblePages === 'function') updateVisiblePages();
+        }, 120);
         zoomLayer.style.transformOrigin = '0 0';
         zoomLayer.style.willChange = 'auto';
 
@@ -1311,6 +1321,11 @@
         initialPinchDist = 0;
         zoomLayer.style.transition = 'none';
         zoomLayer.style.transform = 'none';
+        clearTimeout(window.__zoomRerenderTimer);
+        window.__zoomRerenderTimer = setTimeout(function() {
+          renderedPages.clear();
+          if (typeof updateVisiblePages === 'function') updateVisiblePages();
+        }, 120);
         zoomLayer.style.transformOrigin = '0 0';
         zoomLayer.style.willChange = 'auto';
         updateAllWrapperDimensions();
