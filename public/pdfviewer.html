@@ -786,7 +786,7 @@
         // ULTRA-SHARP CLARITY ENGINE:
         // Guarantees 100% razor-sharp, crystal-clear readability for Korean EPS-TOPIK book text, furigana & vocabulary.
         // Backing scale dynamically adapts based on device profile (1.5x on low RAM <= 1.5GB, up to 2.5x-3.0x on HD/4K smartboards & Retina).
-        var backingScale = displayWidth > 1200 ? 2.0 : Math.min(Math.max(dpr, 2.0), 2.5);
+        var backingScale = Math.min(Math.max(dpr, 2.25), 2.75);
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
