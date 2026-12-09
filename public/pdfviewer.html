@@ -790,8 +790,8 @@
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
-        // Hardware safety guard: keep canvas within 4096px for crystal-clear Smartboard & Mobile rendering
-        var maxDim = 4096;
+        // Hardware safety guard: 4096px on mobile WebViews (16.7MP limit), up to 12288px on Smartboards & Desktop for razor-sharp 5x zoom
+        var maxDim = isMobile ? 4096 : 12288;
         if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
           finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
         }
