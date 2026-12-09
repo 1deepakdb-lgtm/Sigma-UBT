@@ -398,7 +398,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     (customCourses || []).forEach(cc => {
       if (cc && cc !== "Other" && !merged.includes(cc)) merged.push(cc);
     });
-    return merged.length > 0 ? merged : ["Other"];
+    merged.push("Other");
+    return merged;
   };
 
   const defaultCourse = "Other";
