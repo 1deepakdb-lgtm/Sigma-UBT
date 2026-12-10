@@ -65,6 +65,7 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: false,
+  compress: true,
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   webpack: (config) => {
@@ -72,6 +73,7 @@ const nextConfig = {
     return config;
   },
   experimental: {
+    optimizePackageImports: ['lucide-react'],
     serverActions: {
       bodySizeLimit: '25mb',
     },
