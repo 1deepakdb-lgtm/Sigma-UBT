@@ -3048,13 +3048,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       setForm(resetBillForm());
       setDiscountUserEdited(false);
 
-      // Open print/WhatsApp action dialog
+      // Open print/WhatsApp action dialog (do NOT auto-send to WhatsApp until user clicks Send on WhatsApp)
       setShowBillSuccessModal(true);
-
-      // Automatically trigger 1-time PDF download & WhatsApp dispatch right after bill update/save
-      setTimeout(() => {
-        handleGenerateAndSendWhatsAppPDF(returnedBill);
-      }, 350);
     } catch (err) {
       console.error("Error submitting bill:", err);
       alert("Failed to submit bill. Please check your network.");
