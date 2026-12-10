@@ -790,9 +790,8 @@
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
-        // Hardware safety guard: 4096px on mobile WebViews (16.7MP limit), 8192px on Smartboards & Desktop for sharp 5x zoom without blank pages
-        var isMobileDevice = (window.innerWidth < 768) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var maxDim = isMobileDevice ? 4096 : 8192;
+        // Hardware safety guard: keep canvas within 4096px across all devices (Smartboards, Mobile WebViews, Desktop) for instant, crash-free loading
+        var maxDim = 4096;
         if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
           finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
         }
