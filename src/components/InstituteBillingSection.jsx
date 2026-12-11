@@ -1070,7 +1070,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       waMessage += `भुक्तानी स्थिति: पूर्ण शुल्क भुक्तानी भइसकेको छ।\n`;
     }
 
-    waMessage += `\nहामीसँग जोडिनुभएकोमा धन्यवाद, तपाईंको कोरियन भाषा अध्ययन सफल रहोस्!\n\nSIGMA Education कोरियन भाषा सेन्टर\n📍 सामाखुशी चोक, काठमाडौँ\n📞 +977-9768444902, +977-9806100148`;
+    const instTitle = (profile && profile.instituteName && profile.instituteName.trim()) ? profile.instituteName.trim() : "SIGMA Education";
+    const instAddr = (profile && profile.address && profile.address.trim()) ? `\n📍 ${profile.address.trim()}` : "";
+    const instPhone = (profile && profile.phone && profile.phone.trim()) ? `\n📞 ${profile.phone.trim()}` : "";
+    waMessage += `\nहामीसँग जोडिनुभएकोमा धन्यवाद, तपाईंको अध्ययन सफल रहोस्!\n\n${instTitle}${instAddr}${instPhone}`;
     return waMessage;
   };
 
@@ -2199,7 +2202,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     msg += `\nकृपया तोकिएको मितिभित्र आफ्नो बाँकी शुल्क भुक्तानी गरिदिनुहुन हार्दिक अनुरोध गर्दछौं।\n\nधन्यवाद!`;
 
-    const waUrl = `https://web.whatsapp.com/send?phone=977${phone}&text=${encodeURIComponent(msg)}`;
+    const waUrl = `https://api.whatsapp.com/send?phone=977${phone}&text=${encodeURIComponent(msg)}`;
     const waTab = window.open(waUrl, "examjk_whatsapp_tab");
     if (!waTab) {
       window.location.href = waUrl;
