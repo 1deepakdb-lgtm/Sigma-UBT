@@ -1045,7 +1045,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const courseTitle = bill.coursePackage || bill.courseDetail || "Full course";
     const billNo = bill.billNumber || "N/A";
 
-    let waMessage = `धन्यवाद, तपाईंले SIGMA Education कोरियन भाषा सेन्टरमा भर्ना गर्नुभएकोमा धन्यवाद।\n\n`;
+    const instTitle = (profile && (profile.instituteName || profile.name) && String(profile.instituteName || profile.name).trim()) ? String(profile.instituteName || profile.name).trim() : "SIGMA Education";
+    let waMessage = `धन्यवाद, तपाईंले ${instTitle} मा भर्ना गर्नुभएकोमा धन्यवाद।\n\n`;
     waMessage += `विद्यार्थीको नाम: ${studentName}\n`;
     waMessage += `भर्ना गरिएको कोर्स: ${courseTitle}\n`;
     waMessage += `बिल नम्बर: ${billNo}\n`;
@@ -1070,9 +1071,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       waMessage += `भुक्तानी स्थिति: पूर्ण शुल्क भुक्तानी भइसकेको छ।\n`;
     }
 
-    const instTitle = (profile && profile.instituteName && profile.instituteName.trim()) ? profile.instituteName.trim() : "SIGMA Education";
-    const instAddr = (profile && profile.address && profile.address.trim()) ? `\n${profile.address.trim()}` : "";
-    const instPhone = (profile && profile.phone && profile.phone.trim()) ? `\nसम्पर्क: ${profile.phone.trim()}` : "";
+    const instAddr = (profile && profile.address && String(profile.address).trim()) ? `\n${String(profile.address).trim()}` : "";
+    const rawPhone = profile && (profile.phone || profile.contact || profile.mobile || "");
+    const instPhone = (rawPhone && String(rawPhone).trim()) ? `\nसम्पर्क: ${String(rawPhone).trim()}` : "";
     waMessage += `\nहामीसँग जोडिनुभएकोमा धन्यवाद, तपाईंको अध्ययन सफल रहोस्!\n\n${instTitle}${instAddr}${instPhone}`;
     return waMessage;
   };
@@ -2188,10 +2189,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       }
     }
 
+    const remInstName = (instituteName && instituteName.trim()) ? instituteName.trim() : ((profile && (profile.instituteName || profile.name) && String(profile.instituteName || profile.name).trim()) ? String(profile.instituteName || profile.name).trim() : "");
+    const remPhone = profile && (profile.phone || profile.contact || profile.mobile || "");
     let msg = `शुल्क भुक्तानी सम्बन्धी जानकारी (Payment Reminder)\n`;
-    if (instituteName) msg += `${instituteName.trim()}\n`;
-    if (profile && profile.address && profile.address.trim()) msg += `${profile.address.trim()}\n`;
-    if (profile && profile.phone && profile.phone.trim()) msg += `सम्पर्क: ${profile.phone.trim()}\n`;
+    if (remInstName) msg += `${remInstName}\n`;
+    if (profile && profile.address && String(profile.address).trim()) msg += `${String(profile.address).trim()}\n`;
+    if (remPhone && String(remPhone).trim()) msg += `सम्पर्क: ${String(remPhone).trim()}\n`;
     msg += `Dear Student ${bill.studentName || "Student"},\n\n`;
     msg += `यो तपाईंको आगामी किस्ता शुल्क भुक्तानी सम्बन्धी विनम्र स्मरण पत्र हो।\n\n`;
     msg += `बिल नं (Bill No): ${bill.billNumber || "N/A"}\n`;
