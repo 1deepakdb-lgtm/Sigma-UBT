@@ -1071,8 +1071,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
 
     const instTitle = (profile && profile.instituteName && profile.instituteName.trim()) ? profile.instituteName.trim() : "SIGMA Education";
-    const instAddr = (profile && profile.address && profile.address.trim()) ? `\n📍 ${profile.address.trim()}` : "";
-    const instPhone = (profile && profile.phone && profile.phone.trim()) ? `\n📞 ${profile.phone.trim()}` : "";
+    const instAddr = (profile && profile.address && profile.address.trim()) ? `\n${profile.address.trim()}` : "";
+    const instPhone = (profile && profile.phone && profile.phone.trim()) ? `\nसम्पर्क: ${profile.phone.trim()}` : "";
     waMessage += `\nहामीसँग जोडिनुभएकोमा धन्यवाद, तपाईंको अध्ययन सफल रहोस्!\n\n${instTitle}${instAddr}${instPhone}`;
     return waMessage;
   };
@@ -2188,16 +2188,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       }
     }
 
-    let msg = `*शुल्क भुक्तानी सम्बन्धी जानकारी (Payment Reminder)*\n`;
-    if (instituteName) msg += `🏢 *${instituteName.trim()}*\n`;
-    msg += `Dear Student *${bill.studentName || "Student"}*,\n\n`;
+    let msg = `शुल्क भुक्तानी सम्बन्धी जानकारी (Payment Reminder)\n`;
+    if (instituteName) msg += `${instituteName.trim()}\n`;
+    if (profile && profile.address && profile.address.trim()) msg += `${profile.address.trim()}\n`;
+    if (profile && profile.phone && profile.phone.trim()) msg += `सम्पर्क: ${profile.phone.trim()}\n`;
+    msg += `Dear Student ${bill.studentName || "Student"},\n\n`;
     msg += `यो तपाईंको आगामी किस्ता शुल्क भुक्तानी सम्बन्धी विनम्र स्मरण पत्र हो।\n\n`;
-    msg += `📄 *बिल नं (Bill No):* ${bill.billNumber || "N/A"}\n`;
-    msg += `💰 *बाँकी रकम (Remaining Due):* रु. ${dueAmt.toLocaleString()}\n`;
+    msg += `बिल नं (Bill No): ${bill.billNumber || "N/A"}\n`;
+    msg += `बाँकी रकम (Remaining Due): रु. ${dueAmt.toLocaleString()}\n`;
     if (bill.nextPaymentDate) {
-      msg += `📅 *भुक्तानी गर्ने अन्तिम मिति:* ${bill.nextPaymentDate} ${timeNotice}\n`;
+      msg += `भुक्तानी गर्ने अन्तिम मिति: ${bill.nextPaymentDate} ${timeNotice}\n`;
     } else if (timeNotice) {
-      msg += `⏰ *समय तालिका:* ${timeNotice}\n`;
+      msg += `समय तालिका: ${timeNotice}\n`;
     }
 
     msg += `\nकृपया तोकिएको मितिभित्र आफ्नो बाँकी शुल्क भुक्तानी गरिदिनुहुन हार्दिक अनुरोध गर्दछौं।\n\nधन्यवाद!`;
