@@ -1106,23 +1106,33 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     setIsPdfGenerating(true);
     try {
-      setSelectedInvoice(bill);
-      await new Promise(r => setTimeout(r, 30));
+      if (selectedInvoice !== bill) {
+        setSelectedInvoice(bill);
+        await new Promise(r => setTimeout(r, 20));
+      }
+
+      const waMessage = buildWhatsAppNepaliBillMessage(bill);
+      const encodedText = encodeURIComponent(waMessage);
+      const waUrl = `https://api.whatsapp.com/send?phone=977${phone}&text=${encodedText}`;
 
       const billElem = document.getElementById("printable-bill-pad");
       if (billElem) {
-        const html2canvasModule = (await import("html2canvas")).default;
+        if (!window.__cachedHtml2Canvas) {
+          window.__cachedHtml2Canvas = (await import("html2canvas")).default;
+        }
+        const html2canvasModule = window.__cachedHtml2Canvas;
 
         const canvas = await html2canvasModule(billElem, {
-          scale: 1.5,
+          scale: 1.25,
           useCORS: true,
+          imageTimeout: 1500,
+          removeContainer: true,
           logging: false,
           backgroundColor: "#ffffff",
           windowWidth: 850
         });
 
         // 1. Automatically Copy Bill Screenshot / Image to System Clipboard (Ready for Instant Ctrl+V / Cmd+V)
-        let clipCopied = false;
         let imageBlob = null;
         try {
           imageBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
@@ -1130,19 +1140,16 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
             await navigator.clipboard.write([
               new ClipboardItem({ "image/png": imageBlob })
             ]);
-            clipCopied = true;
           }
         } catch (clipErr) {
           console.log("Clipboard write status:", clipErr);
         }
 
-        // 2. Construct Clean Polite Nepali Message
-        const waMessage = buildWhatsAppNepaliBillMessage(bill);
-
-        // 3. Try Native Web Share with the Bill Image (Attaches screenshot directly on supported mobile/browsers)
+        // 2. Try Native Web Share only on mobile phones (desktop opens WhatsApp directly)
         let shareSuccess = false;
+        const isMobilePhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
         try {
-          if (navigator.canShare && imageBlob) {
+          if (isMobilePhone && navigator.canShare && imageBlob) {
             const imgFile = new File([imageBlob], `Bill_${bill.billNumber || "receipt"}.png`, { type: "image/png" });
             if (navigator.canShare({ files: [imgFile] })) {
               await navigator.share({
@@ -1157,20 +1164,22 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           console.log("Web share status:", shareErr);
         }
 
-        // 4. Open Direct WhatsApp universally across all devices & browsers
+        // 3. Open Direct WhatsApp in existing/new tab universally across all devices & browsers
         if (!shareSuccess) {
-          const encodedText = encodeURIComponent(waMessage);
-          const waUrl = `https://wa.me/977${phone}?text=${encodedText}`;
-
           const opened = window.open(waUrl, "examjk_whatsapp_tab");
           if (!opened) {
             window.location.href = waUrl;
           }
         }
+      } else {
+        const opened = window.open(waUrl, "examjk_whatsapp_tab");
+        if (!opened) {
+          window.location.href = waUrl;
+        }
       }
     } catch (err) {
       console.error("Screenshot or WhatsApp error:", err);
-      const waUrl = `https://wa.me/977${phone}`;
+      const waUrl = `https://api.whatsapp.com/send?phone=977${phone}`;
       const opened = window.open(waUrl, "examjk_whatsapp_tab");
       if (!opened) {
         window.location.href = waUrl;
