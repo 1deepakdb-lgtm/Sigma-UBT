@@ -1494,8 +1494,9 @@
       var isStreamedUrl = (typeof pdfSource === 'string');
       if (isStreamedUrl) {
         loadingParams.url = pdfSource;
-        loadingParams.disableRange = true;
-        loadingParams.disableStream = true;
+        loadingParams.disableRange = false;
+        loadingParams.disableStream = false;
+        loadingParams.rangeChunkSize = 65536;
         loadingParams.disableAutoFetch = false;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);
