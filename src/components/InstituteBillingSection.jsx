@@ -1564,11 +1564,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     e.preventDefault();
     setPinChangeMsg("");
 
-    if (billingRole !== "admin") {
-      setPinChangeMsg("Permission Denied: Only Admin can update the User ID or Password!");
-      return;
-    }
-
     if (!newAdminUserId || newAdminUserId.trim().length < 3) {
       setPinChangeMsg("User ID must be at least 3 characters.");
       return;
