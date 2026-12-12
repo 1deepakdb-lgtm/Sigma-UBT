@@ -530,6 +530,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [pinError, setPinError] = useState("");
 
   const [showChangePinModal, setShowChangePinModal] = useState(false);
+  const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [showAllPasswords, setShowAllPasswords] = useState(false);
   const [confirmPin, setConfirmPin] = useState("");
@@ -1584,6 +1585,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const cleanUid = newAdminUserId.trim();
 
     const res = await updateSharedGateCredentials({
+      currentPassword: currentPin.trim(),
       newUserId: cleanUid,
       newPassword: cleanPin,
       instituteName,
@@ -1595,6 +1597,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       setPinChangeMsg("SUCCESS: User ID and Password updated! This now works for both Billing and Manage Students.");
       setTimeout(() => {
         setShowChangePinModal(false);
+        setCurrentPin("");
         setNewPin("");
         setConfirmPin("");
         setPinChangeMsg("");
@@ -9949,6 +9952,38 @@ function doPost(e) {
                         boxSizing: "border-box"
                       }}
                     />
+                  </div>
+
+                  <div style={{ marginBottom: "14px" }}>
+                    <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "6px" }}>
+                      Current Password / PIN *
+                    </label>
+                    <div style={{ position: "relative" }}>
+                      <input
+                        type={showAllPasswords ? "text" : "password"}
+                        value={currentPin}
+                        onChange={(e) => setCurrentPin(e.target.value)}
+                        placeholder="Enter current password"
+                        maxLength={20}
+                        required
+                        style={{
+                          width: "100%",
+                          padding: "10px 38px 10px 12px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "14px",
+                          boxSizing: "border-box"
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPasswords((v) => !v)}
+                        title={showAllPasswords ? "Hide Password" : "Show Password"}
+                        style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "16px", padding: 0, lineHeight: 1 }}
+                      >
+                        {showAllPasswords ? "🙈" : "👁️"}
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ marginBottom: "14px" }}>
