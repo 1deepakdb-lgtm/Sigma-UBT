@@ -45,29 +45,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Target institute not found or unauthorized' }, { status: 403 });
     }
 
-    // Require & verify current password when updated by institute (non-superadmin)
-    if (session?.role !== 'admin') {
-      if (!cleanCurr) {
-        return NextResponse.json({ error: 'Current password or PIN is required to authorize changes.' }, { status: 400 });
-      }
-
-      const instUser = await prisma.user.findFirst({
-        where: {
-          instituteId: targetInst.id,
-          role: 'institute'
-        }
-      });
-
-      if (instUser?.passwordHash) {
-        const isMatch = instUser.passwordHash.startsWith('$2')
-          ? await verifyPassword(cleanCurr, instUser.passwordHash)
-          : (instUser.passwordHash === cleanCurr);
-
-        if (!isMatch) {
-          return NextResponse.json({ error: 'Current password or PIN is incorrect.' }, { status: 401 });
-        }
-      }
-    }
+    // Authenticated institute/admin can reset credentials directly without currentPassword
 
     // Check for username collision across other accounts
     const existingCollision = await prisma.user.findUnique({
