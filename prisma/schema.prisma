@@ -238,3 +238,50 @@ model PaymentTransaction {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
+
+
+// ============================================================================
+// FLEXIBLE UBT & LISTENING PACKAGE MANAGEMENT SYSTEM (INDEPENDENT MODULE)
+// ============================================================================
+
+model FlexiblePackage {
+  id              Int      @id @default(autoincrement())
+  name            String
+  description     String?
+  packageType     String   @default("COMBINED") // "UBT" | "LISTENING" | "COMBINED"
+  isFree          Boolean  @default(false)
+  priceNpr        Float    @default(0)
+  durationDays    Int      @default(30)
+  allowedSetIds   String   @default("[]") // JSON array of ExamSet IDs
+  allowedAudioIds String   @default("[]") // JSON array of Listening audio/material IDs
+  isActive        Boolean  @default(true)
+  createdBy       Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  assignments     FlexiblePackageAssignment[]
+}
+
+model FlexiblePackageAssignment {
+  id             Int      @id @default(autoincrement())
+  packageId      Int
+  targetType     String   // "INSTITUTE" | "STUDENT"
+  instituteId    Int?
+  studentId      Int?
+  assignmentType String   @default("FREE") // "FREE" | "PAID"
+  paymentStatus  String   @default("FREE") // "FREE" | "PENDING" | "VERIFIED" | "FAILED"
+  transactionId  String?
+  amountPaid     Float    @default(0)
+  startsAt       DateTime @default(now())
+  expiresAt      DateTime
+  isActive       Boolean  @default(true)
+  assignedBy     Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  package        FlexiblePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, instituteId])
+  @@index([targetType, studentId])
+  @@index([expiresAt])
+}
