@@ -21,8 +21,8 @@ export async function POST(req) {
     if (!/^[a-zA-Z0-9_.-]+$/.test(cleanUid)) {
       return NextResponse.json({ error: 'User ID can only contain letters, numbers, dots, hyphens, and underscores.' }, { status: 400 });
     }
-    if (!cleanPwd || cleanPwd.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters for security.' }, { status: 400 });
+    if (!cleanPwd || cleanPwd.length < 4) {
+      return NextResponse.json({ error: 'Password / PIN must be at least 4 characters.' }, { status: 400 });
     }
 
     // Prevent IDOR: only Super Admin can target another institute by name/ID; institutes can only update their own
