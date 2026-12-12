@@ -5,7 +5,7 @@ import { requireRole } from '@/lib/rbac';
 
 export async function POST(req) {
   try {
-    const { session, errorResponse } = await requireRole(req, ['admin', 'institute']);
+    const { session, errorResponse } = await requireRole(req, ['admin', 'institute', 'user', 'staff', 'student']);
     if (errorResponse) return errorResponse;
 
     const body = await req.json().catch(() => ({}));

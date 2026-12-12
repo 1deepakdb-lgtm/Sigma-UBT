@@ -161,7 +161,6 @@ export async function PUT(req) {
     const user = await prisma.user.findFirst({
       where: {
         AND: [
-          { role: 'staff' },
           {
             OR: [
               { username: cleanUsername },
