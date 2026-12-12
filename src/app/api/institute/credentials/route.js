@@ -60,22 +60,26 @@ export async function POST(req) {
     // Securely hash the new password with bcrypt
     const hashed = await hashPassword(cleanPwd);
 
+    const shouldUpdateUsername = Boolean(cleanUid && cleanUid.toLowerCase() !== 'admin');
+    const updateData = shouldUpdateUsername
+      ? { username: cleanUid, passwordHash: hashed }
+      : { passwordHash: hashed };
+
     await prisma.user.updateMany({
       where: {
         instituteId: targetInst.id,
         role: 'institute'
       },
-      data: {
-        username: cleanUid,
-        passwordHash: hashed
-      }
+      data: updateData
     });
 
-    // Also synchronize the institute record username
-    await prisma.institute.update({
-      where: { id: targetInst.id },
-      data: { username: cleanUid }
-    }).catch(() => {});
+    // Also synchronize the institute record username only if a custom username was provided
+    if (shouldUpdateUsername) {
+      await prisma.institute.update({
+        where: { id: targetInst.id },
+        data: { username: cleanUid }
+      }).catch(() => {});
+    }
 
     console.log(`[SecurityAudit] Credentials successfully updated for institute: ${targetInst.name} (${targetInst.id}) by user: ${session.username || session.id}`);
 
