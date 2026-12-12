@@ -7,22 +7,30 @@ const DATA_DIR = path.join(process.cwd(), 'data');
 const PRODUCTS_FILE = path.join(DATA_DIR, 'products-stock.json');
 
 
-async function getStoredProducts() {
+function getProductsFile(instituteId) {
+  const safeId = instituteId ? String(instituteId).replace(/[^a-zA-Z0-9_-]/g, '_') : 'default';
+  if (!safeId || safeId === 'default') return PRODUCTS_FILE;
+  return path.join(DATA_DIR, `products-stock-${safeId}.json`);
+}
+
+async function getStoredProducts(instituteId) {
+  const targetFile = getProductsFile(instituteId);
   try {
-    const raw = await readFile(PRODUCTS_FILE, 'utf-8');
+    const raw = await readFile(targetFile, 'utf-8');
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) return parsed;
     return [];
   } catch (err) {
-    await saveProducts([]);
+    await saveProducts([], instituteId);
     return [];
   }
 }
 
-async function saveProducts(products) {
+async function saveProducts(products, instituteId) {
+  const targetFile = getProductsFile(instituteId);
   try {
     await mkdir(DATA_DIR, { recursive: true });
-    await writeFile(PRODUCTS_FILE, JSON.stringify(products, null, 2), 'utf-8');
+    await writeFile(targetFile, JSON.stringify(products, null, 2), 'utf-8');
   } catch (err) {
     console.error('Failed to write products stock file:', err);
   }
@@ -34,7 +42,7 @@ export async function GET(req) {
     const { session, errorResponse } = await requireInstituteOrAdmin(req);
     if (errorResponse) return errorResponse;
 
-    const products = await getStoredProducts();
+    const products = await getStoredProducts(session?.instituteId);
     return NextResponse.json({ success: true, products });
   } catch (err) {
     console.error('Error fetching products stock:', err);
@@ -51,7 +59,7 @@ export async function POST(req) {
     const body = await req.json();
     const { action, name, price, stock, unit, productId, addQty } = body;
 
-    const products = await getStoredProducts();
+    const products = await getStoredProducts(session?.instituteId);
 
     // Case 1: Restock an existing product (+addQty)
     if (action === 'add_stock') {
@@ -77,7 +85,7 @@ export async function POST(req) {
         return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
       }
 
-      await saveProducts(updated);
+      await saveProducts(updated, session?.instituteId);
       return NextResponse.json({ success: true, products: updated, message: `Successfully added ${qtyNum} stock!` });
     }
 
@@ -107,7 +115,7 @@ export async function POST(req) {
       };
 
       const updated = [...products, newProd];
-      await saveProducts(updated);
+      await saveProducts(updated, session?.instituteId);
       return NextResponse.json({ success: true, products: updated, product: newProd, message: `Product "${cleanName}" created with ${stockNum} initial stock!` });
     }
 
@@ -153,7 +161,7 @@ export async function POST(req) {
         return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
       }
 
-      await saveProducts(updated);
+      await saveProducts(updated, session?.instituteId);
       return NextResponse.json({
         success: true,
         products: updated,
@@ -168,12 +176,12 @@ export async function POST(req) {
   }
 }
 
-export async function reduceStockInternal(items) {
+export async function reduceStockInternal(items, instituteId) {
   if (!Array.isArray(items) || items.length === 0) {
-    return await getStoredProducts();
+    return await getStoredProducts(instituteId);
   }
 
-  const products = await getStoredProducts();
+  const products = await getStoredProducts(instituteId);
   let modified = false;
 
   const updated = products.map((prod) => {
@@ -206,7 +214,7 @@ export async function reduceStockInternal(items) {
   });
 
   if (modified) {
-    await saveProducts(updated);
+    await saveProducts(updated, instituteId);
   }
   return updated;
 }
@@ -221,7 +229,7 @@ export async function PUT(req) {
     const { action, items } = body;
 
     if (action === 'reduce_stock') {
-      const updated = await reduceStockInternal(items);
+      const updated = await reduceStockInternal(items, session?.instituteId);
       return NextResponse.json({ success: true, products: updated, message: 'Stock auto-reduced successfully.' });
     }
 
@@ -245,9 +253,9 @@ export async function DELETE(req) {
       return NextResponse.json({ error: 'Product ID is required.' }, { status: 400 });
     }
 
-    const products = await getStoredProducts();
+    const products = await getStoredProducts(session?.instituteId);
     const updated = products.filter((p) => p.id !== id);
-    await saveProducts(updated);
+    await saveProducts(updated, instituteId);
 
     return NextResponse.json({ success: true, products: updated, message: 'Product removed successfully.' });
   } catch (err) {
