@@ -3004,72 +3004,73 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       }
     }
 
-    try {
-      const res = await fetch(apiWithInst("/api/institute/billing"), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+    // INSTANT OPTIMISTIC UI: Show receipt & update list in <1ms without waiting for network
+    const tempId = `temp_${Date.now()}`;
+    const optimisticBill = {
+      ...payload,
+      id: tempId,
+      billNumber: form.existingBillNumber || `BILL-${new Date().toISOString().slice(0, 7).replace("-", "")}-...`,
+      dueAmount: Math.max(0, Number(payload.totalFee || 0) - Number(payload.paidAmount || 0)),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
 
-      const data = await res.json();
+    const existingIdxOpt = bills.findIndex(b => b.contactNumber && normalizeNepaliMobile(b.contactNumber) === clean10);
+    const optimisticList = existingIdxOpt >= 0
+      ? bills.map((b, idx) => idx === existingIdxOpt ? optimisticBill : b)
+      : [optimisticBill, ...bills];
 
-      if (!res.ok) {
-        alert(` ${data.error || "Failed to process bill payment"}`);
-        return;
-      }
+    setBills(optimisticList);
+    setSelectedInvoice(optimisticBill);
+    setShowBillModal(false);
+    setForm(resetBillForm());
+    setDiscountUserEdited(false);
+    setShowBillSuccessModal(true);
 
-      const returnedBill = data.bill;
+    // Background DB persistence, stock sync, and Google Sheet sync
+    (async () => {
+      try {
+        const res = await fetch(apiWithInst("/api/institute/billing"), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          console.error("Failed to process bill payment:", data.error);
+          return;
+        }
+        const returnedBill = data.bill;
+        setBills(prev => {
+          const exists = prev.some(b => b.id === returnedBill.id);
+          const next = exists
+            ? prev.filter(b => b.id !== tempId).map(b => b.id === returnedBill.id ? returnedBill : b)
+            : prev.map(b => b.id === tempId ? returnedBill : b);
+          try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(next)); } catch {}
+          autoSyncToGoogleSheetBackground(returnedBill, next);
+          return next;
+        });
+        setSelectedInvoice(prev => (prev && prev.id === tempId ? returnedBill : prev));
 
-      // Update local state: if existing bill was updated, replace in list; else add to top
-      let updatedList = [];
-      const existsIndex = bills.findIndex(b => {
-        if (!b.contactNumber) return false;
-        return normalizeNepaliMobile(b.contactNumber) === clean10;
-      });
-
-      if (existsIndex >= 0) {
-        updatedList = [...bills];
-        updatedList[existsIndex] = returnedBill;
-      } else {
-        updatedList = [returnedBill, ...bills];
-      }
-
-      setBills(updatedList);
-      localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(updatedList));
-
-      // Hidden background millisecond auto-sync to Google Sheet
-      autoSyncToGoogleSheetBackground(returnedBill, updatedList);
-
-      // Refresh product stock since backend automatically reduces it for sold items
-      if (form.materials && form.materials.length > 0) {
-        fetch(apiWithInst("/api/institute/billing/products"), {
-          method: 'GET',
-          credentials: 'include',
-          headers: {
-            'x-user-role': billingRole || 'user'
-          }
-        })
-          .then(r => r.json())
-          .then(d => {
-            if (d.success && Array.isArray(d.products)) {
-              setProducts(d.products);
-              localStorage.setItem(`instituteBillingProducts_${instKey}`, JSON.stringify(d.products));
-            }
+        if (payload.materials && payload.materials.length > 0) {
+          fetch(apiWithInst("/api/institute/billing/products"), {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'x-user-role': billingRole || 'user' }
           })
-          .catch(e => console.error("Error reducing stock after bill:", e));
+            .then(r => r.json())
+            .then(d => {
+              if (d.success && Array.isArray(d.products)) {
+                setProducts(d.products);
+                localStorage.setItem(`instituteBillingProducts_${instKey}`, JSON.stringify(d.products));
+              }
+            })
+            .catch(e => console.error("Error reducing stock after bill:", e));
+        }
+      } catch (err) {
+        console.error("Error submitting bill in background:", err);
       }
-
-      setSelectedInvoice(returnedBill);
-      setShowBillModal(false);
-      setForm(resetBillForm());
-      setDiscountUserEdited(false);
-
-      // Open print/WhatsApp action dialog (do NOT auto-send to WhatsApp until user clicks Send on WhatsApp)
-      setShowBillSuccessModal(true);
-    } catch (err) {
-      console.error("Error submitting bill:", err);
-      alert("Failed to submit bill. Please check your network.");
-    }
+    })();
   };
 
   // Google Sheet manual & automatic dual sync (Bills & Expenses both at a time)
