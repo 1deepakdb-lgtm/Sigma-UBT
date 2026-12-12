@@ -9946,7 +9946,7 @@ function doPost(e) {
                       New Password / PIN (Min 4 chars) *
                     </label>
                     <input
-                      type="password"
+                      type="text"
                       value={newPin}
                       onChange={(e) => setNewPin(e.target.value)}
                       placeholder="e.g. 1234 or custom"
@@ -9968,7 +9968,7 @@ function doPost(e) {
                       Confirm New Password *
                     </label>
                     <input
-                      type="password"
+                      type="text"
                       value={confirmPin}
                       onChange={(e) => setConfirmPin(e.target.value)}
                       placeholder="Re-enter new password"
