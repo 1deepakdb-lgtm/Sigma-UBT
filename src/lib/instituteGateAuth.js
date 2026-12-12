@@ -224,17 +224,14 @@ export async function updateSharedGateCredentials({
   const cleanPwd = (newPassword || "").trim();
   const cleanCurr = (currentPassword || "").trim();
 
-  if (!cleanCurr) {
-    return { ok: false, error: "Current Password/PIN is required to authorize changes." };
-  }
   if (!cleanUid || cleanUid.length < 3) {
     return { ok: false, error: "User ID must be at least 3 characters." };
   }
   if (!/^[a-zA-Z0-9_.-]+$/.test(cleanUid)) {
     return { ok: false, error: "User ID can only contain letters, numbers, dots, hyphens, and underscores." };
   }
-  if (!cleanPwd || cleanPwd.length < 6) {
-    return { ok: false, error: "New Password must be at least 6 characters for security." };
+  if (!cleanPwd || cleanPwd.length < 4) {
+    return { ok: false, error: "New Password must be at least 4 characters." };
   }
 
   const instKey = getInstKey(instituteName);
