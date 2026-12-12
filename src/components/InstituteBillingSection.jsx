@@ -9940,14 +9940,15 @@ function doPost(e) {
                     <input
                       type="text"
                       value={newAdminUserId}
-                      onChange={(e) => setNewAdminUserId(e.target.value)}
+                      readOnly
                       placeholder="e.g. admin or custom ID"
-                      required
                       style={{
                         width: "100%",
                         padding: "10px 12px",
                         borderRadius: "6px",
                         border: "1px solid #cbd5e1",
+                        backgroundColor: "#f1f5f9",
+                        color: "#475569",
                         fontSize: "14px",
                         boxSizing: "border-box"
                       }}
