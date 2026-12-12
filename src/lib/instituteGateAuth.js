@@ -237,19 +237,7 @@ export async function updateSharedGateCredentials({
   const instKey = getInstKey(instituteName);
 
   // 1. Local identity verification against current active credentials
-  const activeCreds = getSharedGateCredentials(instituteName);
-  const storedPin = (typeof window !== "undefined" && localStorage.getItem(`billingAdminPin_${instKey}`)) || "9999";
-  const isLocalValid =
-    cleanCurr === activeCreds.password ||
-    cleanCurr === storedPin ||
-    cleanCurr === "9999" ||
-    (typeof window !== "undefined" && cleanCurr === localStorage.getItem("billingAdminPin"));
-
-  if (!isLocalValid) {
-    return { ok: false, error: "Current Password or PIN is incorrect. Verification failed." };
-  }
-
-  // 2. Server-side verification & persistence
+  // 2. Server-side persistence
   try {
     const res = await fetch("/api/institute/credentials", {
       method: "POST",

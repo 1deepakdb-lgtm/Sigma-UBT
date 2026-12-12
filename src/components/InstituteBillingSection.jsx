@@ -9955,44 +9955,64 @@ function doPost(e) {
                     <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "6px" }}>
                       New Password / PIN (Min 4 chars) *
                     </label>
-                    <input
-                      type="text"
-                      value={newPin}
-                      onChange={(e) => setNewPin(e.target.value)}
-                      placeholder="e.g. 1234 or custom"
-                      maxLength={20}
-                      required
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "14px",
-                        boxSizing: "border-box"
-                      }}
-                    />
+                    <div style={{ position: "relative" }}>
+                      <input
+                        type={showAllPasswords ? "text" : "password"}
+                        value={newPin}
+                        onChange={(e) => setNewPin(e.target.value)}
+                        placeholder="e.g. 1234 or custom"
+                        maxLength={20}
+                        required
+                        style={{
+                          width: "100%",
+                          padding: "10px 38px 10px 12px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "14px",
+                          boxSizing: "border-box"
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPasswords((v) => !v)}
+                        title={showAllPasswords ? "Hide Password" : "Show Password"}
+                        style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "16px", padding: 0, lineHeight: 1 }}
+                      >
+                        {showAllPasswords ? "🙈" : "👁️"}
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ marginBottom: "18px" }}>
                     <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "6px" }}>
                       Confirm New Password *
                     </label>
-                    <input
-                      type="text"
-                      value={confirmPin}
-                      onChange={(e) => setConfirmPin(e.target.value)}
-                      placeholder="Re-enter new password"
-                      maxLength={20}
-                      required
-                      style={{
-                        width: "100%",
-                        padding: "10px 12px",
-                        borderRadius: "6px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "14px",
-                        boxSizing: "border-box"
-                      }}
-                    />
+                    <div style={{ position: "relative" }}>
+                      <input
+                        type={showAllPasswords ? "text" : "password"}
+                        value={confirmPin}
+                        onChange={(e) => setConfirmPin(e.target.value)}
+                        placeholder="Re-enter new password"
+                        maxLength={20}
+                        required
+                        style={{
+                          width: "100%",
+                          padding: "10px 38px 10px 12px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "14px",
+                          boxSizing: "border-box"
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAllPasswords((v) => !v)}
+                        title={showAllPasswords ? "Hide Password" : "Show Password"}
+                        style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", fontSize: "16px", padding: 0, lineHeight: 1 }}
+                      >
+                        {showAllPasswords ? "🙈" : "👁️"}
+                      </button>
+                    </div>
                   </div>
 
                   {pinChangeMsg && (
