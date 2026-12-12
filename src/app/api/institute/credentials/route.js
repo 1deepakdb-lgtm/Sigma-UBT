@@ -47,12 +47,14 @@ export async function POST(req) {
 
     // Authenticated institute/admin can reset credentials directly without currentPassword
 
-    // Check for username collision across other accounts
-    const existingCollision = await prisma.user.findUnique({
-      where: { username: cleanUid }
-    });
-    if (existingCollision && existingCollision.instituteId !== targetInst.id) {
-      return NextResponse.json({ error: `User ID '${cleanUid}' is already taken by another account.` }, { status: 400 });
+    // Check for username collision only when a non-default custom User ID is being changed
+    if (cleanUid && cleanUid.toLowerCase() !== 'admin') {
+      const existingCollision = await prisma.user.findUnique({
+        where: { username: cleanUid }
+      });
+      if (existingCollision && existingCollision.instituteId !== targetInst.id) {
+        return NextResponse.json({ error: `User ID '${cleanUid}' is already taken by another account.` }, { status: 400 });
+      }
     }
 
     // Securely hash the new password with bcrypt
