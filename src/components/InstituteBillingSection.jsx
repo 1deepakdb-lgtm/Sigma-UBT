@@ -531,6 +531,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
   const [showChangePinModal, setShowChangePinModal] = useState(false);
   const [newPin, setNewPin] = useState("");
+  const [showAllPasswords, setShowAllPasswords] = useState(false);
   const [confirmPin, setConfirmPin] = useState("");
   const [pinChangeMsg, setPinChangeMsg] = useState("");
 
@@ -3872,11 +3873,20 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                 </div>
 
                 <div style={{ marginBottom: "22px" }}>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "6px" }}>
-                    Password *
-                  </label>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: "bold", color: "#1e3a8a" }}>
+                      Password *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllPasswords((v) => !v)}
+                      style={{ background: "none", border: "none", color: "#2563eb", fontSize: "12px", fontWeight: "700", cursor: "pointer", padding: 0 }}
+                    >
+                      {showAllPasswords ? "Hide" : "Show"}
+                    </button>
+                  </div>
                   <input
-                    type="password"
+                    type={showAllPasswords ? "text" : "password"}
                     required
                     placeholder="Enter Password"
                     value={loginPassword}
@@ -9815,7 +9825,7 @@ function doPost(e) {
                       Admin Passcode / PIN
                     </label>
                     <input
-                      type="password"
+                      type={showAllPasswords ? "text" : "password"}
                       value={pinInput}
                       onChange={(e) => setPinInput(e.target.value)}
                       placeholder="Enter Admin PIN"
@@ -10110,7 +10120,7 @@ function doPost(e) {
                       Current Password *
                     </label>
                     <input
-                      type="password"
+                      type={showAllPasswords ? "text" : "password"}
                       value={staffCurrentPassword}
                       onChange={(e) => setStaffCurrentPassword(e.target.value)}
                       placeholder="Enter your current password"
@@ -10131,7 +10141,7 @@ function doPost(e) {
                       New Password (Min 4 chars) *
                     </label>
                     <input
-                      type="password"
+                      type={showAllPasswords ? "text" : "password"}
                       value={staffNewPassword}
                       onChange={(e) => setStaffNewPassword(e.target.value)}
                       placeholder="Enter new password"
@@ -10153,7 +10163,7 @@ function doPost(e) {
                       Confirm New Password *
                     </label>
                     <input
-                      type="password"
+                      type={showAllPasswords ? "text" : "password"}
                       value={staffConfirmPassword}
                       onChange={(e) => setStaffConfirmPassword(e.target.value)}
                       placeholder="Re-enter new password"
@@ -10306,7 +10316,7 @@ function doPost(e) {
                           Login Password *
                         </label>
                         <input
-                          type="password"
+                          type={showAllPasswords ? "text" : "password"}
                           value={newStaffForm.password}
                           onChange={(e) => setNewStaffForm({ ...newStaffForm, password: e.target.value })}
                           placeholder="Password"
