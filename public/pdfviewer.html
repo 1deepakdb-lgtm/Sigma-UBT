@@ -790,8 +790,9 @@
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
-        // Hardware safety guard: keep canvas within 4096px across all devices (Smartboards, Mobile WebViews, Desktop) for instant, crash-free loading
-        var maxDim = 4096;
+        // Hardware safety guard: 4096px on Android/iOS/Smartboard WebViews, 8192px on Desktop/Laptop for razor-sharp zoom
+        var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        var maxDim = isTouchOS ? 4096 : 8192;
         if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
           finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
         }
