@@ -3037,7 +3037,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       return m ? Math.max(mx, Number(m[1])) : mx;
     }, 0);
     const baseSeq = Math.max(maxSeq, Math.max(0, (Number(startingBillNo) || 1) - 1));
-    const nextBillNo = form.existingBillNumber || `${ymPrefix}${String(baseSeq + 1).padStart(4, "0")}`;
+    const nextBillNo = (form.manualBillNumber && form.manualBillNumber.trim()) || form.existingBillNumber || `${ymPrefix}${String(baseSeq + 1).padStart(4, "0")}`;
     const optimisticBill = {
       ...payload,
       id: tempId,
@@ -6620,8 +6620,22 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     })()}
                   </div>
 
-                  {/* 7. Course Package */}
+                  {/* Manual Receipt / Bill Number */}
                   <div style={{ gridColumn: "span 2" }}>
+                    <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>
+                      Receipt / Bill Number (Optional Manual Entry)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.manualBillNumber || ""}
+                      onChange={(e) => setForm(prev => ({ ...prev, manualBillNumber: e.target.value }))}
+                      placeholder="Leave blank for auto, or enter manual receipt no (e.g. BILL-202612-0001)"
+                      style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                    />
+                  </div>
+
+                  {/* 7. Course Package (Hidden) */}
+                  <div style={{ gridColumn: "span 2", display: "none" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                       <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569" }}>
                         Course Package * {(form.isExistingStudent && !form.isEditingExistingBill) && "(Locked)"}
@@ -7301,24 +7315,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                 <input
                                   type="number"
                                   required
-                                  min="1"
-                                  max={maxAllowedPayment > 0 ? maxAllowedPayment : undefined}
+                                  min="0"
+                                  step="0.01"
                                   placeholder="Paid Amount"
                                   value={form.paidAmount}
                                   className="paid-amount-green-input"
                                   onWheel={(e) => e.target.blur()}
                                   onChange={(e) => {
-                                    const rawVal = e.target.value;
-                                    if (rawVal === "") {
-                                      setForm(prev => ({ ...prev, paidAmount: "" }));
-                                      return;
-                                    }
-                                    const num = Number(rawVal);
-                                    if (maxAllowedPayment > 0 && num > maxAllowedPayment) {
-                                      setForm(prev => ({ ...prev, paidAmount: maxAllowedPayment }));
-                                    } else {
-                                      setForm(prev => ({ ...prev, paidAmount: rawVal }));
-                                    }
+                                    setForm(prev => ({ ...prev, paidAmount: e.target.value }));
                                   }}
                                   style={{
                                     width: "100%",
