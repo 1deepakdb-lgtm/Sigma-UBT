@@ -8395,6 +8395,25 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1.5px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
                     />
                   </div>
+                  {billingRole === "admin" && (
+                    <div>
+                      <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "4px", color: "#1e293b" }}>
+                        Starting Bill No (Admin)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={startingBillNo}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setStartingBillNo(val);
+                          try { localStorage.setItem(`instituteStartingBillNo_${instKey}`, val || "1"); } catch {}
+                        }}
+                        placeholder="e.g. 1 or 100"
+                        style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1.5px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "4px", color: "#1e293b" }}>
