@@ -534,6 +534,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [newPin, setNewPin] = useState("");
   const [showAllPasswords, setShowAllPasswords] = useState(false);
   const [reminderCooldownTick, setReminderCooldownTick] = useState(0);
+  const [startingBillNo, setStartingBillNo] = useState(() => {
+    if (typeof window === "undefined") return "1";
+    return localStorage.getItem(`instituteStartingBillNo_${instKey}`) || "1";
+  });
 
   const isReminderSent24h = (bill) => {
     if (!bill || typeof window === "undefined") return false;
@@ -3032,7 +3036,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       const m = String(b.billNumber || "").match(/(\d+)$/);
       return m ? Math.max(mx, Number(m[1])) : mx;
     }, 0);
-    const nextBillNo = form.existingBillNumber || `${ymPrefix}${String(maxSeq + 1).padStart(4, "0")}`;
+    const baseSeq = Math.max(maxSeq, Math.max(0, (Number(startingBillNo) || 1) - 1));
+    const nextBillNo = form.existingBillNumber || `${ymPrefix}${String(baseSeq + 1).padStart(4, "0")}`;
     const optimisticBill = {
       ...payload,
       id: tempId,
