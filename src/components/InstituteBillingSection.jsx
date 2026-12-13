@@ -3027,10 +3027,16 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     // INSTANT OPTIMISTIC UI: Show receipt & update list in <1ms without waiting for network
     const tempId = `temp_${Date.now()}`;
+    const ymPrefix = `BILL-${new Date().toISOString().slice(0, 7).replace("-", "")}-`;
+    const maxSeq = bills.reduce((mx, b) => {
+      const m = String(b.billNumber || "").match(/(\d+)$/);
+      return m ? Math.max(mx, Number(m[1])) : mx;
+    }, 0);
+    const nextBillNo = form.existingBillNumber || `${ymPrefix}${String(maxSeq + 1).padStart(4, "0")}`;
     const optimisticBill = {
       ...payload,
       id: tempId,
-      billNumber: form.existingBillNumber || `BILL-${new Date().toISOString().slice(0, 7).replace("-", "")}-...`,
+      billNumber: nextBillNo,
       dueAmount: Math.max(0, Number(payload.totalFee || 0) - Number(payload.paidAmount || 0)),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
