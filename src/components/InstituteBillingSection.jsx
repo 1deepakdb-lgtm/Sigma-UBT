@@ -6623,13 +6623,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                   {/* Manual Receipt / Bill Number */}
                   <div style={{ gridColumn: "span 2" }}>
                     <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>
-                      Receipt / Bill Number (Optional Manual Entry)
+                      Receipt / Bill Number *
                     </label>
                     <input
                       type="text"
+                      required
                       value={form.manualBillNumber || ""}
                       onChange={(e) => setForm(prev => ({ ...prev, manualBillNumber: e.target.value }))}
-                      placeholder="Leave blank for auto, or enter manual receipt no (e.g. BILL-202612-0001)"
+                      placeholder="Enter Receipt / Bill Number (e.g. BILL-202612-0001)"
                       style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
                     />
                   </div>
