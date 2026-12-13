@@ -533,6 +533,26 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [showAllPasswords, setShowAllPasswords] = useState(false);
+  const [reminderCooldownTick, setReminderCooldownTick] = useState(0);
+
+  const isReminderSent24h = (bill) => {
+    if (!bill || typeof window === "undefined") return false;
+    void reminderCooldownTick;
+    const key = `reminderSentAt_${instKey}_${bill.id || bill.billNumber || bill.contactNumber}`;
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const ts = Number(raw);
+    return Number.isFinite(ts) && (Date.now() - ts < 24 * 60 * 60 * 1000);
+  };
+
+  const markReminderSent24h = (bill) => {
+    if (!bill || typeof window === "undefined") return;
+    const key = `reminderSentAt_${instKey}_${bill.id || bill.billNumber || bill.contactNumber}`;
+    try {
+      localStorage.setItem(key, String(Date.now()));
+    } catch {}
+    setReminderCooldownTick(t => t + 1);
+  };
   const [confirmPin, setConfirmPin] = useState("");
   const [pinChangeMsg, setPinChangeMsg] = useState("");
 
@@ -2220,6 +2240,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     if (!waTab) {
       window.location.href = waUrl;
     }
+    markReminderSent24h(bill);
   };
 
   // Handle WhatsApp search or input in form
@@ -4773,29 +4794,32 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                   {Number(selectedInvoice.dueAmount) > 0 && (() => {
                     const cd = getPaymentCountdown(selectedInvoice);
                     const isUrgent = cd && (cd.daysRemaining <= 2 || cd.isOverdue || cd.isDueToday);
+                    const sent24h = isReminderSent24h(selectedInvoice);
                     return (
                       <button
+                        disabled={sent24h}
                         onClick={() => handleSendWhatsAppReminder(selectedInvoice)}
-                        title={isUrgent ? `Urgent Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send upcoming installment payment reminder via WhatsApp"}
+                        title={sent24h ? "Reminder already sent (disabled for 24 hours)" : (isUrgent ? `Urgent Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send upcoming installment payment reminder via WhatsApp")}
                         style={{
-                          backgroundColor: isUrgent ? "#ea580c" : "#f59e0b",
+                          backgroundColor: sent24h ? "#94a3b8" : (isUrgent ? "#ea580c" : "#f59e0b"),
                           color: "#ffffff",
-                          border: isUrgent ? "1px solid #c2410c" : "1px solid #d97706",
+                          border: sent24h ? "1px solid #64748b" : (isUrgent ? "1px solid #c2410c" : "1px solid #d97706"),
                           padding: "9px 16px",
                           borderRadius: "6px",
-                          cursor: "pointer",
+                          cursor: sent24h ? "not-allowed" : "pointer",
                           fontWeight: "bold",
                           fontSize: "13px",
                           display: "flex",
                           alignItems: "center",
                           gap: "6px",
-                          boxShadow: isUrgent ? "0 2px 8px rgba(234, 88, 12, 0.45)" : "0 2px 6px rgba(245, 158, 11, 0.35)",
-                          animation: isUrgent ? "pulse 2s infinite" : "none"
+                          opacity: sent24h ? 0.75 : 1,
+                          boxShadow: sent24h ? "none" : (isUrgent ? "0 2px 8px rgba(234, 88, 12, 0.45)" : "0 2px 6px rgba(245, 158, 11, 0.35)"),
+                          animation: (!sent24h && isUrgent) ? "pulse 2s infinite" : "none"
                         }}
                       >
                         <span>⏰</span>
                         <span>
-                          {isUrgent ? `Reminder: ${cd ? cd.statusText : 'Due Soon'} (WhatsApp)` : "WhatsApp Due Reminder"}
+                          {sent24h ? "Reminder Sent (24h)" : (isUrgent ? `Reminder: ${cd ? cd.statusText : 'Due Soon'} (WhatsApp)` : "WhatsApp Due Reminder")}
                         </span>
                       </button>
                     );
