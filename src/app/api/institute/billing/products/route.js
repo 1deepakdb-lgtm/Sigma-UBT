@@ -42,7 +42,10 @@ export async function GET(req) {
     const { session, errorResponse } = await requireInstituteOrAdmin(req);
     if (errorResponse) return errorResponse;
 
-    const products = await getStoredProducts(session?.instituteId);
+    const { searchParams } = new URL(req.url);
+    const urlInst = searchParams.get('institute') || searchParams.get('instituteId');
+    const targetInstId = session?.instituteId || urlInst;
+    const products = await getStoredProducts(targetInstId);
     return NextResponse.json({ success: true, products });
   } catch (err) {
     console.error('Error fetching products stock:', err);
