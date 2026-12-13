@@ -6558,18 +6558,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     </label>
                     {(() => {
                       const baseTimeSlots = [
-                        "06:00 AM", "06:30 AM",
-                        "07:00 AM", "07:30 AM",
-                        "08:00 AM", "08:30 AM",
-                        "09:00 AM", "09:30 AM",
-                        "10:00 AM", "10:30 AM",
-                        "11:00 AM", "11:30 AM",
-                        "12:00 PM", "12:30 PM",
-                        "01:00 PM", "01:30 PM",
-                        "02:00 PM", "02:30 PM",
-                        "03:00 PM", "03:30 PM",
-                        "04:00 PM", "04:30 PM",
-                        "05:00 PM", "05:30 PM",
+                        "06:00 AM",
+                        "07:00 AM",
+                        "08:00 AM",
+                        "09:00 AM",
+                        "10:00 AM",
+                        "11:00 AM",
+                        "12:00 PM",
+                        "01:00 PM",
+                        "02:00 PM",
+                        "03:00 PM",
+                        "04:00 PM",
+                        "05:00 PM",
                         "06:00 PM"
                       ];
                       const curTime = (form.classTime || "").trim();
@@ -6581,41 +6581,46 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         ? [curCombined, ...baseTimeSlots]
                         : baseTimeSlots;
                       return (
-                        <select
-                          required
-                          value={curCombined}
-                          disabled={form.isExistingStudent && !form.isEditingExistingBill}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            if (!val) {
-                              setForm({ ...form, classTime: "", classTimePeriod: "AM" });
-                              return;
-                            }
-                            const m = val.match(/^(.*?)\s+(AM|PM)$/i);
-                            if (m) {
-                              setForm({ ...form, classTime: m[1].trim(), classTimePeriod: m[2].toUpperCase() });
-                            } else {
-                              setForm({ ...form, classTime: val, classTimePeriod: "AM" });
-                            }
-                          }}
-                          style={{
-                            width: "100%",
-                            padding: "9px 12px",
-                            borderRadius: "6px",
-                            border: "1.5px solid #cbd5e1",
-                            backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
-                            fontSize: "14px",
-                            fontWeight: "600",
-                            color: "#0f172a",
-                            cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "pointer",
-                            boxSizing: "border-box"
-                          }}
-                        >
-                          <option value="">Select Class Time (6:00 AM - 6:00 PM)</option>
-                          {timeOptions.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                        <>
+                          <input
+                            type="text"
+                            list="class-time-hourly-list"
+                            required
+                            value={curCombined}
+                            placeholder="Select hourly or type time (e.g. 06:30 AM)"
+                            disabled={form.isExistingStudent && !form.isEditingExistingBill}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (!val) {
+                                setForm({ ...form, classTime: "", classTimePeriod: "AM" });
+                                return;
+                              }
+                              const m = val.match(/^(.*?)\s+(AM|PM)$/i);
+                              if (m) {
+                                setForm({ ...form, classTime: m[1].trim(), classTimePeriod: m[2].toUpperCase() });
+                              } else {
+                                setForm({ ...form, classTime: val, classTimePeriod: "" });
+                              }
+                            }}
+                            style={{
+                              width: "100%",
+                              padding: "9px 12px",
+                              borderRadius: "6px",
+                              border: "1.5px solid #cbd5e1",
+                              backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
+                              fontSize: "14px",
+                              fontWeight: "600",
+                              color: "#0f172a",
+                              cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "text",
+                              boxSizing: "border-box"
+                            }}
+                          />
+                          <datalist id="class-time-hourly-list">
+                            {timeOptions.map((t) => (
+                              <option key={t} value={t} />
+                            ))}
+                          </datalist>
+                        </>
                       );
                     })()}
                   </div>
