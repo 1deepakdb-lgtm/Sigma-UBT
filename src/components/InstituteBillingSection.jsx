@@ -3594,9 +3594,13 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return txs;
   };
 
+  const sectionBills = (activeBillingSection && activeBillingSection !== "All")
+    ? bills.filter(b => (b.billingSection || "Korean") === activeBillingSection)
+    : bills;
+
   // Compute Daily, Weekly, and Monthly Analytics ACCORDING TO EACH TRANSACTION
   const getPeriodStats = (period, targetMonth = selectedMonth) => {
-    const ledger = calculateCollectionsLedger(bills, {
+    const ledger = calculateCollectionsLedger(sectionBills, {
       timeframe: period === "daily" ? "daily" : period === "weekly" ? "weekly" : period === "monthly" ? "monthly" : "all",
       targetMonth: targetMonth
     });
