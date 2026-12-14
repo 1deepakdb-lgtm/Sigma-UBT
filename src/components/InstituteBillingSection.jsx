@@ -6635,11 +6635,40 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     })()}
                   </div>
 
-                  {/* Manual Receipt / Bill Number */}
+                  {/* Manual Receipt / Bill Number + Edit Package Defaults on same row */}
                   <div style={{ gridColumn: "span 2" }}>
-                    <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>
-                      Receipt / Bill Number *
-                    </label>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                      <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569" }}>
+                        Receipt / Bill Number *
+                      </label>
+                      {(!form.isExistingStudent || form.isEditingExistingBill) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const initialCourse = (form?.courseDetail && getFilteredCourses().includes(form.courseDetail)) ? form.courseDetail : defaultCourse;
+                            setSelectedCourseForFees(initialCourse);
+                            setEditingCourseFees({ ...(feeConfig.courseFees || {}) });
+                            setEditingPackageFees({ ...(feeConfig.packages || DEFAULT_PACKAGE_FEES) });
+                            const courseDefPkg = feeConfig.courseFees?.[initialCourse]?.defaultPackage || feeConfig.defaultPackage || "Full course";
+                            setSelectedDefaultPkg(courseDefPkg);
+                            setFeeUpdateDate(feeConfig.updatedAt || (typeof getLocalDateStr === "function" ? getLocalDateStr() : new Date().toISOString().slice(0, 10)));
+                            setShowFeeConfigModal(true);
+                          }}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "#0284c7",
+                            fontSize: "12px",
+                            fontWeight: "bold",
+                            cursor: "pointer",
+                            textDecoration: "underline",
+                            padding: "0 4px"
+                          }}
+                        >
+                          Edit Package Defaults
+                        </button>
+                      )}
+                    </div>
                     <input
                       type="text"
                       required
@@ -6649,37 +6678,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
                     />
                   </div>
-
-                  {/* Edit Package Defaults Button (Visible even when Course Package dropdown is hidden) */}
-                  {(!form.isExistingStudent || form.isEditingExistingBill) && (
-                    <div style={{ gridColumn: "span 2", display: "flex", justifyContent: "flex-end", marginBottom: "-4px" }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const initialCourse = (form?.courseDetail && getFilteredCourses().includes(form.courseDetail)) ? form.courseDetail : defaultCourse;
-                          setSelectedCourseForFees(initialCourse);
-                          setEditingCourseFees({ ...(feeConfig.courseFees || {}) });
-                          setEditingPackageFees({ ...(feeConfig.packages || DEFAULT_PACKAGE_FEES) });
-                          const courseDefPkg = feeConfig.courseFees?.[initialCourse]?.defaultPackage || feeConfig.defaultPackage || "Full course";
-                          setSelectedDefaultPkg(courseDefPkg);
-                          setFeeUpdateDate(feeConfig.updatedAt || (typeof getLocalDateStr === "function" ? getLocalDateStr() : new Date().toISOString().slice(0, 10)));
-                          setShowFeeConfigModal(true);
-                        }}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#0284c7",
-                          fontSize: "12px",
-                          fontWeight: "bold",
-                          cursor: "pointer",
-                          textDecoration: "underline",
-                          padding: "0 4px"
-                        }}
-                      >
-                        Edit Package Defaults
-                      </button>
-                    </div>
-                  )}
 
                   {/* 7. Course Package (Hidden) */}
                   <div style={{ gridColumn: "span 2", display: "none" }}>
