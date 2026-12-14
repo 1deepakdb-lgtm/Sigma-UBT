@@ -4327,7 +4327,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px", paddingBottom: "10px", borderBottom: "1px dashed #cbd5e1" }}>
                 <span style={{ fontSize: "12px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>Billing Section:</span>
-                {billingSections.map((sec) => {
+                {["All", ...billingSections].map((sec) => {
                   const isActive = activeBillingSection === sec;
                   return (
                     <button
@@ -4544,7 +4544,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px", paddingBottom: "10px", borderBottom: "1px dashed #cbd5e1" }}>
                 <span style={{ fontSize: "12px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>Billing Section:</span>
-                {billingSections.map((sec) => {
+                {["All", ...billingSections].map((sec) => {
                   const isActive = activeBillingSection === sec;
                   return (
                     <button
