@@ -547,7 +547,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       return ["Korean", "Japanese"];
     }
   });
-  const [activeBillingSection, setActiveBillingSection] = useState("Korean");
+  const [activeBillingSection, setActiveBillingSection] = useState("All");
 
   const isReminderSent24h = (bill) => {
     if (!bill || typeof window === "undefined") return false;
@@ -3630,6 +3630,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
   // Filter bills by search query (WhatsApp number, name, or bill no) and tab
   const filteredBills = bills.filter(b => {
+    if (activeBillingSection && activeBillingSection !== "All") {
+      const bSec = b.billingSection || "Korean";
+      if (bSec !== activeBillingSection) return false;
+    }
     const bDate = b.date || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : "");
     const q = searchQuery.toLowerCase().trim();
     const cleanSearchDigits = searchQuery.replace(/\D/g, '');
