@@ -6616,7 +6616,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           {isCustomTime && (
                             <input
                               type="text"
-                              value={curCombined === "custom:" ? "" : curCombined}
+                              value={/^custom:/i.test(curCombined) ? "" : curCombined}
                               disabled={form.isExistingStudent && !form.isEditingExistingBill}
                               onChange={(e) => setForm({ ...form, classTime: e.target.value || "custom:", classTimePeriod: "" })}
                               placeholder="Type custom time (e.g. 6:30am-7:30am)"
