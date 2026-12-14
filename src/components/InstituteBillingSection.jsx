@@ -6640,6 +6640,37 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     />
                   </div>
 
+                  {/* Edit Package Defaults Button (Visible even when Course Package dropdown is hidden) */}
+                  {(!form.isExistingStudent || form.isEditingExistingBill) && (
+                    <div style={{ gridColumn: "span 2", display: "flex", justifyContent: "flex-end", marginBottom: "-4px" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const initialCourse = (form?.courseDetail && getFilteredCourses().includes(form.courseDetail)) ? form.courseDetail : defaultCourse;
+                          setSelectedCourseForFees(initialCourse);
+                          setEditingCourseFees({ ...(feeConfig.courseFees || {}) });
+                          setEditingPackageFees({ ...(feeConfig.packages || DEFAULT_PACKAGE_FEES) });
+                          const courseDefPkg = feeConfig.courseFees?.[initialCourse]?.defaultPackage || feeConfig.defaultPackage || "Full course";
+                          setSelectedDefaultPkg(courseDefPkg);
+                          setFeeUpdateDate(feeConfig.updatedAt || (typeof getLocalDateStr === "function" ? getLocalDateStr() : new Date().toISOString().slice(0, 10)));
+                          setShowFeeConfigModal(true);
+                        }}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "#0284c7",
+                          fontSize: "12px",
+                          fontWeight: "bold",
+                          cursor: "pointer",
+                          textDecoration: "underline",
+                          padding: "0 4px"
+                        }}
+                      >
+                        Edit Package Defaults
+                      </button>
+                    </div>
+                  )}
+
                   {/* 7. Course Package (Hidden) */}
                   <div style={{ gridColumn: "span 2", display: "none" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
