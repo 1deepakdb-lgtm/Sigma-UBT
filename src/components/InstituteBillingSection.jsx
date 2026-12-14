@@ -6558,19 +6558,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     </label>
                     {(() => {
                       const baseTimeSlots = [
-                        "06:00 AM",
-                        "07:00 AM",
-                        "08:00 AM",
-                        "09:00 AM",
-                        "10:00 AM",
-                        "11:00 AM",
-                        "12:00 PM",
-                        "01:00 PM",
-                        "02:00 PM",
-                        "03:00 PM",
-                        "04:00 PM",
-                        "05:00 PM",
-                        "06:00 PM"
+                        "6am-7am",
+                        "7am-8am",
+                        "8am-9am",
+                        "9am-10am",
+                        "10am-11am",
+                        "11am-12pm",
+                        "12pm-1pm",
+                        "1pm-2pm",
+                        "2pm-3pm",
+                        "3pm-4pm",
+                        "4pm-5pm",
+                        "5pm-6pm"
                       ];
                       const curTime = (form.classTime || "").trim();
                       const curPeriod = (form.classTimePeriod || "AM").toUpperCase();
