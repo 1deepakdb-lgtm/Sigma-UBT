@@ -6579,58 +6579,32 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       const timeOptions = curCombined && !baseTimeSlots.includes(curCombined)
                         ? [curCombined, ...baseTimeSlots]
                         : baseTimeSlots;
-                      const isCustomTime = curCombined && !baseTimeSlots.includes(curCombined) && curCombined !== "08:30 AM";
                       return (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                          <select
-                            required={!isCustomTime}
-                            value={isCustomTime ? "__custom__" : (baseTimeSlots.includes(curCombined) ? curCombined : "")}
-                            disabled={form.isExistingStudent && !form.isEditingExistingBill}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val === "__custom__") {
-                                setForm({ ...form, classTime: "custom:", classTimePeriod: "" });
-                                return;
-                              }
-                              setForm({ ...form, classTime: val, classTimePeriod: "" });
-                            }}
-                            style={{
-                              width: "100%",
-                              padding: "9px 12px",
-                              borderRadius: "6px",
-                              border: "1.5px solid #cbd5e1",
-                              backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
-                              fontSize: "14px",
-                              fontWeight: "600",
-                              color: "#0f172a",
-                              cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "pointer",
-                              boxSizing: "border-box"
-                            }}
-                          >
-                            <option value="">Select Class Time (6am-7am to 5pm-6pm)</option>
-                            {baseTimeSlots.map((t) => (
-                              <option key={t} value={t}>{t}</option>
-                            ))}
-                            <option value="__custom__">Other (Enter Manually)</option>
-                          </select>
-                          {isCustomTime && (
-                            <input
-                              type="text"
-                              value={/^custom:/i.test(curCombined) ? "" : curCombined}
-                              disabled={form.isExistingStudent && !form.isEditingExistingBill}
-                              onChange={(e) => setForm({ ...form, classTime: e.target.value || "custom:", classTimePeriod: "" })}
-                              placeholder="Type custom time (e.g. 6:30am-7:30am)"
-                              style={{
-                                width: "100%",
-                                padding: "8px 12px",
-                                borderRadius: "6px",
-                                border: "1px solid #cbd5e1",
-                                fontSize: "13px",
-                                boxSizing: "border-box"
-                              }}
-                            />
-                          )}
-                        </div>
+                        <select
+                          required
+                          value={baseTimeSlots.includes(curCombined) ? curCombined : ""}
+                          disabled={form.isExistingStudent && !form.isEditingExistingBill}
+                          onChange={(e) => {
+                            setForm({ ...form, classTime: e.target.value, classTimePeriod: "" });
+                          }}
+                          style={{
+                            width: "100%",
+                            padding: "9px 12px",
+                            borderRadius: "6px",
+                            border: "1.5px solid #cbd5e1",
+                            backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
+                            fontSize: "14px",
+                            fontWeight: "600",
+                            color: "#0f172a",
+                            cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "pointer",
+                            boxSizing: "border-box"
+                          }}
+                        >
+                          <option value="">Select Class Time (6am-7am to 5pm-6pm)</option>
+                          {baseTimeSlots.map((t) => (
+                            <option key={t} value={t}>{t}</option>
+                          ))}
+                        </select>
                       );
                     })()}
                   </div>
