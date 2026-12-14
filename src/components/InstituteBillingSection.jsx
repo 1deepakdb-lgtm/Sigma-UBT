@@ -6579,27 +6579,20 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       const timeOptions = curCombined && !baseTimeSlots.includes(curCombined)
                         ? [curCombined, ...baseTimeSlots]
                         : baseTimeSlots;
+                      const isCustomTime = curCombined && !baseTimeSlots.includes(curCombined);
                       return (
-                        <>
-                          <input
-                            type="text"
-                            list="class-time-hourly-list"
-                            required
-                            value={curCombined}
-                            placeholder="Select hourly or type time (e.g. 06:30 AM)"
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                          <select
+                            required={!isCustomTime}
+                            value={isCustomTime ? "__custom__" : curCombined}
                             disabled={form.isExistingStudent && !form.isEditingExistingBill}
                             onChange={(e) => {
                               const val = e.target.value;
-                              if (!val) {
-                                setForm({ ...form, classTime: "", classTimePeriod: "AM" });
+                              if (val === "__custom__") {
+                                setForm({ ...form, classTime: "", classTimePeriod: "" });
                                 return;
                               }
-                              const m = val.match(/^(.*?)\s+(AM|PM)$/i);
-                              if (m) {
-                                setForm({ ...form, classTime: m[1].trim(), classTimePeriod: m[2].toUpperCase() });
-                              } else {
-                                setForm({ ...form, classTime: val, classTimePeriod: "" });
-                              }
+                              setForm({ ...form, classTime: val, classTimePeriod: "" });
                             }}
                             style={{
                               width: "100%",
@@ -6610,16 +6603,34 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                               fontSize: "14px",
                               fontWeight: "600",
                               color: "#0f172a",
-                              cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "text",
+                              cursor: (form.isExistingStudent && !form.isEditingExistingBill) ? "not-allowed" : "pointer",
                               boxSizing: "border-box"
                             }}
-                          />
-                          <datalist id="class-time-hourly-list">
-                            {timeOptions.map((t) => (
-                              <option key={t} value={t} />
+                          >
+                            <option value="">Select Class Time (6am-7am to 5pm-6pm)</option>
+                            {baseTimeSlots.map((t) => (
+                              <option key={t} value={t}>{t}</option>
                             ))}
-                          </datalist>
-                        </>
+                            <option value="__custom__">Other (Enter Manually)</option>
+                          </select>
+                          {(isCustomTime || curCombined === "") && (
+                            <input
+                              type="text"
+                              value={curCombined}
+                              disabled={form.isExistingStudent && !form.isEditingExistingBill}
+                              onChange={(e) => setForm({ ...form, classTime: e.target.value, classTimePeriod: "" })}
+                              placeholder="Or type custom time (e.g. 6:30am-7:30am)"
+                              style={{
+                                width: "100%",
+                                padding: "8px 12px",
+                                borderRadius: "6px",
+                                border: "1px solid #cbd5e1",
+                                fontSize: "13px",
+                                boxSizing: "border-box"
+                              }}
+                            />
+                          )}
+                        </div>
                       );
                     })()}
                   </div>
