@@ -2978,10 +2978,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       coursePackage: form.coursePackage,
       paymentSystem: form.paymentSystem,
       paymentMethod: chosenPaymentMethod,
-      grossFee: Number(form.grossFee) || currentTotalFee,
+      grossFee: Math.round(Number(form.grossFee) || currentTotalFee),
       discountPercent: Number(form.discountPercent) || 0,
-      discountAmount: Number(form.discountAmount) || 0,
-      totalFee: currentTotalFee, // Final fee including 13% VAT/PAN
+      discountAmount: Math.round(Number(form.discountAmount) || 0),
+      totalFee: Math.round(currentTotalFee), // Final fee including 13% VAT/PAN
       paidAmount: paidAmt,
       amountInWords: inWords,
       materials: form.materials,
