@@ -90,7 +90,7 @@ export default function PwaDesktopInstaller() {
         };
 
         // Reload whenever a new Service Worker takes over control
-        navigator.serviceWorker.addEventListener('controllerchange', triggerReload);
+        // Do not force-reload active user sessions on controllerchange
 
         // Listen for direct broadcast messages from sw.js
         navigator.serviceWorker.addEventListener('message', (event) => {
