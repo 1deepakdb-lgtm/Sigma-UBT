@@ -538,6 +538,16 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     if (typeof window === "undefined") return "1";
     return localStorage.getItem(`instituteStartingBillNo_${instKey}`) || "1";
   });
+  const [billingSections, setBillingSections] = useState(() => {
+    if (typeof window === "undefined") return ["Korean", "Japanese"];
+    try {
+      const saved = JSON.parse(localStorage.getItem(`instituteBillingSections_${instKey}`) || "null");
+      return Array.isArray(saved) && saved.length > 0 ? saved : ["Korean", "Japanese"];
+    } catch {
+      return ["Korean", "Japanese"];
+    }
+  });
+  const [activeBillingSection, setActiveBillingSection] = useState("Korean");
 
   const isReminderSent24h = (bill) => {
     if (!bill || typeof window === "undefined") return false;
@@ -2976,6 +2986,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       classTime: fullClassTime,
       courseDetail: form.courseDetail.trim(),
       coursePackage: form.coursePackage,
+      billingSection: activeBillingSection,
       paymentSystem: form.paymentSystem,
       paymentMethod: chosenPaymentMethod,
       grossFee: Math.round(Number(form.grossFee) || currentTotalFee),
@@ -4314,6 +4325,60 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
               marginBottom: "20px",
               boxShadow: "none"
             }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px", paddingBottom: "10px", borderBottom: "1px dashed #cbd5e1" }}>
+                <span style={{ fontSize: "12px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>Billing Section:</span>
+                {billingSections.map((sec) => {
+                  const isActive = activeBillingSection === sec;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setActiveBillingSection(sec)}
+                      style={{
+                        padding: "5px 12px",
+                        borderRadius: "6px",
+                        border: isActive ? "1.5px solid #1e3a8a" : "1px solid #cbd5e1",
+                        backgroundColor: isActive ? "#1e3a8a" : "#f8fafc",
+                        color: isActive ? "#ffffff" : "#334155",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                        cursor: "pointer"
+                      }}
+                    >
+                      {sec}
+                    </button>
+                  );
+                })}
+                {billingRole === "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = typeof window !== "undefined" ? window.prompt("Enter new billing section name (e.g. IELTS, PTE):") : "";
+                      if (!name || !name.trim()) return;
+                      const clean = name.trim();
+                      if (!billingSections.includes(clean)) {
+                        const next = [...billingSections, clean];
+                        setBillingSections(next);
+                        try { localStorage.setItem(`instituteBillingSections_${instKey}`, JSON.stringify(next)); } catch {}
+                      }
+                      setActiveBillingSection(clean);
+                    }}
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: "6px",
+                      border: "1px dashed #0284c7",
+                      backgroundColor: "#f0f9ff",
+                      color: "#0284c7",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      cursor: "pointer"
+                    }}
+                  >
+                    + Add Section
+                  </button>
+                )}
+              </div>
+
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <div>
@@ -4477,6 +4542,60 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
               marginBottom: "20px",
               boxShadow: "0 2px 8px rgba(15, 118, 110, 0.08)"
             }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px", paddingBottom: "10px", borderBottom: "1px dashed #cbd5e1" }}>
+                <span style={{ fontSize: "12px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>Billing Section:</span>
+                {billingSections.map((sec) => {
+                  const isActive = activeBillingSection === sec;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setActiveBillingSection(sec)}
+                      style={{
+                        padding: "5px 12px",
+                        borderRadius: "6px",
+                        border: isActive ? "1.5px solid #1e3a8a" : "1px solid #cbd5e1",
+                        backgroundColor: isActive ? "#1e3a8a" : "#f8fafc",
+                        color: isActive ? "#ffffff" : "#334155",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                        cursor: "pointer"
+                      }}
+                    >
+                      {sec}
+                    </button>
+                  );
+                })}
+                {billingRole === "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const name = typeof window !== "undefined" ? window.prompt("Enter new billing section name (e.g. IELTS, PTE):") : "";
+                      if (!name || !name.trim()) return;
+                      const clean = name.trim();
+                      if (!billingSections.includes(clean)) {
+                        const next = [...billingSections, clean];
+                        setBillingSections(next);
+                        try { localStorage.setItem(`instituteBillingSections_${instKey}`, JSON.stringify(next)); } catch {}
+                      }
+                      setActiveBillingSection(clean);
+                    }}
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: "6px",
+                      border: "1px dashed #0284c7",
+                      backgroundColor: "#f0f9ff",
+                      color: "#0284c7",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      cursor: "pointer"
+                    }}
+                  >
+                    + Add Section
+                  </button>
+                )}
+              </div>
+
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "14px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <span style={{ fontSize: "20px" }}>📊</span>
