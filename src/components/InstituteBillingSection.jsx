@@ -1888,10 +1888,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
   };
 
-  // Load backend profile & bills
+  // Load backend profile & bills (always fresh real-time fetch with cache: no-store)
   const loadBillingData = async () => {
     try {
-      const res = await fetch(apiWithInst("/api/institute/billing"));
+      const res = await fetch(apiWithInst("/api/institute/billing"), { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (data.profile) {
@@ -1902,9 +1902,13 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
             localStorage.setItem("instituteGoogleSheetWebhook_default", data.profile.googleSheetUrl.trim());
           }
         }
-        if (data.bills) {
+        if (Array.isArray(data.bills)) {
           setBills(data.bills);
           localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(data.bills));
+        }
+        if (Array.isArray(data.expenses)) {
+          setExpenses(data.expenses);
+          localStorage.setItem(`instituteExpenses_${instKey}`, JSON.stringify(data.expenses));
         }
         if (data.googleSetupOpenCount !== undefined) {
           const count = Number(data.googleSetupOpenCount) || 0;
