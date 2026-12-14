@@ -6579,17 +6579,17 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       const timeOptions = curCombined && !baseTimeSlots.includes(curCombined)
                         ? [curCombined, ...baseTimeSlots]
                         : baseTimeSlots;
-                      const isCustomTime = curCombined && !baseTimeSlots.includes(curCombined);
+                      const isCustomTime = curCombined && !baseTimeSlots.includes(curCombined) && curCombined !== "08:30 AM";
                       return (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                           <select
                             required={!isCustomTime}
-                            value={isCustomTime ? "__custom__" : curCombined}
+                            value={isCustomTime ? "__custom__" : (baseTimeSlots.includes(curCombined) ? curCombined : "")}
                             disabled={form.isExistingStudent && !form.isEditingExistingBill}
                             onChange={(e) => {
                               const val = e.target.value;
                               if (val === "__custom__") {
-                                setForm({ ...form, classTime: "", classTimePeriod: "" });
+                                setForm({ ...form, classTime: "custom:", classTimePeriod: "" });
                                 return;
                               }
                               setForm({ ...form, classTime: val, classTimePeriod: "" });
@@ -6613,13 +6613,13 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             ))}
                             <option value="__custom__">Other (Enter Manually)</option>
                           </select>
-                          {(isCustomTime || curCombined === "") && (
+                          {isCustomTime && (
                             <input
                               type="text"
-                              value={curCombined}
+                              value={curCombined === "custom:" ? "" : curCombined}
                               disabled={form.isExistingStudent && !form.isEditingExistingBill}
-                              onChange={(e) => setForm({ ...form, classTime: e.target.value, classTimePeriod: "" })}
-                              placeholder="Or type custom time (e.g. 6:30am-7:30am)"
+                              onChange={(e) => setForm({ ...form, classTime: e.target.value || "custom:", classTimePeriod: "" })}
+                              placeholder="Type custom time (e.g. 6:30am-7:30am)"
                               style={{
                                 width: "100%",
                                 padding: "8px 12px",
@@ -6637,10 +6637,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
                   {/* Manual Receipt / Bill Number + Edit Package Defaults on same row */}
                   <div style={{ gridColumn: "span 2" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                      <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569" }}>
-                        Receipt / Bill Number *
-                      </label>
+                    <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#475569", marginBottom: "4px" }}>
+                      Receipt / Bill Number *
+                    </label>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <input
+                        type="text"
+                        required
+                        value={form.manualBillNumber || ""}
+                        onChange={(e) => setForm(prev => ({ ...prev, manualBillNumber: e.target.value }))}
+                        placeholder="Enter Receipt / Bill Number (e.g. BILL-202612-0001)"
+                        style={{ flex: 1, padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
+                      />
                       {(!form.isExistingStudent || form.isEditingExistingBill) && (
                         <button
                           type="button"
@@ -6662,6 +6670,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             fontWeight: "bold",
                             cursor: "pointer",
                             textDecoration: "underline",
+                            whiteSpace: "nowrap",
                             padding: "0 4px"
                           }}
                         >
@@ -6669,14 +6678,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         </button>
                       )}
                     </div>
-                    <input
-                      type="text"
-                      required
-                      value={form.manualBillNumber || ""}
-                      onChange={(e) => setForm(prev => ({ ...prev, manualBillNumber: e.target.value }))}
-                      placeholder="Enter Receipt / Bill Number (e.g. BILL-202612-0001)"
-                      style={{ width: "100%", padding: "9px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }}
-                    />
                   </div>
 
                   {/* 7. Course Package (Hidden) */}
