@@ -212,7 +212,8 @@ export async function synthesizeElevenLabs({
       stability: resolvedSettings.stability,
       similarity_boost: resolvedSettings.similarity_boost,
       style: resolvedSettings.style,
-      use_speaker_boost: resolvedSettings.use_speaker_boost
+      use_speaker_boost: resolvedSettings.use_speaker_boost,
+      ...(customSettings?.speed ? { speed: customSettings.speed } : {})
     }
   };
 
@@ -303,29 +304,30 @@ function stripId3Header(buffer) {
  * Returns a unified conversation audio buffer.
  */
 function detectDialogueEmotion(text = '') {
-  const t = String(text || '');
-  // Laughing / Happy / Joyful
+  const t = String(text || '').trim();
+  // Laughing / Happy / Joyful — natural chuckle & warm expressive slow-clear pace
   if (/(하하|히히|호호|ㅋㅋ|ㅎㅎ|웃|기뻐|행복|축하|좋아|반가|신나|재미|즐거)/.test(t)) {
-    return { stability: 0.30, similarity_boost: 0.85, style: 0.75, use_speaker_boost: true };
+    const withLaugh = /^(하하|히히|호호|ㅋㅋ|ㅎㅎ)/.test(t) ? t : `하하... ${t}`;
+    return { text: withLaugh, rate: '-6%', settings: { stability: 0.25, similarity_boost: 0.85, style: 0.85, use_speaker_boost: true, speed: 0.92 } };
   }
   // Surprised / Astonished
   if (/(어머|세상에|정말\?|진짜\?|대박|헐|깜짝|설마|와!|\?!|!!)/.test(t)) {
-    return { stability: 0.26, similarity_boost: 0.85, style: 0.82, use_speaker_boost: true };
+    return { text: t, rate: '-5%', settings: { stability: 0.24, similarity_boost: 0.85, style: 0.86, use_speaker_boost: true, speed: 0.93 } };
   }
-  // Sad / Crying / Apologetic
+  // Sad / Crying / Apologetic — gentle, slower, emotional delivery
   if (/(슬퍼|눈물|울|아파|아프|힘들|속상|죄송|미안|실망|걱정|큰일)/.test(t)) {
-    return { stability: 0.42, similarity_boost: 0.85, style: 0.58, use_speaker_boost: true };
+    return { text: t.replace(/([,.!?])\s*/g, '$1... '), rate: '-10%', settings: { stability: 0.34, similarity_boost: 0.85, style: 0.70, use_speaker_boost: true, speed: 0.86 } };
   }
   // Sympathy / Warm Comforting
   if (/(괜찮|힘내|수고|안타깝|위로|고생|천천히|다행)/.test(t)) {
-    return { stability: 0.48, similarity_boost: 0.85, style: 0.48, use_speaker_boost: true };
+    return { text: t, rate: '-8%', settings: { stability: 0.45, similarity_boost: 0.85, style: 0.55, use_speaker_boost: true, speed: 0.88 } };
   }
   // Serious / Warning / Urgent
   if (/(조심|주의|위험|금지|반드시|중요|빨리|안 돼|절대)/.test(t)) {
-    return { stability: 0.56, similarity_boost: 0.88, style: 0.62, use_speaker_boost: true };
+    return { text: t, rate: '-6%', settings: { stability: 0.55, similarity_boost: 0.88, style: 0.65, use_speaker_boost: true, speed: 0.91 } };
   }
-  // Expressive Natural Conversation default
-  return { stability: 0.38, similarity_boost: 0.85, style: 0.48, use_speaker_boost: true };
+  // Expressive Natural Clear Conversation default (unhurried & easy to understand)
+  return { text: t, rate: '-6%', settings: { stability: 0.36, similarity_boost: 0.85, style: 0.52, use_speaker_boost: true, speed: 0.90 } };
 }
 
 export async function synthesizeDialogue({ turns, modelId = DEFAULT_MODEL_ID, style = 'natural_conversation' }) {
@@ -346,16 +348,16 @@ export async function synthesizeDialogue({ turns, modelId = DEFAULT_MODEL_ID, st
     let buf = null;
 
     try {
-      const emotionSettings = turn.customSettings || detectDialogueEmotion(turn.text);
+      const detected = detectDialogueEmotion(turn.text);
       const res = await synthesizeElevenLabs({
-        text: turn.text,
+        text: detected.text,
         voiceProfileId: voiceProfId,
         gender: turn.gender || voiceProf?.gender || (turn.speaker === 'A' ? 'female' : 'male'),
         modelId: turn.modelId || modelId,
         style: turn.style || style,
-        customSettings: emotionSettings,
+        customSettings: turn.customSettings || detected.settings,
         pitch: turn.pitch || voiceProf?.pitch || '+0Hz',
-        rate: turn.rate || voiceProf?.rate || '+0%',
+        rate: turn.rate || detected.rate || voiceProf?.rate || '-6%',
         voice: turn.voice || voiceProf?.voice || ''
       });
       if (res && res.buffer && res.buffer.length > 0) {
