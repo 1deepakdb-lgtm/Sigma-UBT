@@ -2383,7 +2383,7 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                   }}
                   style={{ width: '16px', height: '16px', accentColor: '#16a34a', cursor: 'pointer' }}
                 />
-                <span>🎯 Single Word Audio</span>
+                <span>🎯 Dialogue Synchronization / Single Audio</span>
               </label>
 
               {!isSingleWord && (
@@ -2479,6 +2479,73 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                 <span>🎙️</span>
                 <span>{generatingKey === 'single-custom' ? 'Generating...' : 'Generate Audio'}</span>
               </button>
+
+              {/* Dialogue Synchronization Builder (Model 1 & Model 2) */}
+              <div style={{ width: '100%', marginTop: '8px', paddingTop: '10px', borderTop: '1px dashed #86efac', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '800', color: '#166534' }}>
+                    🗣️ Dialogue Synchronization (Model 1 & Model 2)
+                  </span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const existing = Array.isArray(currentQuestion.dialogueLines) ? currentQuestion.dialogueLines : [];
+                        const nextSpeaker = existing.length % 2 === 0 ? 'female' : 'male';
+                        updateCurrentQuestion({ dialogueLines: [...existing, { speaker: nextSpeaker, text: '' }] }, false);
+                      }}
+                      style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #93c5fd', borderRadius: '6px', padding: '5px 10px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
+                    >
+                      + Add Dialogue Line
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleGenerateDialogueAudio}
+                      disabled={generatingKey === 'dialogue-sync' || !(Array.isArray(currentQuestion.dialogueLines) && currentQuestion.dialogueLines.some(l => l.text?.trim()))}
+                      style={{ backgroundColor: '#0f766e', color: '#ffffff', border: 'none', borderRadius: '6px', padding: '5px 12px', fontSize: '11.5px', fontWeight: '700', cursor: 'pointer' }}
+                    >
+                      {generatingKey === 'dialogue-sync' ? 'Generating Dialogue...' : '🎙️ Generate Dialogue Audio'}
+                    </button>
+                  </div>
+                </div>
+                {(Array.isArray(currentQuestion.dialogueLines) ? currentQuestion.dialogueLines : []).map((line, lIdx) => (
+                  <div key={lIdx} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <select
+                      value={line.speaker || 'female'}
+                      onChange={(e) => {
+                        const nextLines = [...currentQuestion.dialogueLines];
+                        nextLines[lIdx] = { ...nextLines[lIdx], speaker: e.target.value };
+                        updateCurrentQuestion({ dialogueLines: nextLines }, false);
+                      }}
+                      style={{ padding: '6px 8px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: '700', backgroundColor: '#ffffff' }}
+                    >
+                      <option value="female">Model 1 (Female)</option>
+                      <option value="male">Model 2 (Male)</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={line.text || ''}
+                      onChange={(e) => {
+                        const nextLines = [...currentQuestion.dialogueLines];
+                        nextLines[lIdx] = { ...nextLines[lIdx], text: e.target.value };
+                        updateCurrentQuestion({ dialogueLines: nextLines }, false);
+                      }}
+                      placeholder={`Dialogue line ${lIdx + 1} (Korean)...`}
+                      style={{ flex: 1, padding: '6px 10px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#ffffff' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextLines = currentQuestion.dialogueLines.filter((_, i) => i !== lIdx);
+                        updateCurrentQuestion({ dialogueLines: nextLines }, false);
+                      }}
+                      style={{ backgroundColor: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: '5px', padding: '5px 9px', fontSize: '12px', fontWeight: '800', cursor: 'pointer' }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
 
               {currentQuestion.singleAudioUrl && (
                 <>
