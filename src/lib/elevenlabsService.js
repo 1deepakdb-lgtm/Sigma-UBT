@@ -308,30 +308,24 @@ function detectDialogueEmotion(text = '', explicitEmotion = 'auto') {
   const emo = String(explicitEmotion || 'auto').toLowerCase();
 
   if (emo === 'laugh' || (emo === 'auto' && /(하하|히히|호호|ㅋㅋ|ㅎㅎ|웃|기뻐|행복|축하|좋아|반가|신나|재미|즐거)/.test(t))) {
-    const withLaugh = /^(하하|히히|호호|ㅋㅋ|ㅎㅎ)/.test(t) ? t : `하하하... 하하, ${t}`;
-    return { text: withLaugh, rate: '-6%', settings: { stability: 0.18, similarity_boost: 0.85, style: 0.92, use_speaker_boost: true, speed: 0.91 } };
+    return { text: t, rate: '-5%', settings: { stability: 0.28, similarity_boost: 0.85, style: 0.72, use_speaker_boost: true, speed: 0.93 } };
   }
   if (emo === 'angry') {
-    const clean = t.endsWith('!') ? t : `${t}!`;
-    const withAngry = /^(아|야|뭐|정말|진짜)/.test(clean) ? clean : `아, 진짜... ${clean}`;
-    return { text: withAngry, rate: '-2%', settings: { stability: 0.28, similarity_boost: 0.88, style: 0.92, use_speaker_boost: true, speed: 0.95 } };
+    return { text: t, rate: '-2%', settings: { stability: 0.32, similarity_boost: 0.88, style: 0.78, use_speaker_boost: true, speed: 0.96 } };
   }
   if (emo === 'surprised' || (emo === 'auto' && /(어머|세상에|정말\?|진짜\?|대박|헐|깜짝|설마|와!|\?!|!!)/.test(t))) {
-    const withSurprise = /^(어머|세상에|와|헐|대박|정말|진짜)/.test(t) ? t : `어머, 정말요?! ... ${t}`;
-    return { text: withSurprise, rate: '-5%', settings: { stability: 0.20, similarity_boost: 0.85, style: 0.92, use_speaker_boost: true, speed: 0.92 } };
+    return { text: t, rate: '-4%', settings: { stability: 0.26, similarity_boost: 0.85, style: 0.76, use_speaker_boost: true, speed: 0.94 } };
   }
   if (emo === 'sad' || (emo === 'auto' && /(슬퍼|눈물|울|아파|아프|힘들|속상|죄송|미안|실망|걱정|큰일)/.test(t))) {
-    const withSad = t.replace(/([,.!?])\s*/g, '$1... ');
-    return { text: `아... ${withSad}`, rate: '-10%', settings: { stability: 0.30, similarity_boost: 0.85, style: 0.78, use_speaker_boost: true, speed: 0.85 } };
+    return { text: t, rate: '-8%', settings: { stability: 0.38, similarity_boost: 0.85, style: 0.60, use_speaker_boost: true, speed: 0.88 } };
   }
   if (emo === 'sympathy' || (emo === 'auto' && /(괜찮|힘내|수고|안타깝|위로|고생|천천히|다행)/.test(t))) {
-    const withSympathy = /^(아이고|어휴|괜찮|힘내)/.test(t) ? t : `아이고... ${t}`;
-    return { text: withSympathy, rate: '-8%', settings: { stability: 0.38, similarity_boost: 0.85, style: 0.65, use_speaker_boost: true, speed: 0.87 } };
+    return { text: t, rate: '-6%', settings: { stability: 0.44, similarity_boost: 0.85, style: 0.50, use_speaker_boost: true, speed: 0.90 } };
   }
   if (emo === 'serious' || (emo === 'auto' && /(조심|주의|위험|금지|반드시|중요|빨리|안 돼|절대)/.test(t))) {
-    return { text: t.replace(/([,.])\s*/g, '$1... '), rate: '-7%', settings: { stability: 0.52, similarity_boost: 0.88, style: 0.70, use_speaker_boost: true, speed: 0.90 } };
+    return { text: t, rate: '-5%', settings: { stability: 0.54, similarity_boost: 0.88, style: 0.58, use_speaker_boost: true, speed: 0.92 } };
   }
-  return { text: t, rate: '-6%', settings: { stability: 0.34, similarity_boost: 0.85, style: 0.55, use_speaker_boost: true, speed: 0.90 } };
+  return { text: t, rate: '-5%', settings: { stability: 0.38, similarity_boost: 0.85, style: 0.48, use_speaker_boost: true, speed: 0.92 } };
 }
 
 export async function synthesizeDialogue({ turns, modelId = DEFAULT_MODEL_ID, style = 'natural_conversation' }) {
