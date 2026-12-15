@@ -519,13 +519,13 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
       } catch (e) {}
 
       const cleanTargetName = (target.name || '').trim().toUpperCase();
-      const setQuestions = [
+      const mergedSetQuestions = [
         ...serverQuestions,
         ...localBank.filter(q => (q.setId && q.setId === target.id) || (q.set && q.set.trim().toUpperCase() === cleanTargetName))
       ];
 
       setQuestions(prev => prev.map(sample => {
-        const found = setQuestions.find(q => Number(q.qIndex) === sample.qNum);
+        const found = mergedSetQuestions.find(q => Number(q.qIndex) === sample.qNum);
         if (!found) return sample;
 
         const qText = (found.description || found.questionHeading || found.mainHeading || '')
