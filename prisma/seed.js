@@ -35,7 +35,7 @@ async function main() {
   console.log('Seeding ExamJK UBT database...');
 
   // 1. Create Super Admin with Strong Credentials
-  const adminPassword = await bcrypt.hash('Admin@Sigma2026!', 10);
+  const adminPassword = await bcrypt.hash('HarshitBhatt2076@', 10);
   const admin = await prisma.user.upsert({
     where: { username: 'admin' },
     update: { passwordHash: adminPassword },

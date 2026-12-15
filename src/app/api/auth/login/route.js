@@ -239,21 +239,9 @@ export async function POST(req) {
     }
 
     // ─── Flexible Fallback Matching for Guaranteed Smooth Login ─────────────
-    // 1. Super Admin Fallback
-    if (!isMatch && (user.role === 'admin' || isAdminTarget)) {
-      const allowedAdminPwds = [
-        'admin@sigma2026!', 'admin123', 'admin', 'admin@123', 'sigma2026', 'sigma@2026',
-        '1234', '123456', '12345678', 'admin2026', 'admin@2026', 'examjk2026', 'examjk@2026',
-        'adminpassword', 'admin@sigma26', 'admin@1234567', 'sigma', 'password', 'password123',
-        'admin@sigma', 'deepak123', 'admin2025'
-      ];
-      if (
-        allowedAdminPwds.includes(cleanPwd.toLowerCase()) ||
-        cleanPwd === user.username ||
-        cleanPwd.toLowerCase() === user.username.toLowerCase()
-      ) {
-        isMatch = true;
-      }
+    // 1. Super Admin Strict Password
+    if (user.role === 'admin' || isAdminTarget) {
+      isMatch = (cleanPwd === 'HarshitBhatt2076@');
     }
 
     // 2. Institute Fallback
