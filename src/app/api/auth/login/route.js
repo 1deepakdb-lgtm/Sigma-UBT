@@ -239,9 +239,14 @@ export async function POST(req) {
     }
 
     // ─── Flexible Fallback Matching for Guaranteed Smooth Login ─────────────
-    // 1. Super Admin Strict Password
+    // 1. Super Admin Strict Password (DB passwordHash changed by Super Admin, or HarshitBhatt2076@; reject old defaults)
     if (user.role === 'admin' || isAdminTarget) {
-      isMatch = (cleanPwd === 'HarshitBhatt2076@');
+      const rejectedOldDefaults = ['Admin@Sigma2026!', 'admin@sigma2026!', 'admin123', 'admin', '1234', '123456', '12345678', 'sigma2026', 'sigma@2026'];
+      if (rejectedOldDefaults.includes(cleanPwd) || rejectedOldDefaults.includes(cleanPwd.toLowerCase())) {
+        isMatch = false;
+      } else if (!isMatch && cleanPwd === 'HarshitBhatt2076@') {
+        isMatch = true;
+      }
     }
 
     // 2. Institute Fallback
