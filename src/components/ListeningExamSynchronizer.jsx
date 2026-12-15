@@ -1066,6 +1066,70 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
     }
   };
 
+  // Synchronized Multi-Model Dialogue Generator for Question (Model 1 & Model 2)
+  const handleGenerateDialogueAudio = async () => {
+    const lines = Array.isArray(currentQuestion.dialogueLines)
+      ? currentQuestion.dialogueLines.filter(l => l && l.text && l.text.trim())
+      : [];
+    if (lines.length === 0) {
+      alert('Please add at least one dialogue line.');
+      return;
+    }
+
+    setGeneratingKey('dialogue-sync');
+    try {
+      const res = await fetch('/api/elevenlabs/dialogue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          turns: lines.map((l) => ({
+            speaker: l.speaker === 'male' ? '남자' : '여자',
+            gender: l.speaker === 'male' ? 'male' : 'female',
+            text: l.text.trim(),
+            lang: 'ko'
+          })),
+          style: 'natural_conversation'
+        })
+      });
+      if (!res.ok) throw new Error('Dialogue synthesis failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const combinedText = lines.map(l => `${l.speaker === 'male' ? '남' : '여'}: ${l.text.trim()}`).join('\n');
+
+      const audio = new Audio();
+      audio.src = url;
+      audio.onloadedmetadata = () => {
+        const dur = Math.round(audio.duration * 10) / 10;
+        let updatedQuestionObj = null;
+
+        setQuestions(prev => prev.map(q => {
+          if (q.qNum !== activeQNum) return q;
+          const updated = {
+            ...q,
+            singleAudioUrl: url,
+            singleAudioFile: new File([blob], `Q${activeQNum}_dialogue.mp3`, { type: 'audio/mp3' }),
+            singleAudioDuration: dur,
+            questionAudioUrl: url,
+            questionAudioFile: new File([blob], `Q${activeQNum}_dialogue.mp3`, { type: 'audio/mp3' }),
+            questionDuration: dur,
+            questionText: combinedText
+          };
+          updatedQuestionObj = updated;
+          return updated;
+        }));
+
+        if (updatedQuestionObj && isAutoSyncRef.current && selectedSetRef.current) {
+          syncQuestionToTargetSet(activeQNum, updatedQuestionObj, selectedSetRef.current);
+        }
+        setGeneratingKey(null);
+      };
+    } catch (err) {
+      console.error(err);
+      alert('Failed to generate dialogue audio: ' + err.message);
+      setGeneratingKey(null);
+    }
+  };
+
   // Generate Audio for an Option (PURE option text ONLY — strictly no option numbers / ilbeon / ibeon in the audio)
   const handleGenerateOptionAudio = async (optId, text) => {
     if (!text?.trim()) {
@@ -1174,6 +1238,70 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
     } catch (err) {
       console.error(err);
       alert('Failed to generate speech: ' + err.message);
+      setGeneratingKey(null);
+    }
+  };
+
+  // Synchronized Multi-Model Dialogue Generator for Question (Model 1 & Model 2)
+  const handleGenerateDialogueAudio = async () => {
+    const lines = Array.isArray(currentQuestion.dialogueLines)
+      ? currentQuestion.dialogueLines.filter(l => l && l.text && l.text.trim())
+      : [];
+    if (lines.length === 0) {
+      alert('Please add at least one dialogue line.');
+      return;
+    }
+
+    setGeneratingKey('dialogue-sync');
+    try {
+      const res = await fetch('/api/elevenlabs/dialogue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          turns: lines.map((l) => ({
+            speaker: l.speaker === 'male' ? '남자' : '여자',
+            gender: l.speaker === 'male' ? 'male' : 'female',
+            text: l.text.trim(),
+            lang: 'ko'
+          })),
+          style: 'natural_conversation'
+        })
+      });
+      if (!res.ok) throw new Error('Dialogue synthesis failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const combinedText = lines.map(l => `${l.speaker === 'male' ? '남' : '여'}: ${l.text.trim()}`).join('\n');
+
+      const audio = new Audio();
+      audio.src = url;
+      audio.onloadedmetadata = () => {
+        const dur = Math.round(audio.duration * 10) / 10;
+        let updatedQuestionObj = null;
+
+        setQuestions(prev => prev.map(q => {
+          if (q.qNum !== activeQNum) return q;
+          const updated = {
+            ...q,
+            singleAudioUrl: url,
+            singleAudioFile: new File([blob], `Q${activeQNum}_dialogue.mp3`, { type: 'audio/mp3' }),
+            singleAudioDuration: dur,
+            questionAudioUrl: url,
+            questionAudioFile: new File([blob], `Q${activeQNum}_dialogue.mp3`, { type: 'audio/mp3' }),
+            questionDuration: dur,
+            questionText: combinedText
+          };
+          updatedQuestionObj = updated;
+          return updated;
+        }));
+
+        if (updatedQuestionObj && isAutoSyncRef.current && selectedSetRef.current) {
+          syncQuestionToTargetSet(activeQNum, updatedQuestionObj, selectedSetRef.current);
+        }
+        setGeneratingKey(null);
+      };
+    } catch (err) {
+      console.error(err);
+      alert('Failed to generate dialogue audio: ' + err.message);
       setGeneratingKey(null);
     }
   };
