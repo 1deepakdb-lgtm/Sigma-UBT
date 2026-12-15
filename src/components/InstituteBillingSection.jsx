@@ -3689,7 +3689,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   });
 
   return (
-    <div style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible" }}>
+    <div className="billing-copy-allowed" style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible", userSelect: "text", WebkitUserSelect: "text" }}>
       {/* Print CSS - Strictly renders the clean Bill Pad layout or Expense Sheet fixed to Letter size */}
       <style dangerouslySetInnerHTML={{
         __html: `
@@ -3818,6 +3818,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           border-color: #7f1d1d !important;
           box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.45) !important;
           text-align: center !important;
+        }
+        .billing-copy-allowed, .billing-copy-allowed * {
+          user-select: text !important;
+          -webkit-user-select: text !important;
         }
         .paid-amount-red-input::placeholder {
           color: rgba(255, 255, 255, 0.85) !important;
@@ -6872,7 +6876,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                       <select
                         value={getFilteredCourses().includes(form.courseDetail) ? form.courseDetail : "Other"}
-                        disabled={form.isExistingStudent && !form.isEditingExistingBill}
+                        disabled={(form.isExistingStudent || form.isEditingExistingBill) && billingRole !== "admin"}
                         onChange={(e) => {
                           const val = e.target.value;
                           if (val === "Other") {
@@ -6888,7 +6892,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           padding: "0 10px",
                           borderRadius: "5px",
                           border: "2px solid #2563eb",
-                          backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
+                          backgroundColor: ((form.isExistingStudent || form.isEditingExistingBill) && billingRole !== "admin") ? "#f1f5f9" : "white",
                           fontWeight: "bold",
                           fontSize: "13px",
                           boxSizing: "border-box"
@@ -6905,7 +6909,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         required
                         placeholder="Type custom course details or edit selected course..."
                         value={form.courseDetail}
-                        readOnly={form.isExistingStudent && !form.isEditingExistingBill}
+                        readOnly={(form.isExistingStudent || form.isEditingExistingBill) && billingRole !== "admin"}
                         onChange={(e) => setForm({ ...form, courseDetail: e.target.value.toUpperCase() })}
                         style={{
                           textTransform: 'uppercase',
@@ -6915,7 +6919,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           padding: "0 10px",
                           borderRadius: "5px",
                           border: "1px solid #cbd5e1",
-                          backgroundColor: (form.isExistingStudent && !form.isEditingExistingBill) ? "#f1f5f9" : "white",
+                          backgroundColor: ((form.isExistingStudent || form.isEditingExistingBill) && billingRole !== "admin") ? "#f1f5f9" : "white",
                           fontSize: "13px",
                           boxSizing: "border-box",
                           fontWeight: "bold"
@@ -7274,37 +7278,40 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       alignItems: "flex-end",
                       marginBottom: "14px"
                     }}>
-                      {/* 1. Course Gross Fee (Read-Only / Locked to Default Fee Structure) */}
+                      {/* 1. Course Gross Fee (Editable by Admin Only) */}
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                           <label style={{ fontSize: "11px", fontWeight: "bold", color: "#166534", textTransform: "uppercase" }}>
                             Course Fee (Gross)
                           </label>
                         </div>
-                        <div style={{ position: "relative", display: "flex", alignItems: "center", cursor: "not-allowed" }}>
+                        <div style={{ position: "relative", display: "flex", alignItems: "center", cursor: billingRole === "admin" ? "text" : "not-allowed" }}>
                           <span style={{ position: "absolute", left: "10px", fontSize: "12px", fontWeight: "bold", color: "#64748b", pointerEvents: "none" }}>Rs.</span>
                           <input
                             type="number"
                             min="0"
                             step="100"
                             placeholder="0"
-                            readOnly
-                            disabled
-                            tabIndex={-1}
+                            readOnly={billingRole !== "admin"}
+                            disabled={billingRole !== "admin"}
+                            tabIndex={billingRole === "admin" ? 0 : -1}
                             value={form.grossFee == 0 ? '' : form.grossFee}
+                            onChange={(e) => {
+                              if (billingRole !== "admin") return;
+                              setForm(prev => ({ ...prev, grossFee: e.target.value === "" ? 0 : Number(e.target.value) }));
+                            }}
                             style={{
                               width: "100%",
                               height: "44px",
                               padding: "0 10px 0 34px",
                               borderRadius: "6px",
-                              border: "1.5px solid #e2e8f0",
-                              backgroundColor: "#f8fafc",
+                              border: billingRole === "admin" ? "1.5px solid #2563eb" : "1.5px solid #e2e8f0",
+                              backgroundColor: billingRole === "admin" ? "#ffffff" : "#f8fafc",
                               boxSizing: "border-box",
                               fontWeight: "bold",
                               fontSize: "14px",
-                              color: "#64748b",
-                              pointerEvents: "none",
-                              userSelect: "none"
+                              color: billingRole === "admin" ? "#0f172a" : "#64748b",
+                              pointerEvents: billingRole === "admin" ? "auto" : "none"
                             }}
                           />
                         </div>
