@@ -302,6 +302,32 @@ function stripId3Header(buffer) {
  * Takes an array of turns: [{ speaker: 'A', text: '...', voiceProfileId: 'ko-female-1', modelId: '...' }, ...]
  * Returns a unified conversation audio buffer.
  */
+function detectDialogueEmotion(text = '') {
+  const t = String(text || '');
+  // Laughing / Happy / Joyful
+  if (/(하하|히히|호호|ㅋㅋ|ㅎㅎ|웃|기뻐|행복|축하|좋아|반가|신나|재미|즐거)/.test(t)) {
+    return { stability: 0.30, similarity_boost: 0.85, style: 0.75, use_speaker_boost: true };
+  }
+  // Surprised / Astonished
+  if (/(어머|세상에|정말\?|진짜\?|대박|헐|깜짝|설마|와!|\?!|!!)/.test(t)) {
+    return { stability: 0.26, similarity_boost: 0.85, style: 0.82, use_speaker_boost: true };
+  }
+  // Sad / Crying / Apologetic
+  if (/(슬퍼|눈물|울|아파|아프|힘들|속상|죄송|미안|실망|걱정|큰일)/.test(t)) {
+    return { stability: 0.42, similarity_boost: 0.85, style: 0.58, use_speaker_boost: true };
+  }
+  // Sympathy / Warm Comforting
+  if (/(괜찮|힘내|수고|안타깝|위로|고생|천천히|다행)/.test(t)) {
+    return { stability: 0.48, similarity_boost: 0.85, style: 0.48, use_speaker_boost: true };
+  }
+  // Serious / Warning / Urgent
+  if (/(조심|주의|위험|금지|반드시|중요|빨리|안 돼|절대)/.test(t)) {
+    return { stability: 0.56, similarity_boost: 0.88, style: 0.62, use_speaker_boost: true };
+  }
+  // Expressive Natural Conversation default
+  return { stability: 0.38, similarity_boost: 0.85, style: 0.48, use_speaker_boost: true };
+}
+
 export async function synthesizeDialogue({ turns, modelId = DEFAULT_MODEL_ID, style = 'natural_conversation' }) {
   if (!Array.isArray(turns) || turns.length === 0) {
     throw new Error('Dialogue turns must be a non-empty array.');
@@ -320,12 +346,14 @@ export async function synthesizeDialogue({ turns, modelId = DEFAULT_MODEL_ID, st
     let buf = null;
 
     try {
+      const emotionSettings = turn.customSettings || detectDialogueEmotion(turn.text);
       const res = await synthesizeElevenLabs({
         text: turn.text,
         voiceProfileId: voiceProfId,
         gender: turn.gender || voiceProf?.gender || (turn.speaker === 'A' ? 'female' : 'male'),
         modelId: turn.modelId || modelId,
         style: turn.style || style,
+        customSettings: emotionSettings,
         pitch: turn.pitch || voiceProf?.pitch || '+0Hz',
         rate: turn.rate || voiceProf?.rate || '+0%',
         voice: turn.voice || voiceProf?.voice || ''
