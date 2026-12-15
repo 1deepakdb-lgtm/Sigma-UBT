@@ -89,7 +89,7 @@ export async function GET(req) {
           contactNumber: '9768444902, 9806100148',
           email: 'examjkedu@gmail.com',
           panVatNumber: '616838513',
-          logoUrl: inst?.logoUrl || '/logo.png',
+          logoUrl: inst?.logoUrl || '/examjk-logo.png',
           stampUrl: '',
           editCount: 0,
           isLocked: false
@@ -951,7 +951,7 @@ export async function PUT(req) {
           contactNumber: body.contactNumber || '9768444902, 9806100148',
           email: body.email || 'examjkedu@gmail.com',
           panVatNumber: body.panVatNumber || '616838513',
-          logoUrl: body.logoUrl || '/logo.png',
+          logoUrl: body.logoUrl || '/examjk-logo.png',
           stampUrl: body.stampUrl || '',
           googleSheetUrl: body.googleSheetUrl || '',
           ownerEmail: body.ownerEmail || '',

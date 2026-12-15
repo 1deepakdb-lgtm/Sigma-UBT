@@ -1895,8 +1895,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       if (res.ok) {
         const data = await res.json();
         if (data.profile) {
-          setProfile(data.profile);
-          localStorage.setItem(`instituteBillingProfile_${instKey}`, JSON.stringify(data.profile));
+          setProfile(prev => {
+            const safeLogo = (data.profile.logoUrl && data.profile.logoUrl !== "/logo.png")
+              ? data.profile.logoUrl
+              : (prev?.logoUrl || "/examjk-logo.png");
+            const nextProf = { ...data.profile, logoUrl: safeLogo };
+            try { localStorage.setItem(`instituteBillingProfile_${instKey}`, JSON.stringify(nextProf)); } catch {}
+            return nextProf;
+          });
           if (data.profile.googleSheetUrl && data.profile.googleSheetUrl.startsWith("http") && data.profile.googleSheetUrl !== "setup_done") {
             localStorage.setItem(`instituteGoogleSheetWebhook_${instKey}`, data.profile.googleSheetUrl.trim());
             localStorage.setItem("instituteGoogleSheetWebhook_default", data.profile.googleSheetUrl.trim());
