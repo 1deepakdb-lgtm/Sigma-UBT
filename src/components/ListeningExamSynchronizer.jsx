@@ -1194,12 +1194,18 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          turns: lines.map((l) => ({
-            speaker: l.speaker === 'male' ? '남자' : '여자',
-            gender: l.speaker === 'male' ? 'male' : 'female',
-            text: l.text.trim(),
-            lang: 'ko'
-          })),
+          turns: lines.map((l) => {
+            const profId = l.voiceProfileId || (l.speaker === 'male' ? 'ko-male-2' : 'ko-female-1');
+            const isMale = profId.includes('male') && !profId.includes('female');
+            return {
+              speaker: isMale ? '남자' : '여자',
+              gender: isMale ? 'male' : 'female',
+              voiceProfileId: profId,
+              emotion: l.emotion || 'auto',
+              text: l.text.trim(),
+              lang: 'ko'
+            };
+          }),
           style: 'natural_conversation'
         })
       });
@@ -2573,18 +2579,47 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
                   </div>
                 </div>
                 {(Array.isArray(currentQuestion.dialogueLines) ? currentQuestion.dialogueLines : []).map((line, lIdx) => (
-                  <div key={lIdx} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <div key={lIdx} style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <select
-                      value={line.speaker || 'female'}
+                      value={line.voiceProfileId || (line.speaker === 'male' ? 'ko-male-2' : 'ko-female-1')}
                       onChange={(e) => {
+                        const profId = e.target.value;
+                        const isMale = profId.includes('male') && !profId.includes('female');
                         const nextLines = [...currentQuestion.dialogueLines];
-                        nextLines[lIdx] = { ...nextLines[lIdx], speaker: e.target.value };
+                        nextLines[lIdx] = { ...nextLines[lIdx], voiceProfileId: profId, speaker: isMale ? 'male' : 'female' };
                         updateCurrentQuestion({ dialogueLines: nextLines }, false);
                       }}
                       style={{ padding: '6px 8px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: '700', backgroundColor: '#ffffff' }}
                     >
-                      <option value="female">Model 1 (Female)</option>
-                      <option value="male">Model 2 (Male)</option>
+                      <option value="ko-female-1">Female 1 (Ji-eun Warm)</option>
+                      <option value="ko-female-2">Female 2 (Seo-yeon Natural)</option>
+                      <option value="ko-female-3">Female 3 (Ha-na Bright)</option>
+                      <option value="ko-female-4">Female 4 (Su-jin Soft)</option>
+                      <option value="ko-female-5">Female 5 (Min-seo Clear)</option>
+                      <option value="ko-female-6">Female 6 (Yu-na Calm)</option>
+                      <option value="ko-male-1">Male 1 (Min-jun Calm)</option>
+                      <option value="ko-male-2">Male 2 (Jun-ho Deep)</option>
+                      <option value="ko-male-3">Male 3 (Do-hyun Expressive)</option>
+                      <option value="ko-male-4">Male 4 (Hyun-woo Warm)</option>
+                      <option value="ko-male-5">Male 5 (Tae-young Clear)</option>
+                      <option value="ko-male-6">Male 6 (Seung-min Mature)</option>
+                    </select>
+                    <select
+                      value={line.emotion || 'auto'}
+                      onChange={(e) => {
+                        const nextLines = [...currentQuestion.dialogueLines];
+                        nextLines[lIdx] = { ...nextLines[lIdx], emotion: e.target.value };
+                        updateCurrentQuestion({ dialogueLines: nextLines }, false);
+                      }}
+                      style={{ padding: '6px 8px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: '700', backgroundColor: '#ffffff' }}
+                    >
+                      <option value="auto">Auto Expression</option>
+                      <option value="laugh">😊 Laughing</option>
+                      <option value="angry">😠 Angry</option>
+                      <option value="sad">😢 Sad / Crying</option>
+                      <option value="sympathy">🤝 Sympathy</option>
+                      <option value="surprised">😲 Surprised</option>
+                      <option value="serious">😐 Serious</option>
                     </select>
                     <input
                       type="text"
