@@ -632,8 +632,6 @@ IconFile=https://raw.githubusercontent.com/favicon.ico
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <a
                       href="/api/downloads/ios-profile"
-                      target="_blank"
-                      rel="noopener noreferrer"
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
