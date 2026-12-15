@@ -92,7 +92,7 @@ export default function AiStudio({
     return Boolean(r === 'institute' && (hasEpsListeningStudioAccess(institutePackage) || canUpdateUbtListening));
   });
 
-  // Particular institute UBT listening update authority (Super Admin only grants this)
+  // Particular institute UBT listening update authority (Strictly SIGMA Education Korean Language Center only among institutes)
   const [hasUbtSyncAuthority, setHasUbtSyncAuthority] = useState(() => {
     const r = String(userRole || '').toLowerCase();
     if (r === 'student' || r === 'staff' || r === 'teacher') return false;
@@ -102,10 +102,16 @@ export default function AiStudio({
       if (pathname.includes('/student')) return false;
       if (pathname.startsWith('/admin')) return true;
       if (r === 'institute' || pathname.startsWith('/institute')) {
-        return Boolean(canUpdateUbtListening || localStorage.getItem('instituteCanUpdateUbtListening') === 'true');
+        const instName = (
+          localStorage.getItem('currentInstitute') ||
+          localStorage.getItem('instituteName') ||
+          localStorage.getItem('userName') ||
+          ''
+        ).toLowerCase();
+        return instName.includes('sigma');
       }
     }
-    return Boolean(r === 'institute' && canUpdateUbtListening);
+    return false;
   });
 
   const canUseListeningStudio = isSuperAdmin || hasInstituteListeningAccess || hasUbtSyncAuthority;

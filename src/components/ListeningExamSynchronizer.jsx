@@ -379,11 +379,9 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
   // Individual Option Generating state
   const [generatingKey, setGeneratingKey] = useState(null);
 
-  // UBT Set Update Authority: strictly Super Admin OR Particular Institute explicitly granted by Super Admin
+  // UBT Set Update Authority: strictly Super Admin OR SIGMA Education Korean Language Center only
   const canSyncToUbtSets = (() => {
     if (isSuperAdmin === true) return true;
-    if (canUpdateUbtSets === true) return true;
-    if (canUpdateUbtSets === false) return false;
     if (typeof window !== 'undefined') {
       const pathname = window.location.pathname || '';
       if (pathname.includes('/student')) return false;
@@ -391,14 +389,20 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
       const r = (localStorage.getItem('currentRole') || localStorage.getItem('role') || '').toLowerCase();
       if (r === 'admin' || r === 'superadmin') return true;
       if (r === 'institute' || pathname.startsWith('/institute')) {
-        return localStorage.getItem('instituteCanUpdateUbtListening') === 'true';
+        const instName = (
+          localStorage.getItem('currentInstitute') ||
+          localStorage.getItem('instituteName') ||
+          localStorage.getItem('userName') ||
+          ''
+        ).toLowerCase();
+        return instName.includes('sigma');
       }
     }
     return false;
   })();
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // TARGET EXAM SET INTEGRATION (MANUAL SAVE ONLY FOR AUTHORIZED USERS — NO AUTO-UPDATE)
+  // TARGET EXAM SET INTEGRATION (AUTO-UPDATE SELECTED QUESTION FOR AUTHORIZED USERS)
   // ─────────────────────────────────────────────────────────────────────────────
   const [availableSets, setAvailableSets] = useState([]);
   const [selectedSetId, setSelectedSetId] = useState('');
@@ -408,9 +412,9 @@ export default function ListeningExamSynchronizer({ instituteLanguage = 'korean'
   const [setSearchTerm, setSetSearchTerm] = useState('');
   const selectedSetRef = useRef(null);
   selectedSetRef.current = selectedSet;
-  // Auto-update from Listening Studio is permanently disabled
-  const isAutoSyncRef = useRef(false);
-  isAutoSyncRef.current = false;
+  // Auto-update selected question's listening & option audios in UBT set when authorized
+  const isAutoSyncRef = useRef(canSyncToUbtSets);
+  isAutoSyncRef.current = canSyncToUbtSets;
 
   // Load available Exam Sets ONLY when caller has UBT Update authority
   useEffect(() => {
