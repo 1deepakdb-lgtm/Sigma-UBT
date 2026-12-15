@@ -1904,8 +1904,19 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         }
         if (Array.isArray(data.bills)) {
           setBills(prev => {
-            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !data.bills.some(sb => sb.billNumber === b.billNumber));
-            const merged = [...pendingTemp, ...data.bills];
+            const prevSecMap = new Map();
+            prev.forEach(pb => {
+              if (pb.billingSection) {
+                if (pb.id) prevSecMap.set(pb.id, pb.billingSection);
+                if (pb.billNumber) prevSecMap.set(pb.billNumber, pb.billingSection);
+              }
+            });
+            const normalizedServer = data.bills.map(sb => ({
+              ...sb,
+              billingSection: sb.billingSection || prevSecMap.get(sb.id) || prevSecMap.get(sb.billNumber) || "Korean"
+            }));
+            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !normalizedServer.some(sb => sb.billNumber === b.billNumber || (sb.contactNumber && sb.contactNumber === b.contactNumber && sb.createdAt >= b.createdAt)));
+            const merged = [...pendingTemp, ...normalizedServer];
             try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(merged)); } catch {}
             return merged;
           });
@@ -1933,8 +1944,19 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       if (e.detail?.type === 'billing' && e.detail.data) {
         if (e.detail.data.bills && Array.isArray(e.detail.data.bills)) {
           setBills(prev => {
-            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !e.detail.data.bills.some(sb => sb.billNumber === b.billNumber));
-            const merged = [...pendingTemp, ...e.detail.data.bills];
+            const prevSecMap = new Map();
+            prev.forEach(pb => {
+              if (pb.billingSection) {
+                if (pb.id) prevSecMap.set(pb.id, pb.billingSection);
+                if (pb.billNumber) prevSecMap.set(pb.billNumber, pb.billingSection);
+              }
+            });
+            const normalizedServer = e.detail.data.bills.map(sb => ({
+              ...sb,
+              billingSection: sb.billingSection || prevSecMap.get(sb.id) || prevSecMap.get(sb.billNumber) || "Korean"
+            }));
+            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !normalizedServer.some(sb => sb.billNumber === b.billNumber || (sb.contactNumber && sb.contactNumber === b.contactNumber && sb.createdAt >= b.createdAt)));
+            const merged = [...pendingTemp, ...normalizedServer];
             try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(merged)); } catch {}
             return merged;
           });

@@ -14,7 +14,8 @@ async function ensureBillingColumns() {
     `ALTER TABLE BillRecord ADD COLUMN nextPaymentDays INTEGER;`,
     `ALTER TABLE BillRecord ADD COLUMN admittedDate TEXT;`,
     `ALTER TABLE BillRecord ADD COLUMN classTime TEXT;`,
-    `ALTER TABLE BillRecord ADD COLUMN parentName TEXT;`
+    `ALTER TABLE BillRecord ADD COLUMN parentName TEXT;`,
+    `ALTER TABLE BillRecord ADD COLUMN billingSection TEXT;`
   ];
   for (const q of queries) {
     try {
