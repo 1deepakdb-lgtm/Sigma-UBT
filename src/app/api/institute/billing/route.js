@@ -4,6 +4,8 @@ import { requireInstituteOrAdmin, requireInstituteAdmin } from '@/lib/rbac';
 import { reduceStockInternal } from './products/route';
 import { calculateCollectionsLedger, getKathmanduDateStr } from '@/lib/collectionsLedgerEngine';
 
+export const dynamic = 'force-dynamic';
+
 let isMigrationChecked = false;
 async function ensureBillingColumns() {
   if (isMigrationChecked) return;

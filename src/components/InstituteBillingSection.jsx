@@ -1903,8 +1903,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
           }
         }
         if (Array.isArray(data.bills)) {
-          setBills(data.bills);
-          localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(data.bills));
+          setBills(prev => {
+            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !data.bills.some(sb => sb.billNumber === b.billNumber));
+            const merged = [...pendingTemp, ...data.bills];
+            try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(merged)); } catch {}
+            return merged;
+          });
         }
         if (Array.isArray(data.expenses)) {
           setExpenses(data.expenses);
@@ -1928,10 +1932,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const handleBackgroundSync = (e) => {
       if (e.detail?.type === 'billing' && e.detail.data) {
         if (e.detail.data.bills && Array.isArray(e.detail.data.bills)) {
-          setBills(e.detail.data.bills);
-          try {
-            localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(e.detail.data.bills));
-          } catch (err) {}
+          setBills(prev => {
+            const pendingTemp = prev.filter(b => String(b.id || "").startsWith("temp_") && !e.detail.data.bills.some(sb => sb.billNumber === b.billNumber));
+            const merged = [...pendingTemp, ...e.detail.data.bills];
+            try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(merged)); } catch {}
+            return merged;
+          });
         }
         if (e.detail.data.profile) {
           setProfile(prev => ({ ...prev, ...e.detail.data.profile }));
