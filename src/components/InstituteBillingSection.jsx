@@ -3733,29 +3733,31 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     const txs = extractTransactionsFromBill(b);
 
-    // USER / STAFF: Everyday clean wiped bill record by default (fresh desk every morning)
-    if (billingRole === "user") {
-      if (userDayView === "today" && !searchQuery.trim()) {
-        const hasTodayActivity = txs.some(tx => (tx.date || bDate) === todayStr) || (bDate === todayStr);
-        if (!hasTodayActivity) return false;
-      }
-    } else {
-      // ADMIN: Timeframe and Month filter (Accounts for each transaction date)
-      if (adminTimeframe === "daily") {
-        const hasDailyTx = txs.some(tx => (tx.date || bDate) === todayStr) || (bDate === todayStr);
-        if (!hasDailyTx) return false;
-      } else if (adminTimeframe === "weekly") {
-        const hasWeeklyTx = txs.some(tx => (tx.date || bDate) >= oneWeekAgoStr) || (bDate >= oneWeekAgoStr);
-        if (!hasWeeklyTx) return false;
-      } else if (adminTimeframe === "monthly") {
-        const hasMonthlyTx = txs.some(tx => (tx.date || bDate).startsWith(selectedMonth)) || bDate.startsWith(selectedMonth);
-        if (!hasMonthlyTx) return false;
-      }
+    if (activeFilter !== "due") {
+      // USER / STAFF: Everyday clean wiped bill record by default (fresh desk every morning)
+      if (billingRole === "user") {
+        if (userDayView === "today" && !searchQuery.trim()) {
+          const hasTodayActivity = txs.some(tx => (tx.date || bDate) === todayStr) || (bDate === todayStr);
+          if (!hasTodayActivity) return false;
+        }
+      } else {
+        // ADMIN: Timeframe and Month filter (Accounts for each transaction date)
+        if (adminTimeframe === "daily") {
+          const hasDailyTx = txs.some(tx => (tx.date || bDate) === todayStr) || (bDate === todayStr);
+          if (!hasDailyTx) return false;
+        } else if (adminTimeframe === "weekly") {
+          const hasWeeklyTx = txs.some(tx => (tx.date || bDate) >= oneWeekAgoStr) || (bDate >= oneWeekAgoStr);
+          if (!hasWeeklyTx) return false;
+        } else if (adminTimeframe === "monthly") {
+          const hasMonthlyTx = txs.some(tx => (tx.date || bDate).startsWith(selectedMonth)) || bDate.startsWith(selectedMonth);
+          if (!hasMonthlyTx) return false;
+        }
 
-      // Payment Method filter (Accounts for each transaction method)
-      if (paymentMethodFilter !== "all") {
-        const hasMethod = txs.some(tx => (tx.paymentMethod || "Cash") === paymentMethodFilter) || ((b.paymentMethod || "Cash") === paymentMethodFilter);
-        if (!hasMethod) return false;
+        // Payment Method filter (Accounts for each transaction method)
+        if (paymentMethodFilter !== "all") {
+          const hasMethod = txs.some(tx => (tx.paymentMethod || "Cash") === paymentMethodFilter) || ((b.paymentMethod || "Cash") === paymentMethodFilter);
+          if (!hasMethod) return false;
+        }
       }
     }
 
@@ -6189,7 +6191,42 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: "6px 4px", color: "#2563eb", fontWeight: "bold", whiteSpace: "nowrap", fontSize: "10.5px", textAlign: "center" }}>{b.contactNumber}</td>
+                        <td style={{ padding: "6px 4px", color: "#2563eb", fontWeight: "bold", whiteSpace: "nowrap", fontSize: "10.5px", textAlign: "center" }}>
+                          <div>{b.contactNumber}</div>
+                          {(() => {
+                            const fLogs = getFollowupLogs(b);
+                            const tStr = new Date().toISOString().slice(0, 10);
+                            const tCalls = fLogs.calls.filter(c => c.date === tStr).length;
+                            const tWa = fLogs.whatsapps.filter(w => w.date === tStr).length;
+                            return (
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "4px", marginTop: "3px", flexWrap: "wrap" }}>
+                                <button
+                                  type="button"
+                                  title="Click to tick/log a phone call"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    logFollowupEvent(b, "call", `Call (${b.billNumber || ""})`);
+                                  }}
+                                  style={{
+                                    padding: "1px 5px",
+                                    borderRadius: "4px",
+                                    border: tCalls > 0 ? "1px solid #16a34a" : "1px solid #cbd5e1",
+                                    backgroundColor: tCalls > 0 ? "#dcfce7" : "#f8fafc",
+                                    color: tCalls > 0 ? "#166534" : "#475569",
+                                    fontSize: "9.5px",
+                                    fontWeight: "800",
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  {tCalls > 0 ? `✓ 📞 ${fLogs.calls.length} (${tCalls}d)` : `☐ 📞 ${fLogs.calls.length}`}
+                                </button>
+                                <span style={{ fontSize: "9.5px", color: "#0369a1", fontWeight: "700" }}>
+                                  💬 {fLogs.whatsapps.length}{tWa > 0 ? ` (${tWa}d)` : ""}
+                                </span>
+                              </div>
+                            );
+                          })()}
+                        </td>
                         <td style={{ padding: "6px 3px", textAlign: "center", whiteSpace: "nowrap" }}>
                           <span style={{
                             backgroundColor: b.paymentMethod === "Cash" ? "#f0fdf4" : b.paymentMethod === "Online Esewa" ? "#ecfdf5" : b.paymentMethod === "Online Khalti" ? "#faf5ff" : "#eff6ff",
