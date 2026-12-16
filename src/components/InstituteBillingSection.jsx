@@ -567,6 +567,46 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     } catch {}
     setReminderCooldownTick(t => t + 1);
   };
+
+  const getFollowupKey = (bill) => {
+    if (!bill) return "";
+    const phone = normalizeNepaliMobile(bill.contactNumber || "");
+    return `studentFollowupLogs_${instKey}_${phone || bill.id || bill.billNumber || bill.studentName}`;
+  };
+
+  const getFollowupLogs = (bill) => {
+    if (!bill || typeof window === "undefined") return { calls: [], whatsapps: [] };
+    void reminderCooldownTick;
+    try {
+      const raw = localStorage.getItem(getFollowupKey(bill));
+      const parsed = raw ? JSON.parse(raw) : null;
+      return {
+        calls: Array.isArray(parsed?.calls) ? parsed.calls : [],
+        whatsapps: Array.isArray(parsed?.whatsapps) ? parsed.whatsapps : []
+      };
+    } catch {
+      return { calls: [], whatsapps: [] };
+    }
+  };
+
+  const logFollowupEvent = (bill, type, label = "") => {
+    if (!bill || typeof window === "undefined") return;
+    const key = getFollowupKey(bill);
+    if (!key) return;
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const current = getFollowupLogs(bill);
+    const entry = { date: dateStr, time: timeStr, ts: Date.now(), label };
+    const updated = {
+      calls: type === "call" ? [entry, ...current.calls].slice(0, 100) : current.calls,
+      whatsapps: type === "whatsapp" ? [entry, ...current.whatsapps].slice(0, 100) : current.whatsapps
+    };
+    try {
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch {}
+    setReminderCooldownTick(t => t + 1);
+  };
   const [confirmPin, setConfirmPin] = useState("");
   const [pinChangeMsg, setPinChangeMsg] = useState("");
 
@@ -1201,6 +1241,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         }
 
         // 3. Open Direct WhatsApp in existing/new tab universally across all devices & browsers
+        logFollowupEvent(bill, "whatsapp", `Bill ${bill.billNumber || ""}`);
         if (!shareSuccess) {
           const opened = window.open(waUrl, "examjk_whatsapp_tab");
           if (!opened) {
@@ -2293,6 +2334,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       window.location.href = waUrl;
     }
     markReminderSent24h(bill);
+    logFollowupEvent(bill, "whatsapp", `Due Reminder (${bill.billNumber || ""})`);
   };
 
   // Handle WhatsApp search or input in form
@@ -4970,40 +5012,65 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     <span>{isPdfGenerating ? "Copying..." : "Send on WhatsApp"}</span>
                   </button>
 
-                  {/* 3. Send Next Payment Due Reminder (When remaining balance exists) */}
-                  {Number(selectedInvoice.dueAmount) > 0 && (() => {
+                  {/* 3. Send Next Payment Due Reminder (Hidden for 24h once sent today) */}
+                  {Number(selectedInvoice.dueAmount) > 0 && !isReminderSent24h(selectedInvoice) && (() => {
                     const cd = getPaymentCountdown(selectedInvoice);
                     const isUrgent = cd && (cd.daysRemaining <= 2 || cd.isOverdue || cd.isDueToday);
-                    const sent24h = isReminderSent24h(selectedInvoice);
                     return (
                       <button
-                        disabled={sent24h}
                         onClick={() => handleSendWhatsAppReminder(selectedInvoice)}
-                        title={sent24h ? "Reminder already sent (disabled for 24 hours)" : (isUrgent ? `Urgent Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send upcoming installment payment reminder via WhatsApp")}
+                        title={isUrgent ? `Urgent Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send upcoming installment payment reminder via WhatsApp"}
                         style={{
-                          backgroundColor: sent24h ? "#94a3b8" : (isUrgent ? "#ea580c" : "#f59e0b"),
+                          backgroundColor: isUrgent ? "#ea580c" : "#f59e0b",
                           color: "#ffffff",
-                          border: sent24h ? "1px solid #64748b" : (isUrgent ? "1px solid #c2410c" : "1px solid #d97706"),
+                          border: isUrgent ? "1px solid #c2410c" : "1px solid #d97706",
                           padding: "9px 16px",
                           borderRadius: "6px",
-                          cursor: sent24h ? "not-allowed" : "pointer",
+                          cursor: "pointer",
                           fontWeight: "bold",
                           fontSize: "13px",
                           display: "flex",
                           alignItems: "center",
                           gap: "6px",
-                          opacity: sent24h ? 0.75 : 1,
-                          boxShadow: sent24h ? "none" : (isUrgent ? "0 2px 8px rgba(234, 88, 12, 0.45)" : "0 2px 6px rgba(245, 158, 11, 0.35)"),
-                          animation: (!sent24h && isUrgent) ? "pulse 2s infinite" : "none"
+                          boxShadow: isUrgent ? "0 2px 8px rgba(234, 88, 12, 0.45)" : "0 2px 6px rgba(245, 158, 11, 0.35)",
+                          animation: isUrgent ? "pulse 2s infinite" : "none"
                         }}
                       >
                         <span>⏰</span>
                         <span>
-                          {sent24h ? "Reminder Sent (24h)" : (isUrgent ? `Reminder: ${cd ? cd.statusText : 'Due Soon'} (WhatsApp)` : "WhatsApp Due Reminder")}
+                          {isUrgent ? `Reminder: ${cd ? cd.statusText : 'Due Soon'} (WhatsApp)` : "WhatsApp Due Reminder"}
                         </span>
                       </button>
                     );
                   })()}
+
+                  {/* 3b. Call Student & Log Call Date/Count */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const phone = normalizeNepaliMobile(selectedInvoice.contactNumber);
+                      logFollowupEvent(selectedInvoice, "call", `Call (${selectedInvoice.billNumber || ""})`);
+                      if (phone && phone.length >= 10) {
+                        window.location.href = `tel:+977${phone}`;
+                      }
+                    }}
+                    style={{
+                      backgroundColor: "#0f766e",
+                      color: "#ffffff",
+                      border: "1px solid #115e59",
+                      padding: "9px 14px",
+                      borderRadius: "6px",
+                      cursor: "pointer",
+                      fontWeight: "bold",
+                      fontSize: "13px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px"
+                    }}
+                  >
+                    <span>📞</span>
+                    <span>Call ({getFollowupLogs(selectedInvoice).calls.length})</span>
+                  </button>
 
                   <button
                     onClick={() => handleDownloadSingleBillCSV(selectedInvoice)}
@@ -5088,6 +5155,45 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                     Create New Bill
                   </button>
                 </div>
+                {(() => {
+                  const logs = getFollowupLogs(selectedInvoice);
+                  const todayStr = new Date().toISOString().slice(0, 10);
+                  const todayCalls = logs.calls.filter(c => c.date === todayStr).length;
+                  const todayWa = logs.whatsapps.filter(w => w.date === todayStr).length;
+                  const combined = [
+                    ...logs.calls.map(c => ({ ...c, kind: "📞 Call" })),
+                    ...logs.whatsapps.map(w => ({ ...w, kind: "💬 WhatsApp" }))
+                  ].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                  return (
+                    <div style={{
+                      width: "100%",
+                      marginTop: "6px",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      backgroundColor: "rgba(255, 255, 255, 0.14)",
+                      border: "1px solid rgba(255, 255, 255, 0.25)",
+                      color: "#ffffff",
+                      fontSize: "12px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px"
+                    }}>
+                      <div style={{ display: "flex", gap: "14px", flexWrap: "wrap", fontWeight: "700" }}>
+                        <span>📞 Total Calls: {logs.calls.length} (Today: {todayCalls})</span>
+                        <span>💬 Total WhatsApp: {logs.whatsapps.length} (Today: {todayWa})</span>
+                      </div>
+                      {combined.length > 0 && (
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: "11px", opacity: 0.95 }}>
+                          {combined.slice(0, 8).map((item, idx) => (
+                            <span key={idx} style={{ backgroundColor: "rgba(15, 23, 42, 0.35)", padding: "2px 7px", borderRadius: "4px" }}>
+                              {item.kind}: {item.date} ({item.time})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* RIGHT SIDE: Receipt Details & Close Preview */}
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
