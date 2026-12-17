@@ -3776,6 +3776,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return true;
   });
 
+  if (activeFilter === "due") {
+    filteredBills.sort((a, b) => {
+      const aDate = String(a.nextPaymentDate || a.date || "9999-12-31");
+      const bDate = String(b.nextPaymentDate || b.date || "9999-12-31");
+      return aDate.localeCompare(bDate);
+    });
+  }
+
   return (
     <div className="billing-copy-allowed" style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible", userSelect: "text", WebkitUserSelect: "text" }}>
       {/* Print CSS - Strictly renders the clean Bill Pad layout or Expense Sheet fixed to Letter size */}
