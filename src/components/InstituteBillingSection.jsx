@@ -3776,13 +3776,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return true;
   });
 
-  if (activeFilter === "due") {
-    filteredBills.sort((a, b) => {
-      const aDate = String(a.nextPaymentDate || a.date || "9999-12-31");
-      const bDate = String(b.nextPaymentDate || b.date || "9999-12-31");
-      return aDate.localeCompare(bDate);
-    });
-  }
+  filteredBills.sort((a, b) => {
+    const aReg = String(a.admittedDate || a.firstPaymentDate || a.date || (a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : "0000-00-00"));
+    const bReg = String(b.admittedDate || b.firstPaymentDate || b.date || (b.createdAt ? new Date(b.createdAt).toISOString().slice(0, 10) : "0000-00-00"));
+    if (bReg !== aReg) return bReg.localeCompare(aReg);
+    return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  });
 
   return (
     <div className="billing-copy-allowed" style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible", userSelect: "text", WebkitUserSelect: "text" }}>
@@ -6210,7 +6209,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             <span style={{ display: "block", fontSize: "9px", color: "#e11d48", fontWeight: "800", textTransform: "uppercase" }}>Cancelled</span>
                           )}
                         </td>
-                        <td style={{ padding: "6px 4px", color: "#64748b", whiteSpace: "nowrap", fontSize: "10.5px", textAlign: "center" }}>{b.date}</td>
+                        <td style={{ padding: "6px 4px", color: "#64748b", whiteSpace: "nowrap", fontSize: "10.5px", textAlign: "center" }}>
+                          <div>{b.admittedDate || b.firstPaymentDate || b.date}</div>
+                          {b.updatedAt && b.createdAt && String(b.updatedAt).slice(0, 10) !== String(b.createdAt).slice(0, 10) && (
+                            <div style={{ fontSize: "9px", color: "#b45309", fontWeight: "700" }}>
+                              Edited: {String(b.updatedAt).slice(0, 10)}
+                            </div>
+                          )}
+                        </td>
                         <td style={{ padding: "6px 2px", textAlign: "center", whiteSpace: "nowrap" }}>
                           {(() => {
                             const admitStr = b.admittedDate || b.firstPaymentDate || (b.createdAt ? new Date(b.createdAt).toISOString().split('T')[0] : null);
