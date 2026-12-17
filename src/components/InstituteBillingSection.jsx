@@ -425,7 +425,10 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [billingRole, setBillingRole] = useState(() => {
     return userRole === "staff" ? "user" : "admin";
   });
-  const [activeStaffName, setActiveStaffName] = useState("");
+  const [activeStaffName, setActiveStaffName] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return sessionStorage.getItem("instituteBillingStaffName") || "";
+  });
   const [inactivityCountdown, setInactivityCountdown] = useState(30);
   const [autoLogoutNotice, setAutoLogoutNotice] = useState("");
   const lastActivityRef = useRef(Date.now());
@@ -1298,6 +1301,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       sessionStorage.setItem("instituteBillingUnlocked", "true");
       sessionStorage.setItem("instituteStudentsUnlocked", "true");
       sessionStorage.setItem("instituteBillingStaffUser", result.userId || uid);
+      sessionStorage.setItem("instituteBillingStaffName", result.userName || (isAdm ? "Admin" : uid));
       setLoginUserId("");
       setLoginPassword("");
       setAutoLogoutNotice("");
@@ -2599,9 +2603,21 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
   };
 
+  // Resolve logged-in Admin or Staff User name + ID for Bill Prepared By
+  const getCurrentBillingOperatorLabel = () => {
+    const ssName = typeof window !== "undefined" ? (sessionStorage.getItem("instituteBillingStaffName") || "") : "";
+    const ssUser = typeof window !== "undefined" ? (sessionStorage.getItem("instituteBillingStaffUser") || "") : "";
+    const lsUser = typeof window !== "undefined" ? (localStorage.getItem("currentUser") || "") : "";
+    const name = (activeStaffName || ssName || lsUser || "").trim();
+    const uid = (activeStaffUsername || ssUser || "").trim();
+    if (name && uid && name.toLowerCase() !== uid.toLowerCase()) {
+      return `${name} (${uid})`;
+    }
+    return name || uid || (billingRole === "admin" ? "Admin" : "Staff");
+  };
+
   // Reset bill form helper with package fee defaults
   const resetBillForm = () => {
-    const currentStaffName = (typeof window !== "undefined" && localStorage.getItem("currentUser")) || "";
     const rnd = getRandomClassTime();
     const defCourse = defaultCourse;
     const defPkg = (feeConfig && feeConfig.courseFees?.[defCourse]?.defaultPackage) || (feeConfig && feeConfig.defaultPackage) || "Full course";
@@ -2623,7 +2639,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       classTime: rnd.time,
       classTimePeriod: rnd.period,
       materials: [...defaultMaterials],
-      preparedBy: billingRole === "user" ? (currentStaffName || "") : ""
+      preparedBy: getCurrentBillingOperatorLabel()
     };
   };
 
@@ -3045,8 +3061,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       return;
     }
 
-    // preparedBy: blank typing as requested
-    const preparedByVal = form.preparedBy ? form.preparedBy.trim() : "";
+    // preparedBy: default to logged-in Admin/User name & ID
+    const preparedByVal = (form.preparedBy && form.preparedBy.trim()) ? form.preparedBy.trim() : getCurrentBillingOperatorLabel();
 
     const inWords = numberToRupeesInWords(paidAmt);
     const chosenPaymentMethod = form.paymentMethod === "Other"
@@ -3776,11 +3792,20 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return true;
   });
 
+  // Sort consistently by student's first/admitted date: recent (0d, 1d, 2d...) at TOP, oldest at BOTTOM
   filteredBills.sort((a, b) => {
     const getRegTs = (bill) => {
-      const raw = bill.admittedDate || bill.firstPaymentDate || bill.date || bill.createdAt;
-      const t = raw ? new Date(raw).getTime() : 0;
-      return Number.isFinite(t) ? t : 0;
+      const raw = bill.admittedDate || bill.firstPaymentDate || bill.date || (bill.createdAt ? new Date(bill.createdAt).toISOString().split('T')[0] : null);
+      if (!raw) return 0;
+      const str = String(raw).trim();
+      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])).getTime();
+      }
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return 0;
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
     };
     const diffTs = getRegTs(b) - getRegTs(a);
     if (diffTs !== 0) return diffTs;
@@ -5690,24 +5715,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                   paddingTop: "2px",
                   borderTop: "1px solid #000000"
                 }}>
-                  {/* Prepared By (Shows typed name or blank space for manual typing/signature) */}
+                  {/* Prepared By (Shows logged-in Admin/User name & ID) */}
                   <div style={{ textAlign: "center", width: "220px" }}>
                     <div style={{ height: "14px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                      {selectedInvoice.preparedBy ? (
-                        <span style={{ fontWeight: "900", fontSize: "13px", color: "#000000" }}>
-                          {selectedInvoice.preparedBy}
-                        </span>
-                      ) : (
-                        <span style={{ color: "#94a3b8", fontSize: "11px", fontStyle: "italic" }}>
-                          (Signature)
-                        </span>
-                      )}
+                      <span style={{ fontWeight: "900", fontSize: "13px", color: "#000000" }}>
+                        {selectedInvoice.preparedBy || getCurrentBillingOperatorLabel()}
+                      </span>
                     </div>
                     <div style={{ borderTop: "1px solid #000000", paddingTop: "2px", fontWeight: "bold", fontSize: "12px" }}>
                       Bill Prepared By
                     </div>
                     <div style={{ fontSize: "11px", color: "#475569" }}>
-                      {selectedInvoice.preparedBy ? selectedInvoice.preparedBy : "Staff / Accountant"}
+                      {selectedInvoice.preparedBy || getCurrentBillingOperatorLabel()}
                     </div>
                   </div>
 
