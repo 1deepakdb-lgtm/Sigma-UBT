@@ -548,6 +548,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
   });
   const [activeBillingSection, setActiveBillingSection] = useState("All");
+  const [pendingScope, setPendingScope] = useState("all"); // "all" | "weekly" | "monthly"
 
   const isReminderSent24h = (bill) => {
     if (!bill || typeof window === "undefined") return false;
@@ -3761,7 +3762,16 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       }
     }
 
-    if (activeFilter === "due") return Number(b.dueAmount) > 0;
+    if (activeFilter === "due") {
+      if (Number(b.dueAmount) <= 0) return false;
+      if (pendingScope === "weekly") {
+        return txs.some(tx => (tx.date || bDate) >= oneWeekAgoStr) || (bDate >= oneWeekAgoStr);
+      }
+      if (pendingScope === "monthly") {
+        return txs.some(tx => (tx.date || bDate).startsWith(selectedMonth)) || bDate.startsWith(selectedMonth);
+      }
+      return true;
+    }
     if (activeFilter === "full") return Number(b.dueAmount) <= 0;
     return true;
   });
@@ -6058,6 +6068,33 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                 >
                   Fully Paid
                 </button>
+                {activeFilter === "due" && (
+                  <div style={{ display: "flex", gap: "4px", alignItems: "center", marginLeft: "4px" }}>
+                    {[
+                      { id: "all", label: "All Pending" },
+                      { id: "weekly", label: "Weekly Pending" },
+                      { id: "monthly", label: "Monthly Pending" }
+                    ].map(sc => (
+                      <button
+                        key={sc.id}
+                        type="button"
+                        onClick={() => setPendingScope(sc.id)}
+                        style={{
+                          backgroundColor: pendingScope === sc.id ? "#b91c1c" : "#fee2e2",
+                          color: pendingScope === sc.id ? "#ffffff" : "#991b1b",
+                          border: "1px solid #fecaca",
+                          padding: "5px 9px",
+                          borderRadius: "5px",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                          fontSize: "11px"
+                        }}
+                      >
+                        {sc.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {billingRole === "admin" && (
                   <select
