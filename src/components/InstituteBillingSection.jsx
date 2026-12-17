@@ -3777,9 +3777,13 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   });
 
   filteredBills.sort((a, b) => {
-    const aReg = String(a.admittedDate || a.firstPaymentDate || a.date || (a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : "0000-00-00"));
-    const bReg = String(b.admittedDate || b.firstPaymentDate || b.date || (b.createdAt ? new Date(b.createdAt).toISOString().slice(0, 10) : "0000-00-00"));
-    if (bReg !== aReg) return bReg.localeCompare(aReg);
+    const getRegTs = (bill) => {
+      const raw = bill.admittedDate || bill.firstPaymentDate || bill.date || bill.createdAt;
+      const t = raw ? new Date(raw).getTime() : 0;
+      return Number.isFinite(t) ? t : 0;
+    };
+    const diffTs = getRegTs(b) - getRegTs(a);
+    if (diffTs !== 0) return diffTs;
     return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
   });
 
