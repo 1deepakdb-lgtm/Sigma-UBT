@@ -96,9 +96,13 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
       }
       if (data.user.role !== "admin" && instituteName) {
         const targetInst = instituteName.trim().toLowerCase();
+        const storedInstId = typeof window !== "undefined" ? (localStorage.getItem("currentInstituteId") || "").trim() : "";
+        const userInstId = (data.user.instituteId || data.user.institute?.id || "").trim();
         const userInstName = (data.user.instituteName || data.user.institute?.name || "").trim().toLowerCase();
         const userInstUname = (data.user.institute?.username || "").trim().toLowerCase();
-        if (userInstName && userInstName !== targetInst && userInstUname !== targetInst) {
+        const idMatches = storedInstId && userInstId && storedInstId === userInstId;
+        const nameMatches = userInstName === targetInst || userInstUname === targetInst;
+        if (!idMatches && !nameMatches && userInstName) {
           return { ok: false, error: "Access Denied: This ID belongs to a different institute." };
         }
       }
@@ -110,9 +114,6 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
         userId: data.user.username || uid,
         user: data.user
       };
-    }
-    if (res.status === 401) {
-      return { ok: false, error: data.error || "Invalid User ID or Password." };
     }
   } catch (err) {
     console.warn("Backend auth check error, falling back to shared credentials:", err);
