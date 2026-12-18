@@ -255,12 +255,16 @@
     <div class="loading-subtext" id="loading-subtext">कृपया एकछिन पर्खनुहोस्...</div>
   </div>
   <div class="loading-badge" id="offline-badge" style="display:none !important;"></div>
+  <a id="loading-download-btn" href="#" target="_blank" download style="display:none; margin-top:10px; padding:9px 18px; border-radius:8px; background:#1e293b; color:#38bdf8; border:1px solid #38bdf8; font-size:13px; font-weight:700; text-decoration:none;">⬇ Download / Open PDF Directly</a>
 </div>
 
 <div id="error-view">
   <div class="error-title">Unable to load document</div>
   <div class="error-desc" id="error-message">The requested PDF could not be displayed.</div>
-  <button class="retry-btn" onclick="location.reload()">Retry</button>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+    <button class="retry-btn" onclick="location.reload()">↻ Retry</button>
+    <a id="error-download-btn" class="retry-btn" href="#" target="_blank" download style="background-color:#16a34a; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center;">⬇ Download / Open PDF</a>
+  </div>
 </div>
 
 <div id="viewer-scroll-container">
@@ -333,10 +337,25 @@
     var loadingSubtext = document.getElementById('loading-subtext');
     var progressBarFill = document.getElementById('progress-bar-fill');
     var offlineBadge = document.getElementById('offline-badge');
+    var loadingDownloadBtn = document.getElementById('loading-download-btn');
     var errorView = document.getElementById('error-view');
     var errorMessage = document.getElementById('error-message');
+    var errorDownloadBtn = document.getElementById('error-download-btn');
     var container = document.getElementById('viewer-scroll-container');
     var zoomLayer = document.getElementById('viewer-zoom-layer');
+
+    if (rawUrl) {
+      var directHref = toAbsoluteUrl(rawUrl);
+      if (loadingDownloadBtn) loadingDownloadBtn.href = directHref;
+      if (errorDownloadBtn) errorDownloadBtn.href = directHref;
+    }
+
+    // Show direct download/open option on Smartboards if loading takes > 6 seconds
+    setTimeout(function() {
+      if (loadingView && loadingView.style.display !== 'none' && loadingDownloadBtn) {
+        loadingDownloadBtn.style.display = 'inline-block';
+      }
+    }, 6000);
 
     // Display formatted file name in loading screen
     if (loadingDocName && rawUrl) {
@@ -785,16 +804,19 @@
         var displayHeight = dims.height;
 
         var dpr = window.devicePixelRatio || 1;
-        // ULTRA-SHARP CLARITY ENGINE:
-        // Guarantees 100% razor-sharp, crystal-clear readability for Korean EPS-TOPIK book text, furigana & vocabulary.
-        // Backing scale dynamically adapts based on device profile (1.5x on low RAM <= 1.5GB, up to 2.5x-3.0x on HD/4K smartboards & Retina).
-        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
+        // ULTRA-SHARP CLARITY ENGINE (Smartboard-safe GPU memory cap):
+        // Prevents WebView / Mali / Adreno GPU blank-canvas OOM on 4K Smartboards while keeping razor-sharp text.
+        var uaStr = navigator.userAgent || '';
+        var isSmartboardOrTouch = /Android|iPhone|iPad|iPod|SmartTV|GoogleTV|HbbTV|Tizen|Web0S|SmartBoard|IFP|Maxhub|BenQ|ViewSonic|AOSP/i.test(uaStr) || (navigator.maxTouchPoints > 0 && window.innerWidth >= 900);
+        var backingScale = (isSmartboardOrTouch && displayWidth >= 1200)
+          ? Math.min(Math.max(dpr, 1.5), 2.0)
+          : Math.min(Math.max(dpr, 2.5), 3.0);
 
         var finalScale = (displayWidth / baseViewport.width) * backingScale;
 
-        // Hardware safety guard: 4096px on Android/iOS/Smartboard WebViews, 8192px on Desktop/Laptop for razor-sharp zoom
-        var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var maxDim = isTouchOS ? 4096 : 8192;
+        // Hardware safety guard: 3072px on Android/Smartboard WebViews, 4096px on iOS, 8192px on Desktop/Laptop
+        var isIOS = /iPhone|iPad|iPod/i.test(uaStr);
+        var maxDim = isSmartboardOrTouch ? (isIOS ? 4096 : 3072) : 8192;
         if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
           finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
         }
@@ -850,11 +872,14 @@
         wrapper.style.minHeight = displayHeight + 'px';
         wrapper.style.width = displayWidth + 'px';
         renderedPages.add(pageNum);
+        return true;
       } catch (err) {
         if (err && err.name === 'RenderingCancelledException') {
-          return; // Normal cancellation during rapid zoom changes
+          return false; // Normal cancellation during rapid zoom changes
         }
         console.warn('Page ' + pageNum + ' render notice:', err);
+        renderedPages.delete(pageNum);
+        return false;
       }
     }
 
@@ -1535,23 +1560,26 @@
 
       // Render first 2 visible pages immediately at full crisp quality, then reveal the document at once!
       // Remaining pages render smoothly on-demand via scroll/IntersectionObserver (prevents Smartboard & Mobile RAM crashes).
+      var initialOk = false;
       try {
         var initialBatch = [];
         for (var pInit = 1; pInit <= Math.min(totalPages, 2); pInit++) {
           var pWrapInit = document.getElementById('page-wrapper-' + pInit);
           if (pWrapInit) {
-            renderedPages.add(pInit);
-            initialBatch.push(renderPage(pInit, pWrapInit).catch(function() {}));
+            initialBatch.push(renderPage(pInit, pWrapInit).catch(function() { return false; }));
           }
         }
-        await Promise.all(initialBatch);
+        var results = await Promise.all(initialBatch);
+        initialOk = results.some(Boolean) || Boolean(zoomLayer.querySelector('canvas'));
       } catch (renderInitErr) {
         console.warn('Initial page render notice:', renderInitErr);
-      } finally {
-        if (loadingView) loadingView.style.display = 'none';
-        if (offlineBadge) offlineBadge.style.display = 'none';
-        updateVisiblePages();
       }
+      if (!initialOk) {
+        throw new Error('Smartboard canvas render failed');
+      }
+      if (loadingView) loadingView.style.display = 'none';
+      if (offlineBadge) offlineBadge.style.display = 'none';
+      updateVisiblePages();
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
