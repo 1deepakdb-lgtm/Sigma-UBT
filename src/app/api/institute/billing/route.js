@@ -648,7 +648,7 @@ export async function PUT(req) {
 
       const gross = Number(body.grossFee) >= 0 ? Number(body.grossFee) : (Number(existing.grossFee) || Number(existing.totalFee));
       const discPct = Number(body.discountPercent) >= 0 ? Number(body.discountPercent) : (Number(existing.discountPercent) || 0);
-      const discAmt = gross * (discPct / 100);
+      const discAmt = (body.discountAmount !== undefined && Number(body.discountAmount) >= 0) ? Number(body.discountAmount) : (gross * (discPct / 100));
       const total = Number(body.totalFee) >= 0 ? Number(body.totalFee) : Math.max(0, gross - discAmt);
       const paid = Number(body.paidAmount) >= 0 ? Number(body.paidAmount) : Number(existing.paidAmount || 0);
 

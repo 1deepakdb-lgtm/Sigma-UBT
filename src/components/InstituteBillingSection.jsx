@@ -3038,12 +3038,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const currentTotalFee = Number(form.totalFee);
     const paidAmt = Number(form.paidAmount);
 
-    if (isNaN(currentTotalFee) || currentTotalFee <= 0) {
+    if (isNaN(currentTotalFee) || (form.isEditingExistingBill ? currentTotalFee < 0 : currentTotalFee <= 0)) {
       alert("Please enter a valid Total Fee.");
       return;
     }
 
-    if (isNaN(paidAmt) || paidAmt <= 0) {
+    if (isNaN(paidAmt) || (form.isEditingExistingBill ? paidAmt < 0 : paidAmt <= 0)) {
       alert("Please enter a valid Paid Amount.");
       return;
     }
@@ -7549,7 +7549,28 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             value={form.grossFee == 0 ? '' : form.grossFee}
                             onChange={(e) => {
                               if (billingRole !== "admin") return;
-                              setForm(prev => ({ ...prev, grossFee: e.target.value === "" ? 0 : Number(e.target.value) }));
+                              const newGross = e.target.value === "" ? 0 : Math.max(0, Number(e.target.value) || 0);
+                              setForm(prev => {
+                                if (discountMode === "amt") {
+                                  const discAmt = Math.min(newGross, Math.max(0, Number(prev.discountAmount) || 0));
+                                  const discPct = newGross > 0 ? Math.round((discAmt / newGross) * 10000) / 100 : 0;
+                                  return {
+                                    ...prev,
+                                    grossFee: newGross,
+                                    discountAmount: discAmt,
+                                    discountPercent: discPct,
+                                    totalFee: Math.max(0, newGross - discAmt)
+                                  };
+                                }
+                                const discPct = Math.min(100, Math.max(0, Number(prev.discountPercent) || 0));
+                                const discAmt = Math.round(newGross * (discPct / 100));
+                                return {
+                                  ...prev,
+                                  grossFee: newGross,
+                                  discountAmount: discAmt,
+                                  totalFee: Math.max(0, newGross - discAmt)
+                                };
+                              });
                             }}
                             style={{
                               width: "100%",
@@ -7621,7 +7642,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           )}
                         </div>
 
-                        <div style={{ position: "relative", display: "flex", alignItems: "center", cursor: "not-allowed" }}>
+                        <div style={{ position: "relative", display: "flex", alignItems: "center", cursor: billingRole === "admin" ? "text" : "not-allowed" }}>
                           <span style={{ position: "absolute", left: "10px", fontWeight: "900", fontSize: "14px", color: "#dc2626", pointerEvents: "none" }}>
                             {discountMode === "amt" ? "- Rs." : "-"}
                           </span>
@@ -7630,27 +7651,55 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             min="0"
                             max={discountMode === "pct" ? "100" : (form.grossFee || "999999")}
                             placeholder="0"
-                            readOnly
-                            disabled
-                            tabIndex={-1}
+                            readOnly={billingRole !== "admin"}
+                            disabled={billingRole !== "admin"}
+                            tabIndex={billingRole === "admin" ? 0 : -1}
                             value={
                               discountMode === "amt"
                                 ? (form.discountAmount == 0 ? '' : form.discountAmount)
                                 : (form.discountPercent == 0 ? '' : form.discountPercent)
                             }
+                            onChange={(e) => {
+                              if (billingRole !== "admin") return;
+                              const raw = e.target.value === "" ? 0 : Number(e.target.value);
+                              if (isNaN(raw) || raw < 0) return;
+                              setDiscountUserEdited(true);
+                              setForm(prev => {
+                                const gross = Math.max(0, Number(prev.grossFee) || 0);
+                                if (discountMode === "amt") {
+                                  const discAmt = gross > 0 ? Math.min(gross, raw) : raw;
+                                  const discPct = gross > 0 ? Math.round((discAmt / gross) * 10000) / 100 : 0;
+                                  return {
+                                    ...prev,
+                                    discountAmount: discAmt,
+                                    discountPercent: discPct,
+                                    totalFee: Math.max(0, gross - discAmt)
+                                  };
+                                } else {
+                                  const discPct = Math.min(100, raw);
+                                  const discAmt = Math.round(gross * (discPct / 100));
+                                  return {
+                                    ...prev,
+                                    discountPercent: discPct,
+                                    discountAmount: discAmt,
+                                    totalFee: Math.max(0, gross - discAmt)
+                                  };
+                                }
+                              });
+                            }}
                             style={{
                               width: "100%",
                               height: "44px",
                               padding: discountMode === "amt" ? "0 12px 0 48px" : "0 26px 0 22px",
                               borderRadius: "6px",
-                              border: "1.5px solid #e2e8f0",
-                              backgroundColor: "#f8fafc",
+                              border: billingRole === "admin" ? "1.5px solid #dc2626" : "1.5px solid #e2e8f0",
+                              backgroundColor: billingRole === "admin" ? "#ffffff" : "#f8fafc",
                               boxSizing: "border-box",
                               fontWeight: "bold",
                               fontSize: "14px",
-                              color: "#64748b",
-                              pointerEvents: "none",
-                              userSelect: "none"
+                              color: billingRole === "admin" ? "#dc2626" : "#64748b",
+                              pointerEvents: billingRole === "admin" ? "auto" : "none",
+                              userSelect: billingRole === "admin" ? "auto" : "none"
                             }}
                           />
                           {discountMode === "pct" && (
@@ -7659,30 +7708,73 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         </div>
                       </div>
 
-                      {/* 3. Total Fee (Kept BEFORE Paid Amount) */}
+                      {/* 3. Total Fee (Kept BEFORE Paid Amount - Editable by Admin Only) */}
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                           <label style={{ fontSize: "11px", fontWeight: "900", color: "#1e3a8a", textTransform: "uppercase" }}>
                             Total Fee (Net)
                           </label>
                         </div>
-                        <div style={{
-                          width: "100%",
-                          height: "44px",
-                          padding: "0 8px",
-                          borderRadius: "6px",
-                          border: "2px solid #2563eb",
-                          backgroundColor: "#eff6ff",
-                          boxSizing: "border-box",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontWeight: "900",
-                          fontSize: "15px",
-                          color: "#1e40af"
-                        }}>
-                          {formatCurrency(form.totalFee || 0)}
-                        </div>
+                        {billingRole === "admin" ? (
+                          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                            <span style={{ position: "absolute", left: "10px", fontSize: "12px", fontWeight: "bold", color: "#1e40af", pointerEvents: "none" }}>Rs.</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="100"
+                              placeholder="0"
+                              value={form.totalFee == 0 ? '' : form.totalFee}
+                              onWheel={(e) => e.target.blur()}
+                              onChange={(e) => {
+                                const newTotal = e.target.value === "" ? 0 : Math.max(0, Number(e.target.value) || 0);
+                                setDiscountUserEdited(true);
+                                setForm(prev => {
+                                  const prevGross = Math.max(0, Number(prev.grossFee) || 0);
+                                  const nextGross = newTotal > prevGross ? newTotal : prevGross;
+                                  const discAmt = Math.max(0, nextGross - newTotal);
+                                  const discPct = nextGross > 0 ? Math.round((discAmt / nextGross) * 10000) / 100 : 0;
+                                  return {
+                                    ...prev,
+                                    grossFee: nextGross,
+                                    discountAmount: discAmt,
+                                    discountPercent: discPct,
+                                    totalFee: newTotal
+                                  };
+                                });
+                              }}
+                              style={{
+                                width: "100%",
+                                height: "44px",
+                                padding: "0 10px 0 34px",
+                                borderRadius: "6px",
+                                border: "2px solid #2563eb",
+                                backgroundColor: "#eff6ff",
+                                boxSizing: "border-box",
+                                fontWeight: "900",
+                                fontSize: "15px",
+                                color: "#1e40af"
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div style={{
+                            width: "100%",
+                            height: "44px",
+                            padding: "0 8px",
+                            borderRadius: "6px",
+                            border: "2px solid #2563eb",
+                            backgroundColor: "#eff6ff",
+                            boxSizing: "border-box",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontWeight: "900",
+                            fontSize: "15px",
+                            color: "#1e40af"
+                          }}>
+                            {formatCurrency(form.totalFee || 0)}
+                          </div>
+                        )}
                       </div>
 
                       {/* 4. Enter Paid Amount * (Simple Green Background) */}
