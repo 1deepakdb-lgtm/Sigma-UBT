@@ -712,7 +712,9 @@ export async function PUT(req) {
       const verifiedDue = Math.max(0, total - verifiedPaid);
 
       let updatedBill;
+      const requestedBillNumber = body.billNumber ? cleanStr(String(body.billNumber)) : existing.billNumber;
       const baseEditData = {
+        billNumber: requestedBillNumber || existing.billNumber,
         date: effectiveBillDate, // Main Admin updated billing date or existing date
         studentName: body.studentName ? cleanStr(body.studentName) : existing.studentName,
         address: body.address !== undefined ? cleanStr(body.address) : existing.address,

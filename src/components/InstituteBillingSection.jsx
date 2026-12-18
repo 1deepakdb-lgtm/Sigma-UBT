@@ -2375,13 +2375,14 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         ...prev,
         isExistingStudent: true,
         existingBillNumber: existing.billNumber,
+        manualBillNumber: existing.billNumber || "",
         studentName: existing.studentName,
         address: existing.address || "",
         contactNumber: cleanDigits,
         parentName: existing.parentName || "",
         parentNumber: existing.parentNumber ? normalizeNepaliMobile(existing.parentNumber) : "",
-        classTime: existing.classTime ? existing.classTime.replace(/\s*(AM|PM)/i, '').trim() : "",
-        classTimePeriod: (existing.classTime && existing.classTime.toUpperCase().includes("PM")) ? "PM" : "AM",
+        classTime: existing.classTime ? existing.classTime.trim() : "",
+        classTimePeriod: (existing.classTime && /am|pm/i.test(existing.classTime)) ? "" : "AM",
         courseDetail: existing.courseDetail,
         coursePackage: existing.coursePackage,
         grossFee: existing.grossFee || existing.totalFee,
@@ -2764,14 +2765,16 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     setForm({
       id: bill.id,
       billNumber: bill.billNumber,
+      existingBillNumber: bill.billNumber || "",
+      manualBillNumber: bill.billNumber || "",
       date: bill.date,
       studentName: bill.studentName,
       address: bill.address || "",
       contactNumber: normalizeNepaliMobile(bill.contactNumber),
       parentName: bill.parentName || "",
       parentNumber: bill.parentNumber ? normalizeNepaliMobile(bill.parentNumber) : "",
-      classTime: bill.classTime ? bill.classTime.replace(/\s*(AM|PM)/i, '').trim() : "",
-      classTimePeriod: (bill.classTime && bill.classTime.toUpperCase().includes("PM")) ? "PM" : "AM",
+      classTime: bill.classTime ? bill.classTime.trim() : "",
+      classTimePeriod: (bill.classTime && /am|pm/i.test(bill.classTime)) ? "" : "AM",
       courseDetail: bill.courseDetail,
       coursePackage: bill.coursePackage,
       paymentSystem: bill.paymentSystem || "Full Payment",
@@ -3069,8 +3072,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       ? (form.customPaymentMethod && form.customPaymentMethod.trim() ? form.customPaymentMethod.trim() : "Other")
       : (form.paymentMethod || "Cash");
 
-    const fullClassTime = (form.classTime && form.classTime.trim())
-      ? `${form.classTime.trim()} ${form.classTimePeriod || "AM"}`
+    const trimmedClassTime = (form.classTime || "").trim();
+    const fullClassTime = trimmedClassTime
+      ? (/am|pm/i.test(trimmedClassTime) ? trimmedClassTime : (form.classTimePeriod ? `${trimmedClassTime} ${form.classTimePeriod}` : trimmedClassTime))
       : "";
 
     const payload = {
@@ -3098,43 +3102,60 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       nextPaymentDate: form.nextPaymentDate || ((currentTotalFee - paidAmt > 0) ? addDaysToDate(form.date || getLocalDateStr(), form.nextPaymentDays || 15) : null)
     };
 
-    // SCENARIO 0: Admin is editing an existing bill record (Edit Bill)
+    // SCENARIO 0: Admin is editing an existing bill record (Edit Bill - Instant Optimistic UI)
     if (form.isEditingExistingBill && form.id) {
-      try {
-        const res = await fetch(apiWithInst("/api/institute/billing"), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'edit_bill',
-            billId: form.id,
-            ...payload
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          alert(` ${data.error || "Failed to update bill record"}`);
-          return;
-        }
-
-        const updatedBill = data.bill;
-        const updatedList = bills.map(b => b.id === form.id ? updatedBill : b);
-        setBills(updatedList);
-        localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(updatedList));
-        autoSyncToGoogleSheetBackground(updatedBill, updatedList);
-        if (selectedInvoice && selectedInvoice.id === form.id) {
-          setSelectedInvoice(updatedBill);
-        }
-        setShowBillModal(false);
-        setForm(resetBillForm());
-        setDiscountUserEdited(false);
-        alert(`Bill ${updatedBill.billNumber} has been successfully updated!`);
-        return;
-      } catch (err) {
-        console.error("Error updating bill record:", err);
-        alert("Failed to update bill record. Please try again.");
-        return;
+      const editedBillNo = (form.manualBillNumber && form.manualBillNumber.trim())
+        ? form.manualBillNumber.trim()
+        : (form.billNumber || form.existingBillNumber || "");
+      const editPayload = { ...payload, billNumber: editedBillNo };
+      const existingBillObj = bills.find(b => b.id === form.id) || {};
+      const optimisticEditedBill = {
+        ...existingBillObj,
+        ...editPayload,
+        id: form.id,
+        billNumber: editedBillNo || existingBillObj.billNumber,
+        dueAmount: Math.max(0, Number(editPayload.totalFee || 0) - Number(editPayload.paidAmount || 0)),
+        updatedAt: new Date().toISOString()
+      };
+      const optimisticEditedList = bills.map(b => b.id === form.id ? optimisticEditedBill : b);
+      setBills(optimisticEditedList);
+      try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(optimisticEditedList)); } catch {}
+      if (selectedInvoice && selectedInvoice.id === form.id) {
+        setSelectedInvoice(optimisticEditedBill);
       }
+      setShowBillModal(false);
+      setForm(resetBillForm());
+      setDiscountUserEdited(false);
+
+      (async () => {
+        try {
+          const res = await fetch(apiWithInst("/api/institute/billing"), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'edit_bill',
+              billId: form.id,
+              ...editPayload
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alert(` ${data.error || "Failed to update bill record"}`);
+            return;
+          }
+          const updatedBill = data.bill;
+          setBills(prev => {
+            const next = prev.map(b => b.id === form.id ? updatedBill : b);
+            try { localStorage.setItem(`instituteBillingRecords_${instKey}`, JSON.stringify(next)); } catch {}
+            autoSyncToGoogleSheetBackground(updatedBill, next);
+            return next;
+          });
+          setSelectedInvoice(prev => (prev && prev.id === form.id ? updatedBill : prev));
+        } catch (err) {
+          console.error("Error updating bill record:", err);
+        }
+      })();
+      return;
     }
 
     // INSTANT OPTIMISTIC UI: Show receipt & update list in <1ms without waiting for network
@@ -6958,9 +6979,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         "5pm-6pm"
                       ];
                       const curTime = (form.classTime || "").trim();
-                      const curPeriod = (form.classTimePeriod || "AM").toUpperCase();
+                      const curPeriod = (form.classTimePeriod || "").trim().toUpperCase();
                       const curCombined = curTime
-                        ? (/\s*(AM|PM)$/i.test(curTime) ? curTime : `${curTime} ${curPeriod}`)
+                        ? (/am|pm/i.test(curTime) ? curTime : (curPeriod ? `${curTime} ${curPeriod}` : curTime))
                         : "";
                       const timeOptions = curCombined && !baseTimeSlots.includes(curCombined)
                         ? [curCombined, ...baseTimeSlots]
@@ -6968,7 +6989,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       return (
                         <select
                           required
-                          value={baseTimeSlots.includes(curCombined) ? curCombined : ""}
+                          value={curCombined}
                           disabled={form.isExistingStudent && !form.isEditingExistingBill}
                           onChange={(e) => {
                             setForm({ ...form, classTime: e.target.value, classTimePeriod: "" });
@@ -6987,7 +7008,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           }}
                         >
                           <option value="">Select Class Time (6am-7am to 5pm-6pm)</option>
-                          {baseTimeSlots.map((t) => (
+                          {timeOptions.map((t) => (
                             <option key={t} value={t}>{t}</option>
                           ))}
                         </select>
