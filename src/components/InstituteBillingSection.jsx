@@ -3338,6 +3338,65 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     }
   };
 
+  // Continuous silent background Google Sheet auto-scanner (syncs on any change & periodically without UI disruption)
+  const lastAutoScanSigRef = useRef("");
+  const autoScanBusyRef = useRef(false);
+  useEffect(() => {
+    if (!isBillingAuthenticated || typeof window === "undefined") return;
+    if (bills.length === 0 && expenses.length === 0) return;
+
+    const runSilentAutoScan = async (force = false) => {
+      if (autoScanBusyRef.current) return;
+      const SIGMA_DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbxL8QJVF4_IzcCPSbIwOcQorTX19KPVgb6Y0xOMfOQOLQcmCwblhStD0nEgmXirXoreFQ/exec';
+      let targetWebhook = (profile && profile.googleSheetUrl ? profile.googleSheetUrl.trim() : "") ||
+        localStorage.getItem(`instituteGoogleSheetWebhook_${instKey}`) ||
+        localStorage.getItem("instituteGoogleSheetWebhook_default") || "";
+      if (!targetWebhook || targetWebhook === "setup_done" || targetWebhook.includes("AKfycbyMnje") || targetWebhook.includes("AKfycbzrxTC") || targetWebhook.includes("AKfycbwJJc")) {
+        targetWebhook = SIGMA_DEFAULT_WEBHOOK;
+      }
+      if (!targetWebhook || !targetWebhook.startsWith("http")) return;
+
+      const sig = `${targetWebhook}|${bills.length}|${bills[0]?.updatedAt || bills[0]?.id || ""}|${expenses.length}|${expenses[0]?.id || ""}`;
+      if (!force && sig === lastAutoScanSigRef.current) return;
+
+      autoScanBusyRef.current = true;
+      try {
+        const res = await fetch(apiWithInst("/api/institute/billing/sync"), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'bulk_sync',
+            googleSheetUrl: targetWebhook,
+            ownerEmail: profile?.ownerEmail ? profile.ownerEmail.trim() : "",
+            bills,
+            expenses
+          })
+        });
+        if (res.ok) {
+          lastAutoScanSigRef.current = sig;
+        }
+      } catch {
+        // Silent background retry on next cycle
+      } finally {
+        autoScanBusyRef.current = false;
+      }
+    };
+
+    const debounceTimer = setTimeout(() => {
+      runSilentAutoScan(false);
+    }, 2500);
+
+    const periodicTimer = setInterval(() => {
+      runSilentAutoScan(true);
+    }, 45000);
+
+    return () => {
+      clearTimeout(debounceTimer);
+      clearInterval(periodicTimer);
+    };
+  }, [isBillingAuthenticated, bills, expenses, profile?.googleSheetUrl, instKey]);
+
   // Dedicated Google Sheet duplicate purge
   const handleCleanSheetDuplicates = async () => {
     const SIGMA_DEFAULT_WEBHOOK = 'https://script.google.com/macros/s/AKfycbxL8QJVF4_IzcCPSbIwOcQorTX19KPVgb6Y0xOMfOQOLQcmCwblhStD0nEgmXirXoreFQ/exec';
