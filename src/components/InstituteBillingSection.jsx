@@ -553,6 +553,11 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   const [activeBillingSection, setActiveBillingSection] = useState("All");
   const [pendingScope, setPendingScope] = useState("all"); // "all" | "weekly" | "monthly"
 
+  const getTodayLocalYMD = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
   const isReminderSent24h = (bill) => {
     if (!bill || typeof window === "undefined") return false;
     void reminderCooldownTick;
@@ -561,6 +566,22 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     if (!raw) return false;
     const ts = Number(raw);
     return Number.isFinite(ts) && (Date.now() - ts < 24 * 60 * 60 * 1000);
+  };
+
+  const isReminderCompletedToday = (bill) => {
+    if (!bill || typeof window === "undefined") return false;
+    void reminderCooldownTick;
+    const todayLocal = getTodayLocalYMD();
+    const logs = getFollowupLogs(bill);
+    if (logs.whatsapps.some((w) => w.date === todayLocal)) return true;
+    const key = `reminderSentAt_${instKey}_${bill.id || bill.billNumber || bill.contactNumber}`;
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const ts = Number(raw);
+    if (!Number.isFinite(ts)) return false;
+    const d = new Date(ts);
+    const sentYmd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return sentYmd === todayLocal;
   };
 
   const markReminderSent24h = (bill) => {
@@ -598,7 +619,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     const key = getFollowupKey(bill);
     if (!key) return;
     const now = new Date();
-    const dateStr = now.toISOString().slice(0, 10);
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const current = getFollowupLogs(bill);
     const entry = { date: dateStr, time: timeStr, ts: Date.now(), label };
@@ -3801,13 +3822,17 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
 
     if (activeFilter === "due") {
       if (Number(b.dueAmount) <= 0) return false;
+      if (pendingScope === "completed_today") {
+        return isReminderCompletedToday(b);
+      }
       if (pendingScope === "weekly") {
-        return txs.some(tx => (tx.date || bDate) >= oneWeekAgoStr) || (bDate >= oneWeekAgoStr);
+        return (txs.some(tx => (tx.date || bDate) >= oneWeekAgoStr) || (bDate >= oneWeekAgoStr)) && !isReminderCompletedToday(b);
       }
       if (pendingScope === "monthly") {
-        return txs.some(tx => (tx.date || bDate).startsWith(selectedMonth)) || bDate.startsWith(selectedMonth);
+        return (txs.some(tx => (tx.date || bDate).startsWith(selectedMonth)) || bDate.startsWith(selectedMonth)) && !isReminderCompletedToday(b);
       }
-      return true;
+      // "all": Today Reminder Not Completed (hide students already reminded today; they return tomorrow)
+      return !isReminderCompletedToday(b);
     }
     if (activeFilter === "full") return Number(b.dueAmount) <= 0;
     return true;
@@ -6119,21 +6144,69 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                 >
                   Fully Paid
                 </button>
+                {(() => {
+                  const dueBillsInSection = bills.filter(b => {
+                    if (Number(b.dueAmount) <= 0) return false;
+                    if (activeBillingSection && activeBillingSection !== "All") {
+                      return (b.billingSection || "Korean") === activeBillingSection;
+                    }
+                    return true;
+                  });
+                  const notDoneCount = dueBillsInSection.filter(b => !isReminderCompletedToday(b)).length;
+                  const doneTodayCount = dueBillsInSection.filter(b => isReminderCompletedToday(b)).length;
+                  return (
+                    <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveFilter("due"); setPendingScope("all"); }}
+                        style={{
+                          backgroundColor: (activeFilter === "due" && pendingScope !== "completed_today") ? "#ea580c" : "#fff7ed",
+                          color: (activeFilter === "due" && pendingScope !== "completed_today") ? "#ffffff" : "#9a3412",
+                          border: "1px solid #fed7aa",
+                          padding: "5px 9px",
+                          borderRadius: "5px",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                          fontSize: "11px"
+                        }}
+                      >
+                        Today Reminder: Not Completed ({notDoneCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setActiveFilter("due"); setPendingScope("completed_today"); }}
+                        style={{
+                          backgroundColor: (activeFilter === "due" && pendingScope === "completed_today") ? "#0f766e" : "#f0fdfa",
+                          color: (activeFilter === "due" && pendingScope === "completed_today") ? "#ffffff" : "#115e59",
+                          border: "1px solid #99f6e4",
+                          padding: "5px 9px",
+                          borderRadius: "5px",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                          fontSize: "11px"
+                        }}
+                      >
+                        ✓ Reminder Completed ({doneTodayCount})
+                      </button>
+                    </div>
+                  );
+                })()}
                 {activeFilter === "due" && (
                   <div style={{ display: "flex", gap: "4px", alignItems: "center", marginLeft: "4px" }}>
                     {[
-                      { id: "all", label: "All Pending" },
+                      { id: "all", label: "All Pending (Not Reminded)" },
                       { id: "weekly", label: "Weekly Pending" },
-                      { id: "monthly", label: "Monthly Pending" }
+                      { id: "monthly", label: "Monthly Pending" },
+                      { id: "completed_today", label: "✓ Completed Reminder Sent" }
                     ].map(sc => (
                       <button
                         key={sc.id}
                         type="button"
                         onClick={() => setPendingScope(sc.id)}
                         style={{
-                          backgroundColor: pendingScope === sc.id ? "#b91c1c" : "#fee2e2",
-                          color: pendingScope === sc.id ? "#ffffff" : "#991b1b",
-                          border: "1px solid #fecaca",
+                          backgroundColor: pendingScope === sc.id ? (sc.id === "completed_today" ? "#0f766e" : "#b91c1c") : (sc.id === "completed_today" ? "#ccfbf1" : "#fee2e2"),
+                          color: pendingScope === sc.id ? "#ffffff" : (sc.id === "completed_today" ? "#115e59" : "#991b1b"),
+                          border: sc.id === "completed_today" ? "1px solid #99f6e4" : "1px solid #fecaca",
                           padding: "5px 9px",
                           borderRadius: "5px",
                           cursor: "pointer",
@@ -6425,18 +6498,22 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                               💬 PDF
                             </button>
 
-                            {/* WhatsApp Due Reminder (Shown prominently if due amount > 0 and <= 2 days or overdue) */}
+                            {/* WhatsApp Due Reminder (Shows Completed count if sent today, else Remind button) */}
                             {Number(b.dueAmount) > 0 && (() => {
                               const cd = getPaymentCountdown(b);
                               const isUrgent = cd && (cd.daysRemaining <= 2 || cd.isOverdue || cd.isDueToday);
+                              const doneToday = isReminderCompletedToday(b);
+                              const waLogs = getFollowupLogs(b).whatsapps;
+                              const totalSentCount = waLogs.length;
+                              const todaySentCount = waLogs.filter(w => w.date === getTodayLocalYMD()).length;
                               return (
                                 <button
                                   onClick={() => handleSendWhatsAppReminder(b)}
-                                  title={isUrgent ? `Urgent Payment Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send payment reminder to student's WhatsApp"}
+                                  title={doneToday ? `Reminder Completed Today (${todaySentCount}x today, ${totalSentCount}x total) — Click to send again` : (isUrgent ? `Urgent Payment Reminder (${cd ? cd.statusText : 'Due Soon'}) - Send via WhatsApp` : "Send payment reminder to student's WhatsApp")}
                                   style={{
-                                    backgroundColor: isUrgent ? "#ea580c" : "#fef3c7",
-                                    color: isUrgent ? "#ffffff" : "#92400e",
-                                    border: isUrgent ? "1px solid #c2410c" : "1px solid #fde68a",
+                                    backgroundColor: doneToday ? "#0f766e" : (isUrgent ? "#ea580c" : "#fef3c7"),
+                                    color: doneToday ? "#ffffff" : (isUrgent ? "#ffffff" : "#92400e"),
+                                    border: doneToday ? "1px solid #0d9488" : (isUrgent ? "1px solid #c2410c" : "1px solid #fde68a"),
                                     padding: "3px 5px",
                                     borderRadius: "3px",
                                     cursor: "pointer",
@@ -6448,7 +6525,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                     lineHeight: "1"
                                   }}
                                 >
-                                  ⏰ Remind
+                                  {doneToday ? `✓ Sent (${totalSentCount}x)` : (totalSentCount > 0 ? `⏰ Remind (${totalSentCount}x)` : "⏰ Remind")}
                                 </button>
                               );
                             })()}
