@@ -91,6 +91,17 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
     });
     const data = await res.json();
     if (res.ok && data.user) {
+      if (data.user.role === "student") {
+        return { ok: false, error: "Access Denied: Student IDs cannot unlock Institute Billing or Student Management." };
+      }
+      if (data.user.role !== "admin" && instituteName) {
+        const targetInst = instituteName.trim().toLowerCase();
+        const userInstName = (data.user.instituteName || data.user.institute?.name || "").trim().toLowerCase();
+        const userInstUname = (data.user.institute?.username || "").trim().toLowerCase();
+        if (userInstName && userInstName !== targetInst && userInstUname !== targetInst) {
+          return { ok: false, error: "Access Denied: This ID belongs to a different institute." };
+        }
+      }
       const isAdm = data.user.role === "admin" || data.user.role === "institute";
       return {
         ok: true,
@@ -99,6 +110,9 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
         userId: data.user.username || uid,
         user: data.user
       };
+    }
+    if (res.status === 401) {
+      return { ok: false, error: data.error || "Invalid User ID or Password." };
     }
   } catch (err) {
     console.warn("Backend auth check error, falling back to shared credentials:", err);
@@ -123,10 +137,10 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
   const instUidLower = currentInst?.username?.toLowerCase() || "";
   const instNameLower = currentInst?.name?.toLowerCase() || "";
 
-  // Check if entered user ID matches shared User ID, "admin", or current institute username/name
+  // Check if entered user ID matches shared User ID or current institute username/name
   const isUserMatch =
     uidLower === sharedUidLower ||
-    uidLower === "admin" ||
+    (!isCustom && uidLower === "admin") ||
     (instUidLower && uidLower === instUidLower) ||
     (instNameLower && uidLower === instNameLower);
 
@@ -144,21 +158,14 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
     // DEFAULT MODE (before admin customized)
     const isDefaultPassword =
       pwd === password ||
-      pwd === "9999" ||
-      pwd === "admin" ||
-      pwd === "admin123" ||
       (currentInst?.password && pwd === currentInst.password);
 
     if (isUserMatch && isDefaultPassword) {
       return { ok: true, role: "admin", userName: uidLower === "admin" ? "Admin" : uid, userId: uid };
     }
-    // Also allow entering just PIN 9999 as password with admin user
-    if ((pwd === "9999" || pwd === password) && (uidLower === "admin" || isUserMatch)) {
-      return { ok: true, role: "admin", userName: "Admin", userId: "admin" };
-    }
   }
 
-  // 3. Check Staff Fallback Accounts
+  // 3. Check Staff Fallback Accounts (strict username/phone + exact password)
   try {
     const staffRes = await fetch("/api/institute/staff");
     if (staffRes.ok) {
@@ -166,32 +173,24 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
       const matched = (staffData.staff || []).find(
         (s) =>
           s.username?.toLowerCase() === uidLower ||
-          s.phone === uid ||
-          s.name?.toLowerCase().includes(uidLower)
+          s.phone === uid
       );
-      if (
-        matched &&
-        (matched.password === pwd || pwd === "1234" || pwd === "staff" || pwd === "user")
-      ) {
+      if (matched && matched.password === pwd) {
         return { ok: true, role: "staff", userName: matched.name || uid, userId: matched.username || uid };
       }
     }
   } catch (err) {}
 
-  // 4. Check LocalStorage Staff Fallback
+  // 4. Check LocalStorage Staff Fallback (strict username/phone + exact password)
   if (typeof window !== "undefined") {
     try {
       const localStaff = JSON.parse(localStorage.getItem(`instituteStaffList_${instKey}`) || "[]");
       const matched = localStaff.find(
         (s) =>
           s.username?.toLowerCase() === uidLower ||
-          s.phone === uid ||
-          s.name?.toLowerCase().includes(uidLower)
+          s.phone === uid
       );
-      if (
-        matched &&
-        (matched.password === pwd || pwd === "1234" || pwd === "staff" || pwd === "user")
-      ) {
+      if (matched && matched.password === pwd) {
         return { ok: true, role: "staff", userName: matched.name || uid, userId: matched.username || uid };
       }
     } catch (e) {}

@@ -21,6 +21,7 @@ const AdminSettings = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
@@ -192,9 +193,18 @@ const AdminSettings = () => {
 
           <form onSubmit={handlePasswordReset} autoComplete="off">
             <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", fontSize: "14px", fontWeight: "bold", marginBottom: "5px", color: "#475569" }}>Current Password</label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "5px" }}>
+                <label style={{ fontSize: "14px", fontWeight: "bold", color: "#475569" }}>Current Password</label>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswords((v) => !v)}
+                  style={{ background: "none", border: "none", color: "#2563eb", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                >
+                  {showPasswords ? "Hide" : "Show"}
+                </button>
+              </div>
               <input 
-                type="password" 
+                type={showPasswords ? "text" : "password"} 
                 value={currentPassword} 
                 onChange={(e) => setCurrentPassword(e.target.value)} 
                 style={inputStyle}
@@ -206,7 +216,7 @@ const AdminSettings = () => {
             <div style={{ marginBottom: "15px" }}>
               <label style={{ display: "block", fontSize: "14px", fontWeight: "bold", marginBottom: "5px", color: "#475569" }}>New Password</label>
               <input 
-                type="password" 
+                type={showPasswords ? "text" : "password"} 
                 value={newPassword} 
                 onChange={(e) => setNewPassword(e.target.value)} 
                 style={inputStyle}
@@ -218,7 +228,7 @@ const AdminSettings = () => {
             <div style={{ marginBottom: "25px" }}>
               <label style={{ display: "block", fontSize: "14px", fontWeight: "bold", marginBottom: "5px", color: "#475569" }}>Confirm New Password</label>
               <input 
-                type="password" 
+                type={showPasswords ? "text" : "password"} 
                 value={confirmPassword} 
                 onChange={(e) => setConfirmPassword(e.target.value)} 
                 style={inputStyle}

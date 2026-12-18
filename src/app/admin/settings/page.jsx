@@ -30,6 +30,7 @@ export default function AdminSettings() {
   const [savingPass, setSavingPass] = useState(false);
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   // ── Active tab ───────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('profile');
@@ -669,21 +670,27 @@ export default function AdminSettings() {
 
               <div style={s.formGroup}>
                 <label style={s.label}>Confirm New Password</label>
-                <input
-                  id="admin-confirm-password"
-                  style={{
-                    ...s.input,
-                    border: passForm.confirmNewPassword && passForm.newPassword !== passForm.confirmNewPassword
-                      ? '1.5px solid #ef4444'
-                      : '1px solid #cbd5e1',
-                  }}
-                  type="password"
-                  value={passForm.confirmNewPassword}
-                  onChange={(e) => setPassForm({ ...passForm, confirmNewPassword: e.target.value })}
-                  placeholder="Repeat new password"
-                  autoComplete="new-password"
-                  required
-                />
+                <div style={s.passWrap}>
+                  <input
+                    id="admin-confirm-password"
+                    style={{
+                      ...s.input,
+                      paddingRight: '44px',
+                      border: passForm.confirmNewPassword && passForm.newPassword !== passForm.confirmNewPassword
+                        ? '1.5px solid #ef4444'
+                        : '1px solid #cbd5e1',
+                    }}
+                    type={showConfirmPass ? 'text' : 'password'}
+                    value={passForm.confirmNewPassword}
+                    onChange={(e) => setPassForm({ ...passForm, confirmNewPassword: e.target.value })}
+                    placeholder="Repeat new password"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button type="button" style={s.eyeBtn} onClick={() => setShowConfirmPass((v) => !v)} tabIndex={-1}>
+                    {showConfirmPass ? '🙈' : '👁️'}
+                  </button>
+                </div>
                 {passForm.confirmNewPassword && passForm.newPassword !== passForm.confirmNewPassword && (
                   <div style={{ ...s.hint, color: '#ef4444' }}>Passwords do not match</div>
                 )}

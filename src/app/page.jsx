@@ -52,6 +52,9 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
 
   // Initialize Google Identity Services if available in browser
   useEffect(() => {
@@ -953,18 +956,40 @@ export default function LoginPage() {
                 Password:
               </label>
             </div>
-            <input
-              type="password"
-              placeholder="Enter Password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (error) setError("");
-              }}
-              style={inputStyle}
-              autoComplete="current-password"
-              required
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                type={showLoginPassword ? "text" : "password"}
+                placeholder="Enter Password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError("");
+                }}
+                style={{ ...inputStyle, paddingRight: "54px" }}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowLoginPassword((v) => !v)}
+                tabIndex={-1}
+                style={{
+                  position: "absolute",
+                  right: "10px",
+                  top: "calc(50% - 6px)",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  color: "#2563eb",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  padding: "4px"
+                }}
+              >
+                {showLoginPassword ? "Hide" : "Show"}
+              </button>
+            </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginBottom: "12px", marginTop: "-3px" }}>
               <button
@@ -1032,14 +1057,36 @@ export default function LoginPage() {
                 Create Password:
               </label>
             </div>
-            <input
-              type="password"
-              placeholder="Create a Secure Password"
-              value={regPassword}
-              onChange={(e) => setRegPassword(e.target.value)}
-              style={inputStyle}
-              required
-            />
+            <div style={{ position: "relative" }}>
+              <input
+                type={showRegPassword ? "text" : "password"}
+                placeholder="Create a Secure Password"
+                value={regPassword}
+                onChange={(e) => setRegPassword(e.target.value)}
+                style={{ ...inputStyle, paddingRight: "54px" }}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowRegPassword((v) => !v)}
+                tabIndex={-1}
+                style={{
+                  position: "absolute",
+                  right: "10px",
+                  top: "calc(50% - 6px)",
+                  transform: "translateY(-50%)",
+                  background: "none",
+                  border: "none",
+                  color: "#2563eb",
+                  fontSize: "12px",
+                  fontWeight: "700",
+                  cursor: "pointer",
+                  padding: "4px"
+                }}
+              >
+                {showRegPassword ? "Hide" : "Show"}
+              </button>
+            </div>
 
             <div style={{ textAlign: "left", marginBottom: "6px" }}>
               <label style={{ fontSize: "12.5px", fontWeight: "700", color: "#334155" }}>
@@ -1519,14 +1566,36 @@ export default function LoginPage() {
                     New Password:
                   </label>
                 </div>
-                <input
-                  type="password"
-                  placeholder={resetAccountInfo.isStrongPasswordRequired ? "Min 8 chars (e.g. Pass@2026)" : "Min 4 characters"}
-                  value={resetNewPassword}
-                  onChange={(e) => setResetNewPassword(e.target.value)}
-                  style={inputStyle}
-                  required
-                />
+                <div style={{ position: "relative" }}>
+                  <input
+                    type={showResetPassword ? "text" : "password"}
+                    placeholder={resetAccountInfo.isStrongPasswordRequired ? "Min 8 chars (e.g. Pass@2026)" : "Min 4 characters"}
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    style={{ ...inputStyle, paddingRight: "54px" }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPassword((v) => !v)}
+                    tabIndex={-1}
+                    style={{
+                      position: "absolute",
+                      right: "10px",
+                      top: "calc(50% - 6px)",
+                      transform: "translateY(-50%)",
+                      background: "none",
+                      border: "none",
+                      color: "#2563eb",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                      padding: "4px"
+                    }}
+                  >
+                    {showResetPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
 
                 {/* Password strength indicator for Super Admin & Institute */}
                 {resetAccountInfo.isStrongPasswordRequired && resetNewPassword && (() => {
@@ -1553,14 +1622,36 @@ export default function LoginPage() {
                     Confirm New Password:
                   </label>
                 </div>
-                <input
-                  type="password"
-                  placeholder="Re-enter your new password"
-                  value={resetConfirmPassword}
-                  onChange={(e) => setResetConfirmPassword(e.target.value)}
-                  style={inputStyle}
-                  required
-                />
+                <div style={{ position: "relative" }}>
+                  <input
+                    type={showResetPassword ? "text" : "password"}
+                    placeholder="Re-enter your new password"
+                    value={resetConfirmPassword}
+                    onChange={(e) => setResetConfirmPassword(e.target.value)}
+                    style={{ ...inputStyle, paddingRight: "54px" }}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPassword((v) => !v)}
+                    tabIndex={-1}
+                    style={{
+                      position: "absolute",
+                      right: "10px",
+                      top: "calc(50% - 6px)",
+                      transform: "translateY(-50%)",
+                      background: "none",
+                      border: "none",
+                      color: "#2563eb",
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                      padding: "4px"
+                    }}
+                  >
+                    {showResetPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
 
                 <button
                   type="submit"

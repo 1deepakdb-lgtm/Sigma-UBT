@@ -189,6 +189,8 @@ const InstituteDashboard = () => {
   const [isStudentsUnlocked, setIsStudentsUnlocked] = useState(false);
   const [billingLoginUserId, setBillingLoginUserId] = useState("");
   const [billingLoginPassword, setBillingLoginPassword] = useState("");
+  const [showBillingGatePassword, setShowBillingGatePassword] = useState(false);
+  const [showCredPasswords, setShowCredPasswords] = useState(false);
   const [unlockError, setUnlockError] = useState("");
   const [unlockLoading, setUnlockLoading] = useState(false);
   const lastStudentsActivityRef = useRef(Date.now());
@@ -2497,34 +2499,55 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                       <label style={{ display: "block", fontSize: "12.5px", fontWeight: "bold", color: "#065f46", marginBottom: "5px" }}>
                         Password *
                       </label>
-                      <input
-                        type="password"
-                        value={billingLoginPassword}
-                        onChange={(e) => setBillingLoginPassword(e.target.value)}
-                        placeholder="Enter Password"
-                        required
-                        style={{
-                          width: "100%",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          border: "1.5px solid #cbd5e1",
-                          backgroundColor: "#f8fafc",
-                          fontSize: "13.5px",
-                          boxSizing: "border-box",
-                          outline: "none",
-                          transition: "border-color 0.2s, box-shadow 0.2s, background-color 0.2s"
-                        }}
-                        onFocus={(e) => {
-                          e.target.style.borderColor = "#059669";
-                          e.target.style.backgroundColor = "#ffffff";
-                          e.target.style.boxShadow = "0 0 0 3px rgba(16, 185, 129, 0.2)";
-                        }}
-                        onBlur={(e) => {
-                          e.target.style.borderColor = "#cbd5e1";
-                          e.target.style.backgroundColor = "#f8fafc";
-                          e.target.style.boxShadow = "none";
-                        }}
-                      />
+                      <div style={{ position: "relative" }}>
+                        <input
+                          type={showBillingGatePassword ? "text" : "password"}
+                          value={billingLoginPassword}
+                          onChange={(e) => setBillingLoginPassword(e.target.value)}
+                          placeholder="Enter Password"
+                          required
+                          style={{
+                            width: "100%",
+                            padding: "10px 54px 10px 12px",
+                            borderRadius: "8px",
+                            border: "1.5px solid #cbd5e1",
+                            backgroundColor: "#f8fafc",
+                            fontSize: "13.5px",
+                            boxSizing: "border-box",
+                            outline: "none",
+                            transition: "border-color 0.2s, box-shadow 0.2s, background-color 0.2s"
+                          }}
+                          onFocus={(e) => {
+                            e.target.style.borderColor = "#059669";
+                            e.target.style.backgroundColor = "#ffffff";
+                            e.target.style.boxShadow = "0 0 0 3px rgba(16, 185, 129, 0.2)";
+                          }}
+                          onBlur={(e) => {
+                            e.target.style.borderColor = "#cbd5e1";
+                            e.target.style.backgroundColor = "#f8fafc";
+                            e.target.style.boxShadow = "none";
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowBillingGatePassword((v) => !v)}
+                          tabIndex={-1}
+                          style={{
+                            position: "absolute",
+                            right: "10px",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            background: "none",
+                            border: "none",
+                            color: "#059669",
+                            fontSize: "12px",
+                            fontWeight: "700",
+                            cursor: "pointer"
+                          }}
+                        >
+                          {showBillingGatePassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
                     </div>
 
                     <button
@@ -4330,11 +4353,20 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                 </div>
 
                 <div style={{ marginBottom: "14px" }}>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e3a8a", marginBottom: "6px" }}>
-                    {(unlockedRole === "staff" || userRole === "staff") ? "Current Password *" : "Current Password / Admin PIN *"}
-                  </label>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: "bold", color: "#1e3a8a" }}>
+                      {(unlockedRole === "staff" || userRole === "staff") ? "Current Password *" : "Current Password / Admin PIN *"}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setShowCredPasswords((v) => !v)}
+                      style={{ background: "none", border: "none", color: "#2563eb", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                    >
+                      {showCredPasswords ? "Hide" : "Show"}
+                    </button>
+                  </div>
                   <input
-                    type="password"
+                    type={showCredPasswords ? "text" : "password"}
                     value={credCurrentPassword}
                     onChange={(e) => setCredCurrentPassword(e.target.value)}
                     placeholder={(unlockedRole === "staff" || userRole === "staff") ? "Enter your current password" : "Enter current admin password or PIN"}
@@ -4355,7 +4387,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                     New Password (Min 6 chars) *
                   </label>
                   <input
-                    type="password"
+                    type={showCredPasswords ? "text" : "password"}
                     value={newCredPassword}
                     onChange={(e) => setNewCredPassword(e.target.value)}
                     placeholder="Enter new password"
@@ -4376,7 +4408,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                     Confirm New Password *
                   </label>
                   <input
-                    type="password"
+                    type={showCredPasswords ? "text" : "password"}
                     value={confirmCredPassword}
                     onChange={(e) => setConfirmCredPassword(e.target.value)}
                     placeholder="Re-enter new password"

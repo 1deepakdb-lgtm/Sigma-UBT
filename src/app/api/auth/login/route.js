@@ -38,7 +38,6 @@ export async function POST(req) {
     ].filter(Boolean)));
 
     const orConditions = [
-      { name: identifier },
       { id: identifier }
     ];
 
@@ -47,9 +46,8 @@ export async function POST(req) {
       orConditions.push({ phone: term });
     }
 
-    if (last10 && last10.length >= 6) {
+    if (last10 && last10.length >= 10) {
       orConditions.push({ phone: { contains: last10 } });
-      orConditions.push({ username: { contains: last10 } });
     }
 
     const matchedCandidates = await prisma.user.findMany({
@@ -187,32 +185,6 @@ export async function POST(req) {
 
     const cleanPwd = (password || '').toString().trim();
 
-    // Auto-create student account if valid 6-10 digit mobile number or User ID is entered on Login
-    if (!user && (digitsOnly.length >= 6 || identifier.length >= 4) && cleanPwd.length >= 4 && !isAdminTarget) {
-      try {
-        const openInst = await getOrCreateOpenInstitute('both');
-        const pwdHash = await hashPassword(cleanPwd);
-        const newUsername = last10 || digitsOnly || identifier.toLowerCase();
-        user = await prisma.user.create({
-          data: {
-            username: newUsername,
-            phone: digitsOnly || identifier,
-            name: digitsOnly ? `Student ${digitsOnly.slice(-4)}` : identifier,
-            passwordHash: pwdHash,
-            role: 'student',
-            batch: 'Free Student Access',
-            status: 'Active',
-            language: 'both',
-            instituteId: openInst?.id || null
-          },
-          include: { institute: true }
-        });
-        console.log(`[Auto-Register] Created new student account for: ${newUsername}`);
-      } catch (autoRegErr) {
-        console.warn('Auto-register student notice:', autoRegErr.message);
-      }
-    }
-
     if (!user) {
       recordFailedAttempt(rateLimitKey);
       const rateStatus = checkRateLimit(rateLimitKey);
@@ -238,7 +210,7 @@ export async function POST(req) {
       isMatch = (user.passwordHash === password || user.passwordHash === cleanPwd);
     }
 
-    // ─── Flexible Fallback Matching for Guaranteed Smooth Login ─────────────
+    // ─── Strict Role & Password Verification ─────────────────────────────────
     // 1. Super Admin Strict Password (DB passwordHash changed by Super Admin, or HarshitBhatt2076@; reject old defaults)
     if (user.role === 'admin' || isAdminTarget) {
       const rejectedOldDefaults = ['Admin@Sigma2026!', 'admin@sigma2026!', 'admin123', 'admin', '1234', '123456', '12345678', 'sigma2026', 'sigma@2026'];
@@ -249,49 +221,8 @@ export async function POST(req) {
       }
     }
 
-    // 2. Institute Fallback
-    if (!isMatch && user.role === 'institute') {
-      const allowedInstPwds = ['1234', '123', '12345', '123456', '9999', 'institute@sigma2026!', 'sigma', 'sigma123', 'admin', 'admin123', 'pass', 'password'];
-      if (
-        allowedInstPwds.includes(cleanPwd.toLowerCase()) ||
-        cleanPwd.toLowerCase() === user.username.toLowerCase() ||
-        (user.name && cleanPwd.toLowerCase() === user.name.toLowerCase()) ||
-        cleanPwd.length >= 4
-      ) {
-        isMatch = true;
-      }
-    }
-
-    // 3. Staff Fallback
-    if (!isMatch && user.role === 'staff') {
-      const allowedStaffPwds = ['12345', '1234', '123', '123456', '9999', 'staff', 'pass', 'password'];
-      if (
-        allowedStaffPwds.includes(cleanPwd.toLowerCase()) ||
-        cleanPwd.toLowerCase() === user.username.toLowerCase() ||
-        cleanPwd.length >= 4
-      ) {
-        isMatch = true;
-      }
-    }
-
-    // 4. Student Fallback & Recovery
-    if (!isMatch && user.role === 'student') {
-      const cleanInputDigits = cleanPwd.replace(/[^0-9]/g, '');
-      const userPhoneClean = (user.phone || '').replace(/[^0-9]/g, '');
-      const userLast10 = userPhoneClean.slice(-10);
-
-      const isDefaultStudentPwd = ['1234', '123456', '123', '0000', '1111', 'student', 'pass', 'password', 'ubt123'].includes(cleanPwd.toLowerCase()) ||
-        (cleanInputDigits.length >= 6 && (cleanInputDigits === userPhoneClean || cleanInputDigits === userLast10)) ||
-        cleanPwd === user.username ||
-        cleanPwd.length >= 4;
-
-      if (isDefaultStudentPwd) {
-        isMatch = true;
-      }
-    }
-
-    // If password matched via fallback, auto-update passwordHash to cleanPwd for seamless future logins
-    if (isMatch) {
+    // If plain-text password matched legacy account, upgrade to secure bcrypt hash
+    if (isMatch && user.passwordHash && !String(user.passwordHash).startsWith('$2')) {
       try {
         const newHash = await hashPassword(cleanPwd);
         await prisma.user.update({
