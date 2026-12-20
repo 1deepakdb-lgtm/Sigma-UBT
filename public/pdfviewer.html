@@ -1516,7 +1516,8 @@
         standardFontDataUrl: baseOrigin + '/standard_fonts/',
         disableFontFace: false,
         isEvalSupported: true,
-        useSystemFonts: false
+        useSystemFonts: false,
+        disableWorker: Boolean(window.__SIGMA_FORCE_NO_WORKER__)
       };
 
       var isStreamedUrl = (typeof pdfSource === 'string');
@@ -1531,18 +1532,30 @@
         loadingParams.data = dataArray;
       }
 
-      currentLoadingTask = pdfjsLib.getDocument(loadingParams);
-      if (currentLoadingTask.onProgress) {
-        currentLoadingTask.onProgress = function(p) {
-          lastActivityAt = Date.now();
-          if (loadingProgress && p.total > 0) {
-            var pct = Math.min(99, Math.round((p.loaded / p.total) * 100));
-            loadingProgress.textContent = 'Opening Document (' + pct + '%)...';
-            if (progressBarFill) progressBarFill.style.width = pct + '%';
-          }
-        };
+      try {
+        currentLoadingTask = pdfjsLib.getDocument(loadingParams);
+        if (currentLoadingTask.onProgress) {
+          currentLoadingTask.onProgress = function(p) {
+            lastActivityAt = Date.now();
+            if (loadingProgress && p.total > 0) {
+              var pct = Math.min(99, Math.round((p.loaded / p.total) * 100));
+              loadingProgress.textContent = 'Opening Document (' + pct + '%)...';
+              if (progressBarFill) progressBarFill.style.width = pct + '%';
+            }
+          };
+        }
+        pdfDoc = await currentLoadingTask.promise;
+      } catch (workerErr) {
+        if (!window.__SIGMA_FORCE_NO_WORKER__) {
+          console.warn('PDF worker fallback to main-thread mode for Smartboard:', workerErr);
+          window.__SIGMA_FORCE_NO_WORKER__ = true;
+          loadingParams.disableWorker = true;
+          currentLoadingTask = pdfjsLib.getDocument(loadingParams);
+          pdfDoc = await currentLoadingTask.promise;
+        } else {
+          throw workerErr;
+        }
       }
-      pdfDoc = await currentLoadingTask.promise;
       var totalPages = pdfDoc.numPages;
 
       // Create placeholders for all pages upfront
@@ -1718,10 +1731,17 @@
         }
       } catch (inflightErr) {}
 
-      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds on Smartboard & Mobile), then cache offline in background
+      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds on Smartboard & Mobile), with 10s timeout fallback
       try {
         if (loadingProgress) loadingProgress.textContent = 'पृष्ठ खुल्दैछ...';
-        await startRenderingDoc(targetDocUrl);
+        await Promise.race([
+          startRenderingDoc(targetDocUrl),
+          new Promise(function(_, reject) {
+            setTimeout(function() {
+              reject(new Error('Range stream timeout'));
+            }, 10000);
+          })
+        ]);
 
         setTimeout(function() {
           downloadCompletePdf(targetDocUrl).then(async function(bgBuffer) {
