@@ -786,51 +786,70 @@
         var dpr = window.devicePixelRatio || 1;
         // ULTRA-SHARP CLARITY ENGINE (Exact Full Quality Preserved Across All Devices):
         var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
-
-        var finalScale = (displayWidth / baseViewport.width) * backingScale;
-
-        // Hardware safety guard: 4096px on Android/iOS/Smartboard WebViews, 8192px on Desktop/Laptop
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var maxDim = isTouchOS ? 4096 : 8192;
-        if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
-          finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
-        }
-
-        var scaledViewport = page.getViewport({ scale: finalScale });
-
+        var primaryMaxDim = isTouchOS ? 4096 : 8192;
+        var dimFallbacks = [primaryMaxDim, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas');
+        var newCanvas = null;
 
-        // DOUBLE BUFFERING: Render onto an off-screen canvas in the background!
-        // The existing canvas stays visible on screen without interruption, completely eliminating flicker and white flash!
-        var newCanvas = document.createElement('canvas');
-        newCanvas.width = Math.round(scaledViewport.width);
-        newCanvas.height = Math.round(scaledViewport.height);
-        newCanvas.style.width = displayWidth + 'px';
-        newCanvas.style.height = displayHeight + 'px';
-        newCanvas.style.aspectRatio = (baseViewport.width + ' / ' + baseViewport.height);
-        newCanvas.style.display = 'block';
-        newCanvas.style.margin = '0 auto';
-        newCanvas.style.backgroundColor = '#ffffff';
+        for (var dIdx = 0; dIdx < dimFallbacks.length; dIdx++) {
+          var maxDim = dimFallbacks[dIdx];
+          var finalScale = (displayWidth / baseViewport.width) * backingScale;
+          if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
+            finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
+          }
 
-        var ctx = newCanvas.getContext('2d', { alpha: false });
-        if (ctx) {
+          var scaledViewport = page.getViewport({ scale: finalScale });
+          var candidateCanvas = document.createElement('canvas');
+          candidateCanvas.width = Math.round(scaledViewport.width);
+          candidateCanvas.height = Math.round(scaledViewport.height);
+          candidateCanvas.style.width = displayWidth + 'px';
+          candidateCanvas.style.height = displayHeight + 'px';
+          candidateCanvas.style.aspectRatio = (baseViewport.width + ' / ' + baseViewport.height);
+          candidateCanvas.style.display = 'block';
+          candidateCanvas.style.margin = '0 auto';
+          candidateCanvas.style.backgroundColor = '#ffffff';
+
+          var ctx = candidateCanvas.getContext('2d', { alpha: false });
+          if (!ctx) {
+            candidateCanvas.width = 0;
+            candidateCanvas.height = 0;
+            continue;
+          }
+
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, newCanvas.width, newCanvas.height);
+          ctx.fillRect(0, 0, candidateCanvas.width, candidateCanvas.height);
           ctx.imageSmoothingEnabled = true;
           if ('imageSmoothingQuality' in ctx) {
             ctx.imageSmoothingQuality = 'high';
           }
+
+          try {
+            var renderTask = page.render({
+              canvasContext: ctx,
+              viewport: scaledViewport
+            });
+            activeRenderTasks.set(pageNum, renderTask);
+            await renderTask.promise;
+            activeRenderTasks.delete(pageNum);
+            newCanvas = candidateCanvas;
+            break;
+          } catch (attemptErr) {
+            activeRenderTasks.delete(pageNum);
+            candidateCanvas.width = 0;
+            candidateCanvas.height = 0;
+            if (attemptErr && attemptErr.name === 'RenderingCancelledException') {
+              throw attemptErr;
+            }
+            if (dIdx === dimFallbacks.length - 1) {
+              throw attemptErr;
+            }
+          }
         }
 
-        // Render PDF directly using PDF.js vector rasterizer at full physical device resolution
-        var renderTask = page.render({
-          canvasContext: ctx,
-          viewport: scaledViewport
-        });
-
-        activeRenderTasks.set(pageNum, renderTask);
-        await renderTask.promise;
-        activeRenderTasks.delete(pageNum);
+        if (!newCanvas) {
+          throw new Error('Unable to allocate canvas for page ' + pageNum);
+        }
 
         // ATOMIC SWAP: Replace the visible canvas instantaneously when the new crisp render is ready!
         if (existingCanvas && existingCanvas.parentNode === wrapper) {
@@ -1546,19 +1565,20 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render first 2 visible pages immediately at full crisp quality, then reveal the document at once!
-      // Remaining pages render smoothly on-demand via scroll/IntersectionObserver (prevents Smartboard & Mobile RAM crashes).
+      // Render Page 1 first at full crisp quality (halves peak Smartboard GPU memory), then reveal immediately and render Page 2
       var initialOk = false;
       try {
-        var initialBatch = [];
-        for (var pInit = 1; pInit <= Math.min(totalPages, 2); pInit++) {
-          var pWrapInit = document.getElementById('page-wrapper-' + pInit);
-          if (pWrapInit) {
-            initialBatch.push(renderPage(pInit, pWrapInit).catch(function() { return false; }));
+        var pWrap1 = document.getElementById('page-wrapper-1');
+        if (pWrap1) {
+          initialOk = await renderPage(1, pWrap1).catch(function() { return false; });
+        }
+        initialOk = initialOk || Boolean(zoomLayer.querySelector('canvas'));
+        if (initialOk && totalPages >= 2) {
+          var pWrap2 = document.getElementById('page-wrapper-2');
+          if (pWrap2) {
+            renderPage(2, pWrap2).catch(function() {});
           }
         }
-        var results = await Promise.all(initialBatch);
-        initialOk = results.some(Boolean) || Boolean(zoomLayer.querySelector('canvas'));
       } catch (renderInitErr) {
         console.warn('Initial page render notice:', renderInitErr);
       }
