@@ -138,9 +138,6 @@ const StudentDashboard = () => {
       isFirstTabMountRef.current = false;
       return;
     }
-    try {
-      router.refresh();
-    } catch (e) {}
     fetch("/api/student/exams", { headers: getAuthHeaders(), cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -2521,10 +2518,7 @@ const StudentDashboard = () => {
         }
         :global(.student-bottom-nav button) {
           -webkit-tap-highlight-color: transparent;
-          transition: transform 0.1s ease, color 0.15s ease;
-        }
-        :global(.student-bottom-nav button:active) {
-          transform: scale(0.92);
+          transition: color 0.15s ease;
         }
 
         /* ── Dark Theme Adaptation ── */

@@ -1716,7 +1716,7 @@
         }
       } catch (inflightErr) {}
 
-      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds on Smartboard & Mobile), with 10s timeout fallback
+      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds on Smartboard & Mobile), with 3s timeout fallback
       try {
         if (loadingProgress) loadingProgress.textContent = 'पृष्ठ खुल्दैछ...';
         await Promise.race([
@@ -1724,7 +1724,7 @@
           new Promise(function(_, reject) {
             setTimeout(function() {
               reject(new Error('Range stream timeout'));
-            }, 10000);
+            }, 3000);
           })
         ]);
 

@@ -1011,7 +1011,6 @@ const InstituteDashboard = () => {
     }
     setActiveTab(tabName);
     loadData();
-    try { router.refresh(); } catch (e) {}
     setShowLandscapeBars(false);
     if (isMobileDevice() && (tabName === "billing" || tabName === "students")) {
       tryAutoRotateLandscape();
@@ -4880,9 +4879,6 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
         :global(.institute-bottom-nav button) {
           -webkit-tap-highlight-color: transparent;
           user-select: none;
-        }
-        :global(.institute-bottom-nav button:active) {
-          transform: scale(0.92);
         }
       `}</style>
 
