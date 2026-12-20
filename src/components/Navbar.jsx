@@ -934,10 +934,6 @@ export default function Navbar({
           -webkit-tap-highlight-color: transparent;
           user-select: none;
         }
-        :global(.navbar-bottom-nav button:active),
-        :global(.navbar-bottom-nav a:active) {
-          transform: scale(0.92);
-        }
       `}</style>
     </header>
   );

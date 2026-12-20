@@ -1010,7 +1010,6 @@ const InstituteDashboard = () => {
       document.documentElement.classList.remove("pdf-open");
     }
     setActiveTab(tabName);
-    loadData();
     setShowLandscapeBars(false);
     if (isMobileDevice() && (tabName === "billing" || tabName === "students")) {
       tryAutoRotateLandscape();
