@@ -35,6 +35,7 @@ const InstituteDashboard = () => {
   const [mounted, setMounted] = useState(false);
 
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [mountedTabs, setMountedTabs] = useState({ dashboard: true });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
 
@@ -890,9 +891,10 @@ const InstituteDashboard = () => {
 
   const isMobileDevice = () => {
     if (typeof window === "undefined") return false;
+    // Never treat Smartboards / large tablets (>= 900px) as small portrait phones
+    if (window.innerWidth >= 900) return false;
     return (
-      window.innerWidth <= 1024 ||
-      (typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))
+      typeof navigator !== "undefined" && /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)
     );
   };
 
@@ -1010,6 +1012,7 @@ const InstituteDashboard = () => {
       document.documentElement.classList.remove("pdf-open");
     }
     setActiveTab(tabName);
+    setMountedTabs((prev) => (prev[tabName] ? prev : { ...prev, [tabName]: true }));
     setShowLandscapeBars(false);
     if (isMobileDevice() && (tabName === "billing" || tabName === "students")) {
       tryAutoRotateLandscape();
@@ -2368,8 +2371,10 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           </div>
         )}
 
-        {activeTab === "billing" && (
-          <InstituteBillingSection instituteName={instituteName} userRole={userRole} instId={instId} instituteLanguage={instituteLanguage} />
+        {(activeTab === "billing" || mountedTabs.billing) && (
+          <div style={{ display: activeTab === "billing" ? "block" : "none" }}>
+            <InstituteBillingSection instituteName={instituteName} userRole={userRole} instId={instId} instituteLanguage={instituteLanguage} />
+          </div>
         )}
 
         {(activeTab === "students" || activeTab === "exams") && (
@@ -3943,8 +3948,8 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           )
         )}
 
-        {activeTab === "listening" && (
-          <div style={{ marginTop: "10px", marginBottom: "30px" }}>
+        {(activeTab === "listening" || mountedTabs.listening) && (
+          <div style={{ display: activeTab === "listening" ? "block" : "none", marginTop: "10px", marginBottom: "30px" }}>
             <EpsBookReader mode="institute" instituteLanguage={instituteLanguage} />
           </div>
         )}

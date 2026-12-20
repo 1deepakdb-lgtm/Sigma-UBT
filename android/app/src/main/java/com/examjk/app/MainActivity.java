@@ -333,9 +333,9 @@ public class MainActivity extends AppCompatActivity {
                 });
             } catch (Exception ignored) {}
         }
-        // Calibrate responsive viewport and vector zoom to match Adobe Acrobat clarity
-        settings.setUseWideViewPort(false);
-        settings.setLoadWithOverviewMode(false);
+        // Calibrate responsive viewport and vector zoom to match web on phones, tablets & Smartboards
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
