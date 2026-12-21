@@ -2187,7 +2187,7 @@ export default function EpsBookReader({
       ? `${window.location.origin}${trimmed}`
       : trimmed;
     const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-    return `/pdfviewer.html?v=eps_smartboard_v21&url=${encodeURIComponent(fullUrl)}${titleParam}`;
+    return `/pdfviewer.html?v=eps_smartboard_v22&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2431,10 +2431,12 @@ export default function EpsBookReader({
   };
   const closeChapterFullScreen = closeFullScreen;
 
-  // Fullscreen communication handler from embedded PDF viewer iframe
+  // Fullscreen communication handler from embedded PDF viewer iframe (at most once per open to prevent Smartboard blinking)
   useEffect(() => {
     const handleFullscreenMsg = (e) => {
       if (e && e.data && e.data.type === "EXAMJK_ENTER_FULLSCREEN") {
+        if (typeof window !== "undefined" && window.__epsFullscreenRequestedForOpen) return;
+        if (typeof window !== "undefined") window.__epsFullscreenRequestedForOpen = true;
         try {
           const elem = document.documentElement;
           if (!document.fullscreenElement) {
@@ -2511,11 +2513,19 @@ export default function EpsBookReader({
         document.documentElement.style.overscrollBehaviorY = "none";
         syncSwipeRefreshBridges(false);
 
-        // Continuous lock check to prevent pull-to-refresh from reactivating during smartboard/mobile sessions
+        // Only keep pull-to-refresh disabled in interval; never re-trigger fullscreen/systemUI every second (prevents Smartboard blinking)
         refreshLockInterval = setInterval(() => {
-          syncSwipeRefreshBridges(false);
-        }, 1000);
+          const lockBridges = [window.AndroidApp, window.SmartboardApp, window.SmartBoardApp, window.BoardApp];
+          lockBridges.forEach((b) => {
+            if (!b) return;
+            try {
+              if (typeof b.setSwipeRefreshEnabled === "function") b.setSwipeRefreshEnabled(false);
+              if (typeof b.setPullToRefreshEnabled === "function") b.setPullToRefreshEnabled(false);
+            } catch (e) {}
+          });
+        }, 2000);
       } else {
+        window.__epsFullscreenRequestedForOpen = false;
         document.body.classList.remove("pdf-open");
         document.documentElement.classList.remove("pdf-open");
         document.body.style.overscrollBehavior = "none";

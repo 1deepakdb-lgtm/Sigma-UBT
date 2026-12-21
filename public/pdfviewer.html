@@ -1176,11 +1176,6 @@
 
         zoomLayer.style.transition = 'none';
         zoomLayer.style.transform = 'none';
-        clearTimeout(window.__zoomRerenderTimer);
-        window.__zoomRerenderTimer = setTimeout(function() {
-          renderedPages.clear();
-          if (typeof updateVisiblePages === 'function') updateVisiblePages();
-        }, 120);
         zoomLayer.style.transformOrigin = '0 0';
         zoomLayer.style.willChange = 'auto';
 
@@ -1340,11 +1335,6 @@
 
         zoomLayer.style.transition = 'none';
         zoomLayer.style.transform = 'none';
-        clearTimeout(window.__zoomRerenderTimer);
-        window.__zoomRerenderTimer = setTimeout(function() {
-          renderedPages.clear();
-          if (typeof updateVisiblePages === 'function') updateVisiblePages();
-        }, 120);
         zoomLayer.style.transformOrigin = '0 0';
         zoomLayer.style.willChange = 'auto';
 
@@ -1819,15 +1809,15 @@
           }
         }
         console.error('Complete PDF download failure:', downloadErr);
-        // Automatic native browser PDF embed fallback (zero Retry button)
+        // Smartboard-safe fallback: stream via PDF.js range engine instead of <iframe src=".pdf"> (which renders blank on Android WebView)
         try {
-          if (loadingView) loadingView.style.display = 'none';
-          if (errorView) errorView.style.display = 'none';
-          var fallbackUrl = toAbsoluteUrl(targetDocUrl) + '#toolbar=0&navpanes=0&scrollbar=1&view=FitH';
-          zoomLayer.innerHTML = '<iframe src="' + fallbackUrl + '" style="width:100%;height:100vh;border:none;display:block;background:#ffffff;" allow="fullscreen"></iframe>';
+          if (loadingProgress) loadingProgress.textContent = 'अध्याय खुल्दैछ...';
+          if (loadingSubtext) loadingSubtext.textContent = 'स्मार्टबोर्ड/डिभाइसमा लोड हुँदैछ...';
+          lastActivityAt = Date.now();
+          await startRenderingDoc(toAbsoluteUrl(targetDocUrl));
           return;
-        } catch (embedErr) {
-          showError('Please wait while document loads...');
+        } catch (streamFallbackErr) {
+          showError('PDF लोड गर्न समय लाग्यो। कृपया पुन: प्रयास गर्नुहोस्।');
         }
       }
     }
@@ -1846,14 +1836,15 @@
       if (!pdfDoc && (Date.now() - lastActivityAt > 45000)) {
         clearInterval(stallCheckInterval);
         try {
-          if (loadingView) loadingView.style.display = 'none';
-          var fallbackUrl2 = toAbsoluteUrl(cleanUrl) + '#toolbar=0&navpanes=0&scrollbar=1&view=FitH';
-          zoomLayer.innerHTML = '<iframe src="' + fallbackUrl2 + '" style="width:100%;height:100vh;border:none;display:block;background:#ffffff;" allow="fullscreen"></iframe>';
+          lastActivityAt = Date.now();
+          startRenderingDoc(toAbsoluteUrl(cleanUrl)).catch(function() {
+            showError('PDF लोड गर्न समय लाग्यो। कृपया पुन: प्रयास गर्नुहोस्।');
+          });
         } catch (e) {}
       }
     }, 5000);
 
-    // Notify parent to enter immersive fullscreen without hijacking iframe fullscreen (keeps parent audio button visible)
+    // Trigger fullscreen at most once on load if supported; never on every tap/scroll (prevents Smartboard blinking)
     function triggerImmersiveFullscreen() {
       try {
         if (window.parent && window.parent !== window) {
@@ -1861,8 +1852,6 @@
         }
       } catch(e) {}
     }
-    document.addEventListener('click', triggerImmersiveFullscreen, { passive: true });
-    document.addEventListener('touchend', triggerImmersiveFullscreen, { passive: true });
 
     initViewer();
   })();
