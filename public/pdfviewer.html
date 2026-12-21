@@ -1842,7 +1842,7 @@
           }
         }
         console.error('Complete PDF download failure:', downloadErr);
-        // Smartboard-safe fallback: stream via PDF.js range engine instead of <iframe src=".pdf"> (which renders blank on Android WebView)
+        // Smartboard-safe fallback: stream via PDF.js range engine, or retry once cleanly
         try {
           if (loadingProgress) loadingProgress.textContent = 'अध्याय खुल्दैछ...';
           if (loadingSubtext) loadingSubtext.textContent = 'स्मार्टबोर्ड/डिभाइसमा लोड हुँदैछ...';
@@ -1850,7 +1850,22 @@
           await startRenderingDoc(toAbsoluteUrl(targetDocUrl));
           return;
         } catch (streamFallbackErr) {
-          showError('PDF लोड गर्न समय लाग्यो। कृपया पुन: प्रयास गर्नुहोस्।');
+          console.error('Range streaming fallback failure:', streamFallbackErr);
+          try {
+            // One automatic clean retry of full download before giving up
+            var retryBuf = await downloadCompletePdf(targetDocUrl, function(pct) {
+              lastActivityAt = Date.now();
+              if (progressBarFill && pct !== null) progressBarFill.style.width = pct + '%';
+              if (loadingProgress && pct !== null) loadingProgress.textContent = pct + '% लोड भयो';
+            });
+            if (retryBuf && isPdfBuffer(retryBuf)) {
+              await startRenderingDoc(retryBuf);
+              return;
+            }
+          } catch (retryErr) {
+            console.error('Retry download failure:', retryErr);
+          }
+          showError('PDF लोड हुन सकेन। कृपया पुन: प्रयास गर्नुहोस्।');
         }
       }
     }
@@ -1866,7 +1881,7 @@
         clearInterval(stallCheckInterval);
         return;
       }
-      if (!pdfDoc && (Date.now() - lastActivityAt > 45000)) {
+      if (!pdfDoc && (Date.now() - lastActivityAt > 90000)) {
         clearInterval(stallCheckInterval);
         try {
           lastActivityAt = Date.now();

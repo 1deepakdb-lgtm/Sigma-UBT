@@ -2187,7 +2187,7 @@ export default function EpsBookReader({
       ? `${window.location.origin}${trimmed}`
       : trimmed;
     const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-    return `/pdfviewer.html?v=eps_smartboard_v24&url=${encodeURIComponent(fullUrl)}${titleParam}`;
+    return `/pdfviewer.html?v=eps_smartboard_v25&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2380,24 +2380,19 @@ export default function EpsBookReader({
       }
     }
 
-    // Persistent offline cache sync (PDF prioritized first, then audio tracks) using resolvedChapter
-    autoSaveChapterOffline(resolvedChapter, (progress) => {
-      if (progress.type === "audio" && progress.blobUrl && progress.trackUrl) {
-        setCachedAudioUrls((prev) => ({ ...prev, [progress.trackUrl]: progress.blobUrl }));
-      }
-      if (progress.type === "completed") {
-        setOfflineChaptersMap((prev) => ({ ...prev, [chId]: true }));
-        // Only pre-warm next chapter PDF AFTER active chapter finished cleanly
-        if (typeof resolvedChapter.chapter === "number") {
-          const nextCh = chapters.find((c) => c.chapter === resolvedChapter.chapter + 1);
-          if (nextCh) {
-            setTimeout(() => {
-              autoSaveChapterOffline(nextCh, null, { pdfOnly: true });
-            }, 600);
-          }
+    // Let pdfviewer.html have 100% bandwidth to download & cache the active PDF without duplicate parallel download;
+    // only pre-warm audio tracks gently after a short delay so PDF opens immediately on Smartboard.
+    if (resolvedChapter.audioTracks && resolvedChapter.audioTracks.length > 0) {
+      setTimeout(() => {
+        if (typeof window !== "undefined" && window.__isPdfOpen) {
+          autoSaveChapterOffline({ ...resolvedChapter, pdfUrl: "" }, (progress) => {
+            if (progress.type === "audio" && progress.blobUrl && progress.trackUrl) {
+              setCachedAudioUrls((prev) => ({ ...prev, [progress.trackUrl]: progress.blobUrl }));
+            }
+          });
         }
-      }
-    });
+      }, 2500);
+    }
   };
 
   const closeKoreanFolderStep = (shouldPopHistory = true) => {
