@@ -101,6 +101,7 @@
     margin: 0 auto;
     line-height: 0;
     font-size: 0;
+    contain: layout style;
   }
   @media (min-width: 768px) {
     .pdf-page-wrapper {
@@ -1662,25 +1663,18 @@
       }
 
       var scrollTimer = null;
-      var scrollRafPending = false;
       container.addEventListener('scroll', function() {
         if (container.scrollTop < 0) {
           container.scrollTop = 0;
         }
-        updateCurrentPageTracker();
-        if (!scrollRafPending && !isPinching) {
-          scrollRafPending = true;
-          requestAnimationFrame(function() {
-            scrollRafPending = false;
-            checkVisiblePages();
-          });
-        }
-        if (scrollTimer) return;
+        if (scrollTimer) clearTimeout(scrollTimer);
         scrollTimer = setTimeout(function() {
           scrollTimer = null;
-          checkVisiblePages();
+          if (!isPinching) {
+            checkVisiblePages();
+          }
           updateCurrentPageTracker();
-        }, isLowResourceDevice ? 45 : 35);
+        }, 100);
       }, { passive: true });
 
       window.addEventListener('resize', function() {
