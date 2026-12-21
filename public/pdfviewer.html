@@ -774,16 +774,25 @@
       return getTargetDimensions(baseViewport).width;
     }
 
+    var renderingPageZoom = new Map();
     async function renderPage(pageNum, wrapper) {
-      if (!pdfDoc) return;
+      if (!pdfDoc) return false;
 
-      // Cancel previous in-flight render task if zoom or layout changed
+      var zoomSig = viewMode + '_' + userZoom + '_' + (container.clientWidth || window.innerWidth || 0);
+      if (renderingPages.has(pageNum) && renderingPageZoom.get(pageNum) === zoomSig) {
+        return true; // Never cancel an active render of the exact same page & zoom
+      }
+
+      // Cancel previous in-flight render task ONLY if zoom or layout changed
       if (activeRenderTasks.has(pageNum)) {
         try {
           activeRenderTasks.get(pageNum).cancel();
         } catch (e) {}
         activeRenderTasks.delete(pageNum);
       }
+
+      renderingPages.add(pageNum);
+      renderingPageZoom.set(pageNum, zoomSig);
 
       try {
         var page = await pdfDoc.getPage(pageNum);
@@ -883,6 +892,8 @@
         console.warn('Page ' + pageNum + ' render notice:', err);
         renderedPages.delete(pageNum);
         return false;
+      } finally {
+        renderingPages.delete(pageNum);
       }
     }
 
@@ -1643,7 +1654,7 @@
           entries.forEach(function(entry) {
             var pageNum = parseInt(entry.target.getAttribute('data-page-num'), 10);
             if (entry.isIntersecting) {
-              if (!renderedPages.has(pageNum)) {
+              if ((!renderedPages.has(pageNum) || !entry.target.querySelector('canvas')) && !renderingPages.has(pageNum)) {
                 renderPage(pageNum, entry.target);
               }
             }
@@ -1664,13 +1675,11 @@
         pruneDistantPages(curPage);
         var margin = isLowResourceDevice ? 1100 : 1600;
         for (var p = 1; p <= totalPages; p++) {
-          if (!renderedPages.has(p)) {
-            var el = document.getElementById('page-wrapper-' + p);
-            if (el) {
-              var rect = el.getBoundingClientRect();
-              if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
-                renderPage(p, el);
-              }
+          var el = document.getElementById('page-wrapper-' + p);
+          if (el && (!renderedPages.has(p) || !el.querySelector('canvas')) && !renderingPages.has(p)) {
+            var rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
+              renderPage(p, el);
             }
           }
         }
