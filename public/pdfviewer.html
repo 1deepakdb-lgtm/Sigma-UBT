@@ -349,7 +349,7 @@
       }
     }
 
-    var ZOOM_LEVELS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.4, 2.88, 3.5, 4.0, 5.0];
+    var ZOOM_LEVELS = [1.0, 1.25, 1.5, 1.75, 2.0, 2.4, 2.88, 3.5, 4.0, 5.0];
 
     if (!rawUrl) {
       showError('No document URL specified.');
@@ -1141,6 +1141,7 @@
         if (targetZoom >= 0.97 && targetZoom <= 1.03) {
           viewMode = 'fit-width';
           userZoom = 1.0;
+          targetScrollLeft = 0;
         } else {
           viewMode = 'custom';
           userZoom = Math.round(targetZoom * 100) / 100;
@@ -1298,6 +1299,7 @@
         if (finalZoom >= 0.96 && finalZoom <= 1.04) {
           viewMode = 'fit-width';
           userZoom = 1.0;
+          targetScrollLeft = 0;
         } else {
           viewMode = 'custom';
           userZoom = Math.round(finalZoom * 100) / 100;
@@ -1407,6 +1409,7 @@
           if (finalZoom >= 0.96 && finalZoom <= 1.04) {
             viewMode = 'fit-width';
             userZoom = 1.0;
+            targetScrollLeft = 0;
           } else {
             viewMode = 'custom';
             userZoom = Math.round(finalZoom * 100) / 100;

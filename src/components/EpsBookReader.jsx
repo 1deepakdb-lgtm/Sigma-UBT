@@ -2186,7 +2186,7 @@ export default function EpsBookReader({
     const fullUrl = (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
       ? `${window.location.origin}${trimmed}`
       : trimmed;
-    return `/pdfviewer.html?v=eps_smartboard_v7&url=${encodeURIComponent(fullUrl)}`;
+    return `/pdfviewer.html?v=eps_smartboard_v8&url=${encodeURIComponent(fullUrl)}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -3881,7 +3881,7 @@ export default function EpsBookReader({
           margin: 0,
           padding: 0,
           boxSizing: "border-box",
-          zIndex: 2147483647
+          zIndex: 2147483640
         }}>
           {selectedChapter && (selectedChapter.pdfUrl || selectedChapter.pdf?.url) ? (
             <div style={{
