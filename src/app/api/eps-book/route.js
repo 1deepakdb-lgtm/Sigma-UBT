@@ -49,7 +49,9 @@ async function getStoredChapters() {
           audioTracks: (stored.audioTracks && stored.audioTracks.length > 0)
             ? stored.audioTracks
             : init.audioTracks,
-          pdfUrl: stored.pdfUrl !== undefined ? stored.pdfUrl : init.pdfUrl,
+          pdfUrl: (init.pdfUrl && init.pdfUrl.startsWith('/api/pdf/gdrive/'))
+            ? init.pdfUrl
+            : (stored.pdfUrl !== undefined ? stored.pdfUrl : init.pdfUrl),
           coverImage: stored.coverImage !== undefined ? stored.coverImage : (init.coverImage || "")
         } : init;
 

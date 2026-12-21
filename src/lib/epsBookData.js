@@ -3,6 +3,7 @@
  * Book 1: Chapters 1 - 30 (기본 및 일상생활 - Basics & Daily Life)
  * Book 2: Chapters 31 - 60 (직장생활 및 법률/안전 - Workplace & Culture/Safety)
  */
+import epsGdrivePdfs from './epsGdrivePdfs.json';
 
 export const INITIAL_60_CHAPTERS = [
   {
@@ -3170,6 +3171,14 @@ export const INITIAL_60_CHAPTERS = [
     "notes": "आगो लाग्दा उद्धार विधि, दमकल नम्बर ११९ र अग्निशामक यन्त्र (소화기) को प्रयोग।"
   }
 ];
+
+// Route all 60 EPS Korean chapter PDFs via Google Drive proxy (keeping audioTracks on R2)
+INITIAL_60_CHAPTERS.forEach((ch) => {
+  const gdriveId = epsGdrivePdfs[String(ch.chapter)];
+  if (gdriveId) {
+    ch.pdfUrl = `/api/pdf/gdrive/${gdriveId}`;
+  }
+});
 
 /**
  * Storage Key for 60 Chapters

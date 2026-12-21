@@ -1,6 +1,7 @@
 'use client';
 import { playInstantAudio, stopAllAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import japaneseAudioMap from '@/lib/japaneseAudioMap.json';
+import epsGdrivePdfs from '@/lib/epsGdrivePdfs.json';
 import { isSetCoveredByPackage } from '@/lib/packageAccess';
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -2286,7 +2287,20 @@ export default function EpsBookReader({
     // Pause background prefetching so active chapter PDF downloads at 100% speed
     pauseBackgroundPrefetch(true);
 
-    setSelectedChapter(chapter);
+    // Ensure Korean EPS-TOPIK chapters use Google Drive PDF proxy while keeping audio on R2
+    let resolvedChapter = chapter;
+    if (chapter) {
+      const chKeyRaw = String(chapter.chapter !== undefined ? chapter.chapter : (chapter.folder || '')).trim();
+      const gKey = chKeyRaw.toLowerCase().startsWith('prelim') ? 'Preliminary'
+        : (chKeyRaw.toLowerCase().startsWith('append') || chKeyRaw === 'App') ? 'Appendices'
+        : chKeyRaw;
+      const gdriveId = epsGdrivePdfs[gKey];
+      if (gdriveId && (!chapter.level || !String(chapter.level).startsWith('N'))) {
+        resolvedChapter = { ...chapter, pdfUrl: `/api/pdf/gdrive/${gdriveId}` };
+      }
+    }
+
+    setSelectedChapter(resolvedChapter);
     setCurrentTrackIndex(0);
     setIsPlaying(false);
     setCurrentTime(0);
@@ -2295,8 +2309,8 @@ export default function EpsBookReader({
     setPopupMode("gesture");
     activatePdfImmersiveMode(true);
 
-    const chId = chapter.chapter !== undefined ? chapter.chapter : (chapter.id || chapter.folder);
-    const pdfTarget = chapter.pdfUrl || chapter.pdf?.url || "";
+    const chId = resolvedChapter.chapter !== undefined ? resolvedChapter.chapter : (resolvedChapter.id || resolvedChapter.folder);
+    const pdfTarget = resolvedChapter.pdfUrl || resolvedChapter.pdf?.url || "";
 
     // Instant 0ms check from persistent storage
     const cachedBlobSync = getCachedBlobSync(pdfTarget);
@@ -4643,20 +4657,23 @@ export default function EpsBookReader({
                           titleKo="예비편 (한글과 인사말)"
                           titleNe="प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)"
                           coverImage="/uploads/eps-chapters/covers/cover_00.jpg"
-                          pdfUrl="/uploads/eps-chapters/Preliminary.pdf"
+                          pdfUrl={`/api/pdf/gdrive/${epsGdrivePdfs.Preliminary}`}
                           bookPart={1}
                           height="195px"
                           margin="10px 0 12px 0"
                           onClick={(e) => {
                             if (e && e.stopPropagation) e.stopPropagation();
-                            const prelim = r2Folders.find(f => f.folder === "Preliminary") || {
-                              chapter: "Preliminary",
-                              titleKo: "예비편 (한글과 인사말)",
-                              titleNe: "प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)",
-                              titleEn: "Preliminary - Hangeul and Greetings",
-                              pdfUrl: "/uploads/eps-chapters/Preliminary.pdf",
-                              audioTracks: []
-                            };
+                            const prelimFound = r2Folders.find(f => f.folder === "Preliminary");
+                            const prelim = prelimFound
+                              ? { ...prelimFound, pdfUrl: `/api/pdf/gdrive/${epsGdrivePdfs.Preliminary}` }
+                              : {
+                                  chapter: "Preliminary",
+                                  titleKo: "예비편 (한글과 인사말)",
+                                  titleNe: "प्रारम्भिक पाठ (कोरियन वर्णमाला र अभिवादन)",
+                                  titleEn: "Preliminary - Hangeul and Greetings",
+                                  pdfUrl: `/api/pdf/gdrive/${epsGdrivePdfs.Preliminary}`,
+                                  audioTracks: []
+                                };
                             openChapterFullScreen(prelim);
                           }}
                         />
@@ -4828,20 +4845,23 @@ export default function EpsBookReader({
                           titleKo="부록"
                           titleNe="परिशिष्ट"
                           coverImage="/uploads/eps-chapters/covers/cover_61.jpg"
-                          pdfUrl="/uploads/eps-chapters/Appendix.pdf"
+                          pdfUrl={`/api/pdf/gdrive/${epsGdrivePdfs.Appendices}`}
                           bookPart={2}
                           height="195px"
                           margin="10px 0 12px 0"
                           onClick={(e) => {
                             if (e && e.stopPropagation) e.stopPropagation();
-                            const appendix = r2Folders.find(f => f.folder === "Appendix") || {
-                              chapter: "Appendix",
-                              titleKo: "부록",
-                              titleNe: "परिशिष्ट",
-                              titleEn: "Appendix",
-                              pdfUrl: "/uploads/eps-chapters/Appendix.pdf",
-                              audioTracks: []
-                            };
+                            const appFound = r2Folders.find(f => f.folder === "Appendix");
+                            const appendix = appFound
+                              ? { ...appFound, pdfUrl: `/api/pdf/gdrive/${epsGdrivePdfs.Appendices}` }
+                              : {
+                                  chapter: "Appendix",
+                                  titleKo: "부록",
+                                  titleNe: "परिशिष्ट",
+                                  titleEn: "Appendix",
+                                  pdfUrl: `/api/pdf/gdrive/${epsGdrivePdfs.Appendices}`,
+                                  audioTracks: []
+                                };
                             openChapterFullScreen(appendix);
                           }}
                         />
