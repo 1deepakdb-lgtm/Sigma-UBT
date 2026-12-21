@@ -1746,13 +1746,17 @@
         }
       } catch (inflightErr) {}
 
-      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds on Smartboard & Mobile), with 3s timeout fallback
+      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds), with 3s fallback to single-request download
       try {
         if (loadingProgress) loadingProgress.textContent = 'पृष्ठ खुल्दैछ...';
         await Promise.race([
           startRenderingDoc(targetDocUrl),
           new Promise(function(_, reject) {
             setTimeout(function() {
+              if (!pdfDoc && currentLoadingTask) {
+                try { currentLoadingTask.destroy(); } catch (e) {}
+                currentLoadingTask = null;
+              }
               reject(new Error('Range stream timeout'));
             }, 3000);
           })
@@ -1841,7 +1845,7 @@
         try {
           if (loadingView) loadingView.style.display = 'none';
           if (errorView) errorView.style.display = 'none';
-          var fallbackUrl = toAbsoluteUrl(targetDocUrl) + '#toolbar=0&navpanes=0&scrollbar=1';
+          var fallbackUrl = toAbsoluteUrl(targetDocUrl) + '#toolbar=0&navpanes=0&scrollbar=1&view=FitH';
           zoomLayer.innerHTML = '<iframe src="' + fallbackUrl + '" style="width:100%;height:100vh;border:none;display:block;background:#ffffff;" allow="fullscreen"></iframe>';
           return;
         } catch (embedErr) {
@@ -1865,7 +1869,7 @@
         clearInterval(stallCheckInterval);
         try {
           if (loadingView) loadingView.style.display = 'none';
-          var fallbackUrl2 = toAbsoluteUrl(cleanUrl) + '#toolbar=0&navpanes=0&scrollbar=1';
+          var fallbackUrl2 = toAbsoluteUrl(cleanUrl) + '#toolbar=0&navpanes=0&scrollbar=1&view=FitH';
           zoomLayer.innerHTML = '<iframe src="' + fallbackUrl2 + '" style="width:100%;height:100vh;border:none;display:block;background:#ffffff;" allow="fullscreen"></iframe>';
         } catch (e) {}
       }
