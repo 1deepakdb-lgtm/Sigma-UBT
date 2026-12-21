@@ -1161,7 +1161,7 @@
       zoomLayer.style.transform = 'scale(' + scaleRatio + ')';
 
       setTimeout(function() {
-        if (targetZoom >= 0.97 && targetZoom <= 1.03) {
+        if (targetZoom <= 1.03) {
           viewMode = 'fit-width';
           userZoom = 1.0;
           targetScrollLeft = 0;
@@ -1292,8 +1292,9 @@
           if (currentPinchScale <= 1.01 && pinchStartZoom <= 1.01) {
             zoomLayer.style.transform = 'none';
           } else {
-            // Pure GPU composited transform: translate + scale anchored directly at finger midpoint with zero drift
-            zoomLayer.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+            // When zooming out to screen-fit (1.0), keep horizontal offset locked at 0
+            var clampedDx = (currentPinchScale <= 1.01) ? 0 : dx;
+            zoomLayer.style.transform = 'translate3d(' + clampedDx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
           }
         }
       } else if (e.touches.length === 1 && !isPinching) {
@@ -1310,16 +1311,28 @@
         initialPinchDist = 0;
 
         var finalZoom = Math.min(5.0, Math.max(1.0, currentPinchScale));
+        if (pinchStartZoom <= 1.01 && finalZoom <= 1.02) {
+          // Already at screen-fit and did not zoom in: do nothing (no re-render, no scroll jump)
+          viewMode = 'fit-width';
+          userZoom = 1.0;
+          zoomLayer.style.transition = 'none';
+          zoomLayer.style.transform = 'none';
+          zoomLayer.style.transformOrigin = '0 0';
+          zoomLayer.style.willChange = 'auto';
+          container.scrollLeft = 0;
+          return;
+        }
+
         var cRect = container.getBoundingClientRect();
         var startVx = pinchStartMidX - cRect.left;
         var startVy = pinchStartMidY - cRect.top;
         var dx = pinchLastMidX - pinchStartMidX;
         var dy = pinchLastMidY - pinchStartMidY;
 
-        var targetScrollLeft = (finalZoom < 1.0) ? 0 : Math.max(0, Math.round(pinchNormDocX * finalZoom - (startVx + dx)));
+        var targetScrollLeft = (finalZoom <= 1.04) ? 0 : Math.max(0, Math.round(pinchNormDocX * finalZoom - (startVx + dx)));
         var targetScrollTop = Math.max(0, Math.round(pinchNormDocY * finalZoom - (startVy + dy)));
 
-        if (finalZoom >= 0.96 && finalZoom <= 1.04) {
+        if (finalZoom <= 1.04) {
           viewMode = 'fit-width';
           userZoom = 1.0;
           targetScrollLeft = 0;
@@ -1419,16 +1432,30 @@
         wheelCurrentZoom = Math.min(5.0, Math.max(1.0, wheelCurrentZoom * factor));
 
         var r = wheelCurrentZoom / wheelStartZoom;
-        zoomLayer.style.transform = 'scale(' + r + ')';
+        if (wheelCurrentZoom <= 1.01 && wheelStartZoom <= 1.01) {
+          zoomLayer.style.transform = 'none';
+        } else {
+          zoomLayer.style.transform = 'scale(' + r + ')';
+        }
 
         clearTimeout(wheelDebounceTimer);
         wheelDebounceTimer = setTimeout(function() {
           wheelZoomActive = false;
           var finalZoom = Math.min(5.0, Math.max(1.0, wheelCurrentZoom));
-          var targetScrollLeft = (finalZoom < 1.0) ? 0 : Math.max(0, Math.round(wheelNormDocX * finalZoom - wheelVx));
+          if (wheelStartZoom <= 1.01 && finalZoom <= 1.02) {
+            viewMode = 'fit-width';
+            userZoom = 1.0;
+            zoomLayer.style.transition = 'none';
+            zoomLayer.style.transform = 'none';
+            zoomLayer.style.transformOrigin = '0 0';
+            zoomLayer.style.willChange = 'auto';
+            container.scrollLeft = 0;
+            return;
+          }
+          var targetScrollLeft = (finalZoom <= 1.04) ? 0 : Math.max(0, Math.round(wheelNormDocX * finalZoom - wheelVx));
           var targetScrollTop = Math.max(0, Math.round(wheelNormDocY * finalZoom - wheelVy));
 
-          if (finalZoom >= 0.96 && finalZoom <= 1.04) {
+          if (finalZoom <= 1.04) {
             viewMode = 'fit-width';
             userZoom = 1.0;
             targetScrollLeft = 0;
