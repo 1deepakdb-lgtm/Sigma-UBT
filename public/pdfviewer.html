@@ -1667,6 +1667,9 @@
         if (container.scrollTop < 0) {
           container.scrollTop = 0;
         }
+        if (viewMode === 'fit-width' && container.scrollLeft !== 0) {
+          container.scrollLeft = 0;
+        }
         if (scrollTimer) clearTimeout(scrollTimer);
         scrollTimer = setTimeout(function() {
           scrollTimer = null;
