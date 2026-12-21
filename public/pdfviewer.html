@@ -1743,14 +1743,21 @@
         }
       } catch (inflightErr) {}
 
-      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds), with 3s fallback to single-request download
+      // Strategy 2: Instant Range-Streamed Opening (opens Page 1 in milliseconds), with 3s fallback ONLY if not yet opened
+      var streamTimedOut = false;
       try {
         if (loadingProgress) loadingProgress.textContent = 'पृष्ठ खुल्दैछ...';
         await Promise.race([
           startRenderingDoc(targetDocUrl),
-          new Promise(function(_, reject) {
+          new Promise(function(resolve, reject) {
             setTimeout(function() {
-              if (!pdfDoc && currentLoadingTask) {
+              if (pdfDoc || renderedPages.size > 0) {
+                // Already opened/opening — NEVER re-open!
+                resolve();
+                return;
+              }
+              streamTimedOut = true;
+              if (currentLoadingTask) {
                 try { currentLoadingTask.destroy(); } catch (e) {}
                 currentLoadingTask = null;
               }
@@ -1758,26 +1765,34 @@
             }, 3000);
           })
         ]);
-
-        setTimeout(function() {
-          downloadCompletePdf(targetDocUrl).then(async function(bgBuffer) {
-            if (bgBuffer && isPdfBuffer(bgBuffer)) {
-              try {
-                var db = await openOfflineDb();
-                var pdfBlob = new Blob([bgBuffer], { type: 'application/pdf' });
-                await saveToDb(db, targetDocUrl, pdfBlob);
-                await saveToCacheStorage(targetDocUrl, pdfBlob);
-                var pCache = (window.parent && window.parent !== window && window.parent.__SIGMA_BUFFER_CACHE__)
-                  ? window.parent.__SIGMA_BUFFER_CACHE__
-                  : (window.__SIGMA_BUFFER_CACHE__ || null);
-                if (pCache) pCache.set(targetDocUrl, bgBuffer);
-              } catch (e) {}
-            }
-          }).catch(function() {});
-        }, 1500);
-        return;
+        if (!streamTimedOut && (pdfDoc || renderedPages.size > 0)) {
+          setTimeout(function() {
+            downloadCompletePdf(targetDocUrl).then(async function(bgBuffer) {
+              if (bgBuffer && isPdfBuffer(bgBuffer)) {
+                try {
+                  var db = await openOfflineDb();
+                  var pdfBlob = new Blob([bgBuffer], { type: 'application/pdf' });
+                  await saveToDb(db, targetDocUrl, pdfBlob);
+                  await saveToCacheStorage(targetDocUrl, pdfBlob);
+                  var pCache = (window.parent && window.parent !== window && window.parent.__SIGMA_BUFFER_CACHE__)
+                    ? window.parent.__SIGMA_BUFFER_CACHE__
+                    : (window.__SIGMA_BUFFER_CACHE__ || null);
+                  if (pCache) pCache.set(targetDocUrl, bgBuffer);
+                } catch (e) {}
+              }
+            }).catch(function() {});
+          }, 1500);
+          return;
+        }
       } catch (streamErr) {
+        if (pdfDoc || renderedPages.size > 0) {
+          return;
+        }
         console.warn('Range stream fallback to full download:', streamErr);
+      }
+
+      if (pdfDoc || renderedPages.size > 0) {
+        return;
       }
 
       // Fallback Strategy 3: Complete Document Download if range streaming failed
