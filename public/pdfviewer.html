@@ -1488,29 +1488,10 @@
     }
 
     window.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (e.key === 'Escape') {
         triggerMobileBack();
       }
     });
-
-    var edgeStartX = 0;
-    var edgeStartY = 0;
-    container.addEventListener('touchstart', function(e) {
-      if (e.touches.length === 1) {
-        edgeStartX = e.touches[0].clientX;
-        edgeStartY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-
-    container.addEventListener('touchend', function(e) {
-      if (e.changedTouches.length === 1 && edgeStartX < 24 && userZoom <= 1.05) {
-        var dx = e.changedTouches[0].clientX - edgeStartX;
-        var dy = Math.abs(e.changedTouches[0].clientY - edgeStartY);
-        if (dx > 140 && dy < 35) {
-          triggerMobileBack();
-        }
-      }
-    }, { passive: true });
 
     // =========================================================================
     // 6. MAIN DOCUMENT INITIALIZATION & VIRTUALIZATION
@@ -1588,20 +1569,26 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render Page 1 first at full crisp quality (halves peak Smartboard GPU memory), then reveal immediately and render Page 2
+      // Render ALL pages completely during loading screen so once opened, every single page is 100% ready & scrollable with zero blanks
       var initialOk = false;
       try {
-        var pWrap1 = document.getElementById('page-wrapper-1');
-        if (pWrap1) {
-          initialOk = await renderPage(1, pWrap1).catch(function() { return false; });
-        }
-        initialOk = initialOk || Boolean(zoomLayer.querySelector('canvas'));
-        if (initialOk && totalPages >= 2) {
-          var pWrap2 = document.getElementById('page-wrapper-2');
-          if (pWrap2) {
-            renderPage(2, pWrap2).catch(function() {});
+        for (var pAll = 1; pAll <= totalPages; pAll++) {
+          if (!pdfDoc) break;
+          var pWrapAll = document.getElementById('page-wrapper-' + pAll);
+          if (pWrapAll) {
+            if (loadingProgress && totalPages > 1) {
+              var renderPct = Math.round((pAll / totalPages) * 100);
+              loadingProgress.textContent = 'पृष्ठ तयार हुँदैछ (' + pAll + ' / ' + totalPages + ')';
+              if (progressBarFill) progressBarFill.style.width = renderPct + '%';
+            }
+            var ok = await renderPage(pAll, pWrapAll).catch(function() { return false; });
+            if (ok) initialOk = true;
+            if (pAll < totalPages) {
+              await new Promise(function(r) { setTimeout(r, 2); });
+            }
           }
         }
+        initialOk = initialOk || Boolean(zoomLayer.querySelector('canvas'));
       } catch (renderInitErr) {
         console.warn('Initial page render notice:', renderInitErr);
       }
@@ -1611,20 +1598,6 @@
       if (loadingView) loadingView.style.display = 'none';
       if (offlineBadge) offlineBadge.style.display = 'none';
       updateVisiblePages();
-
-      // Continuously pre-render all remaining pages in sequence so scrolling through any page is instant with zero blank wait
-      (async function preRenderAllPagesSequentially() {
-        for (var pSeq = 2; pSeq <= totalPages; pSeq++) {
-          if (!pdfDoc) return;
-          if (!renderedPages.has(pSeq) && !activeRenderTasks.has(pSeq)) {
-            var seqWrap = document.getElementById('page-wrapper-' + pSeq);
-            if (seqWrap) {
-              await renderPage(pSeq, seqWrap).catch(function() {});
-              await new Promise(function(r) { setTimeout(r, 4); });
-            }
-          }
-        }
-      })();
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
