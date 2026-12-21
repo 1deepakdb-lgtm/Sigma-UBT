@@ -160,15 +160,8 @@ export async function GET(req, context) {
       );
     }
 
-    // If full 200 response and <= 25MB, cache in RAM for instant <1ms future opens
+    // Stream immediately to client with 0ms delay; tee into RAM cache in background if <= 25MB
     const contentLength = Number(upstream.headers.get('content-length') || 0);
-    if (upstream.status === 200 && !rangeHeader && contentLength > 0 && contentLength <= MAX_CACHE_FILE_BYTES) {
-      const ab = await upstream.arrayBuffer();
-      const buf = Buffer.from(ab);
-      setCachedPdf(fileId, buf);
-      return serveFromBuffer(buf, null);
-    }
-
     const resHeaders = new Headers();
     resHeaders.set('Content-Type', 'application/pdf');
     resHeaders.set('Accept-Ranges', 'bytes');
@@ -178,6 +171,37 @@ export async function GET(req, context) {
     if (contentLength) resHeaders.set('Content-Length', String(contentLength));
     const contentRange = upstream.headers.get('content-range');
     if (contentRange) resHeaders.set('Content-Range', contentRange);
+
+    if (upstream.status === 200 && !rangeHeader && upstream.body && (contentLength === 0 || contentLength <= MAX_CACHE_FILE_BYTES)) {
+      const [clientStream, cacheStream] = upstream.body.tee();
+      // Background cache population without delaying first byte to client
+      (async () => {
+        try {
+          const reader = cacheStream.getReader();
+          const chunks = [];
+          let totalBytes = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              totalBytes += value.byteLength;
+              if (totalBytes > MAX_CACHE_FILE_BYTES) {
+                reader.cancel().catch(() => {});
+                return;
+              }
+              chunks.push(value);
+            }
+          }
+          if (totalBytes > 1000) {
+            setCachedPdf(fileId, Buffer.concat(chunks, totalBytes));
+          }
+        } catch {}
+      })();
+      return new NextResponse(clientStream, {
+        status: 200,
+        headers: resHeaders,
+      });
+    }
 
     return new NextResponse(upstream.body, {
       status: upstream.status,

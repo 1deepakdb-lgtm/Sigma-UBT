@@ -2187,7 +2187,7 @@ export default function EpsBookReader({
       ? `${window.location.origin}${trimmed}`
       : trimmed;
     const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-    return `/pdfviewer.html?v=eps_smartboard_v23&url=${encodeURIComponent(fullUrl)}${titleParam}`;
+    return `/pdfviewer.html?v=eps_smartboard_v24&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2206,22 +2206,27 @@ export default function EpsBookReader({
         document.documentElement.style.overscrollBehavior = "none";
         document.documentElement.style.overscrollBehaviorY = "none";
 
-        try {
-          const elem = document.documentElement;
-          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-            if (elem.requestFullscreen) {
-              elem.requestFullscreen({ navigationUI: "hide" }).catch(() => {
-                elem.requestFullscreen().catch(() => {});
-              });
-            } else if (elem.webkitRequestFullscreen) {
-              elem.webkitRequestFullscreen();
-            } else if (elem.mozRequestFullScreen) {
-              elem.mozRequestFullScreen();
-            } else if (elem.msRequestFullscreen) {
-              elem.msRequestFullscreen();
+        const isNativeWebView = Boolean(
+          window.AndroidApp || window.SmartboardApp || window.SmartBoardApp || window.BoardApp || window.ReactNativeWebView
+        );
+        if (!isNativeWebView) {
+          try {
+            const elem = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+              if (elem.requestFullscreen) {
+                elem.requestFullscreen({ navigationUI: "hide" }).catch(() => {
+                  elem.requestFullscreen().catch(() => {});
+                });
+              } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+              } else if (elem.mozRequestFullScreen) {
+                elem.mozRequestFullScreen();
+              } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+              }
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
       }
       try {
         window.Capacitor?.Plugins?.StatusBar?.hide?.().catch?.(() => {});
@@ -2375,19 +2380,16 @@ export default function EpsBookReader({
       }
     }
 
-    // Persistent offline cache sync (PDF prioritized first, then audio tracks)
-    autoSaveChapterOffline(chapter, (progress) => {
-      if (progress.type === "pdf" && progress.blobUrl) {
-        setActivePdfBlobUrl(progress.blobUrl);
-      }
+    // Persistent offline cache sync (PDF prioritized first, then audio tracks) using resolvedChapter
+    autoSaveChapterOffline(resolvedChapter, (progress) => {
       if (progress.type === "audio" && progress.blobUrl && progress.trackUrl) {
         setCachedAudioUrls((prev) => ({ ...prev, [progress.trackUrl]: progress.blobUrl }));
       }
       if (progress.type === "completed") {
         setOfflineChaptersMap((prev) => ({ ...prev, [chId]: true }));
         // Only pre-warm next chapter PDF AFTER active chapter finished cleanly
-        if (typeof chapter.chapter === "number") {
-          const nextCh = chapters.find((c) => c.chapter === chapter.chapter + 1);
+        if (typeof resolvedChapter.chapter === "number") {
+          const nextCh = chapters.find((c) => c.chapter === resolvedChapter.chapter + 1);
           if (nextCh) {
             setTimeout(() => {
               autoSaveChapterOffline(nextCh, null, { pdfOnly: true });

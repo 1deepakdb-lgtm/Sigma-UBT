@@ -1715,7 +1715,13 @@
         }, 100);
       }, { passive: true });
 
+      var lastResizeWidth = container.clientWidth || window.innerWidth || 1000;
       window.addEventListener('resize', function() {
+        var newWidth = container.clientWidth || window.innerWidth || 1000;
+        if (Math.abs(newWidth - lastResizeWidth) <= 4) {
+          return; // Ignore height-only resizes (Smartboard status/nav bar transitions) to prevent blinking
+        }
+        lastResizeWidth = newWidth;
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function() {
           updateAllWrapperDimensions();
