@@ -920,9 +920,12 @@
       if (defaultDims.width > screenWidth) {
         zoomLayer.style.alignItems = 'flex-start';
         zoomLayer.style.width = defaultDims.width + 'px';
+        container.style.touchAction = 'pan-x pan-y';
       } else {
         zoomLayer.style.alignItems = 'center';
         zoomLayer.style.width = '100%';
+        container.style.touchAction = 'pan-y';
+        container.scrollLeft = 0;
       }
       for (var p = 1; p <= pdfDoc.numPages; p++) {
         var el = document.getElementById('page-wrapper-' + p);
@@ -1578,23 +1581,21 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render ALL pages completely during loading screen so once opened, every single page is 100% ready & scrollable with zero blanks
+      // Render initial visible pages (1-2) for quick Smartboard opening, then continuously render all remaining pages
       var initialOk = false;
+      var initialCount = Math.min(totalPages, 2);
       try {
-        for (var pAll = 1; pAll <= totalPages; pAll++) {
+        for (var pInit = 1; pInit <= initialCount; pInit++) {
           if (!pdfDoc) break;
-          var pWrapAll = document.getElementById('page-wrapper-' + pAll);
-          if (pWrapAll) {
+          var pWrapInit = document.getElementById('page-wrapper-' + pInit);
+          if (pWrapInit) {
             if (loadingProgress && totalPages > 1) {
-              var renderPct = Math.round((pAll / totalPages) * 100);
-              loadingProgress.textContent = 'पृष्ठ तयार हुँदैछ (' + pAll + ' / ' + totalPages + ')';
+              var renderPct = Math.round((pInit / initialCount) * 100);
+              loadingProgress.textContent = 'पृष्ठ खुल्दैछ (' + pInit + ' / ' + totalPages + ')';
               if (progressBarFill) progressBarFill.style.width = renderPct + '%';
             }
-            var ok = await renderPage(pAll, pWrapAll).catch(function() { return false; });
+            var ok = await renderPage(pInit, pWrapInit).catch(function() { return false; });
             if (ok) initialOk = true;
-            if (pAll < totalPages) {
-              await new Promise(function(r) { setTimeout(r, 2); });
-            }
           }
         }
         initialOk = initialOk || Boolean(zoomLayer.querySelector('canvas'));
@@ -1607,6 +1608,18 @@
       if (loadingView) loadingView.style.display = 'none';
       if (offlineBadge) offlineBadge.style.display = 'none';
       updateVisiblePages();
+
+      // Continuously render all remaining pages in background with zero cancellation so full scroll is always ready
+      (async function renderRemainingPages() {
+        for (var pRest = initialCount + 1; pRest <= totalPages; pRest++) {
+          if (!pdfDoc) return;
+          var restWrap = document.getElementById('page-wrapper-' + pRest);
+          if (restWrap && (!renderedPages.has(pRest) || !restWrap.querySelector('canvas')) && !renderingPages.has(pRest)) {
+            await renderPage(pRest, restWrap).catch(function() {});
+            await new Promise(function(r) { setTimeout(r, 4); });
+          }
+        }
+      })();
 
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
