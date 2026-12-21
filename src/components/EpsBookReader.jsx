@@ -1844,11 +1844,7 @@ export default function EpsBookReader({
     fetchServerEpsChapters().then((serverChapters) => {
       if (serverChapters && Array.isArray(serverChapters) && serverChapters.length > 0) {
         setChapters(serverChapters);
-        setSelectedChapter((prev) => {
-          if (!prev) return prev;
-          const fresh = serverChapters.find((c) => c.chapter === prev.chapter);
-          return fresh || prev;
-        });
+        // Never overwrite an active selectedChapter mid-view (prevents iframe reload/blinking)
       }
     });
 
@@ -2187,7 +2183,7 @@ export default function EpsBookReader({
       ? `${window.location.origin}${trimmed}`
       : trimmed;
     const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-    return `/pdfviewer.html?v=eps_smartboard_v25&url=${encodeURIComponent(fullUrl)}${titleParam}`;
+    return `/pdfviewer.html?v=eps_smartboard_v26&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2449,9 +2445,10 @@ export default function EpsBookReader({
     }
   }, []);
 
-  // Global lock for pull-down refresh and hardware back when ANY PDF is open (Mobile Apps & Smartboard Apps)
+  // Global lock for pull-down refresh & pdf-open class keyed ONLY on boolean open state (never flickers mid-view)
+  const isAnyPdfModalOpen = !!(selectedChapter || viewingMaterial || viewingMeaningChapter);
   useEffect(() => {
-    const isAnyPdfOpen = !!(selectedChapter || viewingMaterial || viewingMeaningChapter);
+    const isAnyPdfOpen = isAnyPdfModalOpen;
     let refreshLockInterval = null;
 
     const syncSwipeRefreshBridges = (enable) => {
@@ -2533,6 +2530,21 @@ export default function EpsBookReader({
       }
     }
 
+    return () => {
+      if (refreshLockInterval) clearInterval(refreshLockInterval);
+      if (typeof window !== "undefined") {
+        document.body.classList.remove("pdf-open");
+        document.documentElement.classList.remove("pdf-open");
+        document.body.style.overscrollBehavior = "none";
+        document.body.style.overscrollBehaviorY = "none";
+        document.documentElement.style.overscrollBehavior = "none";
+        document.documentElement.style.overscrollBehaviorY = "none";
+      }
+    };
+  }, [isAnyPdfModalOpen]);
+
+  // Separate effect for back/escape listeners so pdf-open class & native bridges never re-run on state updates
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         if (viewingMaterial) { closeMaterialFullScreen(true); return; }
@@ -2574,19 +2586,10 @@ export default function EpsBookReader({
     window.addEventListener("message", handleWindowMessage);
 
     return () => {
-      if (refreshLockInterval) clearInterval(refreshLockInterval);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener("message", handleWindowMessage);
       if (window.__handleAppBack) window.__handleAppBack = null;
-      if (typeof window !== "undefined") {
-        document.body.classList.remove("pdf-open");
-        document.documentElement.classList.remove("pdf-open");
-        document.body.style.overscrollBehavior = "none";
-        document.body.style.overscrollBehaviorY = "none";
-        document.documentElement.style.overscrollBehavior = "none";
-        document.documentElement.style.overscrollBehaviorY = "none";
-      }
     };
   }, [selectedChapter, viewingMaterial, viewingMeaningChapter, isKoreanFolderOpen, isJapaneseFolderOpen]);
 
