@@ -1192,9 +1192,10 @@
       smoothAnimateZoom(Math.min(4.0, cur + 0.3), focalX, focalY, 200);
     }
 
-    // Step Zoom Out (-)
+    // Step Zoom Out (-) - never smaller than 1.0 screen fit
     function zoomOut(focalX, focalY) {
       var cur = (viewMode === 'custom') ? userZoom : 1.0;
+      if (cur <= 1.02) return;
       smoothAnimateZoom(Math.max(1.0, cur - 0.3), focalX, focalY, 200);
     }
 
@@ -1290,8 +1291,12 @@
           var dy = midY - pinchStartMidY;
           var relScale = currentPinchScale / pinchStartZoom;
 
-          // Pure GPU composited transform: translate + scale anchored directly at finger midpoint with zero drift
-          zoomLayer.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+          if (currentPinchScale <= 1.01 && pinchStartZoom <= 1.01) {
+            zoomLayer.style.transform = 'none';
+          } else {
+            // Pure GPU composited transform: translate + scale anchored directly at finger midpoint with zero drift
+            zoomLayer.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+          }
         }
       } else if (e.touches.length === 1 && !isPinching) {
         var moveDist = Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY);
@@ -1389,8 +1394,12 @@
     var wheelVy = 0;
 
     container.addEventListener('wheel', function(e) {
-      if (e.ctrlKey) {
+      if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
+        var curWZoom = (viewMode === 'custom') ? userZoom : 1.0;
+        if (!wheelZoomActive && curWZoom <= 1.01 && e.deltaY > 0) {
+          return; // Already at screen fit; block zooming out further
+        }
 
         var cRect = container.getBoundingClientRect();
         var clientX = e.clientX;
