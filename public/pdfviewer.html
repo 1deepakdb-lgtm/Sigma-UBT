@@ -1491,10 +1491,10 @@
     }, { passive: true });
 
     container.addEventListener('touchend', function(e) {
-      if (e.changedTouches.length === 1 && edgeStartX < 80 && userZoom <= 1.05) {
+      if (e.changedTouches.length === 1 && edgeStartX < 24 && userZoom <= 1.05) {
         var dx = e.changedTouches[0].clientX - edgeStartX;
         var dy = Math.abs(e.changedTouches[0].clientY - edgeStartY);
-        if (dx > 60 && dy < 80) {
+        if (dx > 140 && dy < 35) {
           triggerMobileBack();
         }
       }
