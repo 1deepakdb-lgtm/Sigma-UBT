@@ -2173,7 +2173,7 @@ export default function EpsBookReader({
   };
 
   // Clean PDF URL with ultra-fast progressive Range delivery route
-  const getCleanPdfUrl = (url) => {
+  const getCleanPdfUrl = (url, title = "") => {
     if (!url) return "";
     let trimmed = url.trim();
     if (trimmed.includes("drive.google.com")) {
@@ -2186,7 +2186,8 @@ export default function EpsBookReader({
     const fullUrl = (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
       ? `${window.location.origin}${trimmed}`
       : trimmed;
-    return `/pdfviewer.html?v=eps_smartboard_v8&url=${encodeURIComponent(fullUrl)}`;
+    const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
+    return `/pdfviewer.html?v=eps_smartboard_v9&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -3057,7 +3058,7 @@ export default function EpsBookReader({
         <div style={{ flex: 1, minHeight: 0, position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
           <iframe
             key={viewingMaterial.fileUrl || viewingMaterial.title}
-            src={getCleanPdfUrl(viewingMaterial.fileUrl)}
+            src={getCleanPdfUrl(viewingMaterial.fileUrl, viewingMaterial.title)}
             title={viewingMaterial.title}
             allow="fullscreen; autoplay; accelerometer; encrypted-media"
             allowFullScreen
@@ -3100,7 +3101,7 @@ export default function EpsBookReader({
         <div style={{ flex: 1, minHeight: 0, position: "relative", width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#ffffff" }}>
           {viewingMeaningChapter.meaningPdfUrl ? (
             <iframe
-              src={getCleanPdfUrl(viewingMeaningChapter.meaningPdfUrl)}
+              src={getCleanPdfUrl(viewingMeaningChapter.meaningPdfUrl, `Chapter ${viewingMeaningChapter.chapter || ""}`)}
               title={`Meaning Chapter ${viewingMeaningChapter.chapter}`}
               allow="fullscreen; autoplay; accelerometer; encrypted-media"
               allowFullScreen
@@ -3894,7 +3895,14 @@ export default function EpsBookReader({
               <iframe
                 id="eps-pdf-reader-iframe"
                 key={selectedChapter.chapter !== undefined ? `eps-ch-${selectedChapter.chapter}` : (selectedChapter.id || selectedChapter.folder || selectedChapter.pdfUrl)}
-                src={getCleanPdfUrl(selectedChapter.pdfUrl || selectedChapter.pdf?.url)}
+                src={getCleanPdfUrl(
+                  selectedChapter.pdfUrl || selectedChapter.pdf?.url,
+                  selectedChapter.chapter
+                    ? (String(selectedChapter.chapter).toLowerCase().startsWith('prelim') || String(selectedChapter.chapter).toLowerCase().startsWith('append')
+                        ? `${selectedChapter.chapter}${selectedChapter.titleKo ? ' - ' + selectedChapter.titleKo : ''}`
+                        : `Chapter ${selectedChapter.chapter}${selectedChapter.titleKo ? ' - ' + selectedChapter.titleKo : ''}`)
+                    : (selectedChapter.titleKo || selectedChapter.title || 'EPS Book Material')
+                )}
                 title={`EPS Book Chapter ${selectedChapter.chapter}`}
                 allow="fullscreen; autoplay; accelerometer; encrypted-media"
                 allowFullScreen

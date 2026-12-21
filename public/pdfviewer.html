@@ -325,6 +325,7 @@
 
     var params = new URLSearchParams(window.location.search);
     var rawUrl = params.get('url');
+    var rawTitle = params.get('title');
 
     var loadingView = document.getElementById('loading-view');
     var loadingDocName = document.getElementById('loading-doc-name');
@@ -337,15 +338,22 @@
     var container = document.getElementById('viewer-scroll-container');
     var zoomLayer = document.getElementById('viewer-zoom-layer');
 
-    // Display formatted file name in loading screen
-    if (loadingDocName && rawUrl) {
-      try {
-        var pathParts = decodeURIComponent(rawUrl).split('/');
-        var fName = pathParts[pathParts.length - 1] || 'EPS Book Material';
-        fName = fName.replace(/\.pdf$/i, '');
-        loadingDocName.textContent = fName;
-      } catch (e) {
-        loadingDocName.textContent = 'EPS Book Material';
+    // Display formatted chapter/file name in loading screen (never show raw Google Drive file ID)
+    if (loadingDocName) {
+      if (rawTitle && rawTitle.trim()) {
+        loadingDocName.textContent = rawTitle.trim();
+      } else if (rawUrl) {
+        try {
+          var pathParts = decodeURIComponent(rawUrl).split('/');
+          var fName = pathParts[pathParts.length - 1] || 'EPS Book Material';
+          fName = fName.replace(/\.pdf$/i, '');
+          if (/^[a-zA-Z0-9_-]{20,}$/.test(fName)) {
+            fName = 'EPS Book Material';
+          }
+          loadingDocName.textContent = fName;
+        } catch (e) {
+          loadingDocName.textContent = 'EPS Book Material';
+        }
       }
     }
 
