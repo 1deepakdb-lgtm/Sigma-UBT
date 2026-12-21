@@ -2185,7 +2185,7 @@ export default function EpsBookReader({
     const fullUrl = (trimmed.startsWith('/') && typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin.startsWith('http') && !window.location.origin.includes('localhost'))
       ? `${window.location.origin}${trimmed}`
       : trimmed;
-    return `/pdfviewer.html?v=eps_smartboard_v6&url=${encodeURIComponent(fullUrl)}`;
+    return `/pdfviewer.html?v=eps_smartboard_v7&url=${encodeURIComponent(fullUrl)}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -3023,11 +3023,12 @@ export default function EpsBookReader({
           left: 0,
           right: 0,
           bottom: 0,
+          right: 0,
           width: "100vw",
           height: "100vh",
           height: "100dvh",
           backgroundColor: "#ffffff",
-          zIndex: 2147483640,
+          zIndex: 2147483647,
           display: "flex",
           flexDirection: "column",
           fontFamily: "Arial, sans-serif",
@@ -3036,10 +3037,6 @@ export default function EpsBookReader({
           overflow: "hidden",
           margin: 0,
           padding: 0,
-          paddingTop: "env(safe-area-inset-top, 0px)",
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          paddingLeft: "env(safe-area-inset-left, 0px)",
-          paddingRight: "env(safe-area-inset-right, 0px)",
           boxSizing: "border-box"
         }}
       >
@@ -3070,10 +3067,11 @@ export default function EpsBookReader({
           left: 0,
           right: 0,
           bottom: 0,
-          width: "100%",
-          height: "100%",
+          width: "100vw",
+          height: "100vh",
+          height: "100dvh",
           backgroundColor: "#ffffff",
-          zIndex: 2147483640,
+          zIndex: 2147483647,
           display: "flex",
           flexDirection: "column",
           fontFamily: "Arial, sans-serif",
@@ -3085,14 +3083,14 @@ export default function EpsBookReader({
         }}
       >
         {/* VIEWER AREA */}
-        <div style={{ flex: 1, width: "100%", height: "100%", overflowY: "auto", backgroundColor: "#f8fafc" }}>
+        <div style={{ flex: 1, minHeight: 0, position: "relative", width: "100%", height: "100%", overflow: "hidden", backgroundColor: "#ffffff" }}>
           {viewingMeaningChapter.meaningPdfUrl ? (
             <iframe
               src={getCleanPdfUrl(viewingMeaningChapter.meaningPdfUrl)}
               title={`Meaning Chapter ${viewingMeaningChapter.chapter}`}
               allow="fullscreen; autoplay; accelerometer; encrypted-media"
               allowFullScreen
-              style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+              style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none", display: "block", backgroundColor: "#ffffff" }}
             />
           ) : (
             <div style={{
@@ -3856,8 +3854,11 @@ export default function EpsBookReader({
         {/* ================= 4. PURE 100% FULL SCREEN BROWSER PDF VIEW ================= */}
         <div style={{
           position: "fixed",
+          inset: 0,
           top: 0,
           left: 0,
+          right: 0,
+          bottom: 0,
           width: "100vw",
           height: "100vh",
           height: "100dvh",
@@ -3865,12 +3866,8 @@ export default function EpsBookReader({
           overflow: "hidden",
           margin: 0,
           padding: 0,
-          paddingTop: "env(safe-area-inset-top, 0px)",
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          paddingLeft: "env(safe-area-inset-left, 0px)",
-          paddingRight: "env(safe-area-inset-right, 0px)",
           boxSizing: "border-box",
-          zIndex: 2147483640
+          zIndex: 2147483647
         }}>
           {selectedChapter && (selectedChapter.pdfUrl || selectedChapter.pdf?.url) ? (
             <div style={{
