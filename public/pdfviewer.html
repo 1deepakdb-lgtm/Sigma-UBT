@@ -1609,7 +1609,7 @@
             var seqWrap = document.getElementById('page-wrapper-' + pSeq);
             if (seqWrap) {
               await renderPage(pSeq, seqWrap).catch(function() {});
-              await new Promise(function(r) { setTimeout(r, 12); });
+              await new Promise(function(r) { setTimeout(r, 4); });
             }
           }
         }

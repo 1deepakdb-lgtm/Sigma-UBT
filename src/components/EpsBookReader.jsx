@@ -2187,7 +2187,7 @@ export default function EpsBookReader({
       ? `${window.location.origin}${trimmed}`
       : trimmed;
     const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-    return `/pdfviewer.html?v=eps_smartboard_v16&url=${encodeURIComponent(fullUrl)}${titleParam}`;
+    return `/pdfviewer.html?v=eps_smartboard_v17&url=${encodeURIComponent(fullUrl)}${titleParam}`;
   };
 
   // Shared helper to enter edge-to-edge fullscreen & hide mobile status/nav bars on any PDF open
@@ -2284,6 +2284,41 @@ export default function EpsBookReader({
   };
 
   // Open Full-Screen View for a Chapter (Instant 0ms PDF opening & Universal Smartboard/Mobile Compatibility)
+  // Pre-warm Google Drive PDF into RAM cache so Smartboard & all devices open chapters in <1ms
+  const warmGdrivePdf = (chapter) => {
+    if (typeof window === "undefined" || !chapter) return;
+    try {
+      const chKeyRaw = String(chapter.chapter !== undefined ? chapter.chapter : (chapter.folder || '')).trim();
+      const gKey = chKeyRaw.toLowerCase().startsWith('prelim') ? 'Preliminary'
+        : (chKeyRaw.toLowerCase().startsWith('append') || chKeyRaw === 'App') ? 'Appendices'
+        : chKeyRaw;
+      const gdriveId = epsGdrivePdfs[gKey];
+      const url = gdriveId ? `/api/pdf/gdrive/${gdriveId}` : (chapter.pdfUrl || '');
+      if (!url || !url.startsWith('/')) return;
+      if (!window.__SIGMA_BUFFER_CACHE__) window.__SIGMA_BUFFER_CACHE__ = new Map();
+      if (!window.__SIGMA_INFLIGHT_DOWNLOADS__) window.__SIGMA_INFLIGHT_DOWNLOADS__ = new Map();
+      const fullUrl = `${window.location.origin}${url}`;
+      if (window.__SIGMA_BUFFER_CACHE__.has(fullUrl) || window.__SIGMA_BUFFER_CACHE__.has(url)) return;
+      if (window.__SIGMA_INFLIGHT_DOWNLOADS__.has(url) || window.__SIGMA_INFLIGHT_DOWNLOADS__.has(fullUrl)) return;
+      const p = fetch(url, { credentials: 'include' })
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => {
+          if (ab && ab.byteLength > 1000) {
+            window.__SIGMA_BUFFER_CACHE__.set(url, ab);
+            window.__SIGMA_BUFFER_CACHE__.set(fullUrl, ab);
+          }
+          return ab;
+        })
+        .catch(() => null)
+        .finally(() => {
+          window.__SIGMA_INFLIGHT_DOWNLOADS__.delete(url);
+          window.__SIGMA_INFLIGHT_DOWNLOADS__.delete(fullUrl);
+        });
+      window.__SIGMA_INFLIGHT_DOWNLOADS__.set(url, p);
+      window.__SIGMA_INFLIGHT_DOWNLOADS__.set(fullUrl, p);
+    } catch {}
+  };
+
   const openChapterFullScreen = (chapter) => {
     // Pause background prefetching so active chapter PDF downloads at 100% speed
     pauseBackgroundPrefetch(true);
@@ -4705,13 +4740,16 @@ export default function EpsBookReader({
                     <div
                       key={c.id || c.chapter}
                       onClick={() => openChapterFullScreen(c)}
+                      onPointerDown={() => warmGdrivePdf(c)}
                       onTouchStart={() => {
                         try {
+                          warmGdrivePdf(c);
                           if (!selectedChapter) autoSaveChapterOffline(c, null, { pdfOnly: true, isBackground: true });
                         } catch (e) {}
                       }}
                       onMouseEnter={(e) => {
                         try {
+                          warmGdrivePdf(c);
                           if (!selectedChapter) autoSaveChapterOffline(c, null, { pdfOnly: true, isBackground: true });
                         } catch (e) {}
                         e.currentTarget.style.transform = "translateY(-3px)";

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-const MAX_CACHED_FILES = 10;
+const MAX_CACHED_FILES = 15;
 const MAX_CACHE_FILE_BYTES = 25 * 1024 * 1024; // 25 MB per PDF
 
 function getPdfCache() {
@@ -101,6 +101,25 @@ function serveFromBuffer(buf, rangeHeader) {
  * High-speed Google Drive PDF proxy with in-memory LRU cache & HTTP 206 Range streaming.
  * Serves cached PDFs & Range chunks in <1ms while keeping pdfviewer.html at full 2.5x-3.0x clarity.
  */
+export async function HEAD(req, context) {
+  const params = await context.params;
+  const fileId = String(params?.fileId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!fileId || fileId.length < 15) {
+    return new NextResponse(null, { status: 400 });
+  }
+  const cache = getPdfCache();
+  const headers = new Headers({
+    'Content-Type': 'application/pdf',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Content-Disposition': 'inline',
+  });
+  if (cache.has(fileId)) {
+    headers.set('Content-Length', String(cache.get(fileId).byteLength));
+  }
+  return new NextResponse(null, { status: 200, headers });
+}
+
 export async function GET(req, context) {
   try {
     const params = await context.params;
