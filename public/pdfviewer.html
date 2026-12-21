@@ -1601,6 +1601,20 @@
       if (offlineBadge) offlineBadge.style.display = 'none';
       updateVisiblePages();
 
+      // Continuously pre-render all remaining pages in sequence so scrolling through any page is instant with zero blank wait
+      (async function preRenderAllPagesSequentially() {
+        for (var pSeq = 2; pSeq <= totalPages; pSeq++) {
+          if (!pdfDoc) return;
+          if (!renderedPages.has(pSeq) && !activeRenderTasks.has(pSeq)) {
+            var seqWrap = document.getElementById('page-wrapper-' + pSeq);
+            if (seqWrap) {
+              await renderPage(pSeq, seqWrap).catch(function() {});
+              await new Promise(function(r) { setTimeout(r, 12); });
+            }
+          }
+        }
+      })();
+
       // High-performance Page Virtualization & Garbage Collection for 2GB RAM phones & Smartboards
       function getActivePageNum() {
         if (!pdfDoc) return 1;
