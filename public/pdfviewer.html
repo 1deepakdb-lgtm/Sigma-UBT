@@ -1031,7 +1031,7 @@
       } catch (err) {}
     }
     syncNativeBridges(true);
-    setInterval(function() { syncNativeBridges(true); }, 1500);
+    // Never re-trigger fullscreen/systemUI in an interval (causes Smartboard blinking)
 
     var singleTouchStartY = 0;
     var singleTouchStartX = 0;
