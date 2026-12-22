@@ -976,6 +976,8 @@
           } else {
             wrapper.appendChild(tileLayer);
           }
+          wrapper.dataset.tileScrollTop = String(container.scrollTop);
+          wrapper.dataset.tileScrollLeft = String(container.scrollLeft);
         }
 
         wrapper.dataset.pageW = String(baseViewport.width);
@@ -1813,11 +1815,18 @@
         var curPage = getActivePageNum();
         pruneDistantPages(curPage);
         var margin = isLowResourceDevice ? 1200 : 2200;
+        var isZoomedIn = (viewMode === 'custom' && userZoom > 1.05);
         for (var p = 1; p <= totalPages; p++) {
           var el = document.getElementById('page-wrapper-' + p);
-          if (el && (!renderedPages.has(p) || !el.querySelector('canvas')) && !renderingPages.has(p)) {
-            var rect = el.getBoundingClientRect();
-            if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
+          if (!el || renderingPages.has(p)) continue;
+          var rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
+            var needsBase = !renderedPages.has(p) || !el.querySelector('canvas');
+            var needsPanTileRefresh = isZoomedIn && rect.top < window.innerHeight + 300 && rect.bottom > -300 && (
+              Math.abs(parseFloat(el.dataset.tileScrollTop || '-9999') - container.scrollTop) > 250 ||
+              Math.abs(parseFloat(el.dataset.tileScrollLeft || '-9999') - container.scrollLeft) > 250
+            );
+            if (needsBase || needsPanTileRefresh) {
               renderPage(p, el);
             }
           }
