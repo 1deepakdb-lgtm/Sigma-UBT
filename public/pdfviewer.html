@@ -1619,7 +1619,6 @@
       }
       if (loadingView) loadingView.style.display = 'none';
       if (offlineBadge) offlineBadge.style.display = 'none';
-      updateVisiblePages();
 
       // Pre-render only the next 2 upcoming pages gently (avoid OOM-crashing Smartboard WebView by rendering 30+ 4K canvases at once)
       (async function renderInitialBufferPages() {
