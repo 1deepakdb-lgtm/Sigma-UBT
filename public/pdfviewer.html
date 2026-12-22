@@ -904,7 +904,7 @@
           tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
           wrapper.appendChild(tileLayer);
 
-          var tilePx = 2048;
+          var tilePx = 1536;
           var totalW = Math.round(fullScaledViewport.width);
           var totalH = Math.round(fullScaledViewport.height);
           var cssPerPxX = displayWidth / totalW;
@@ -912,6 +912,9 @@
           var wRect = wrapper.getBoundingClientRect();
           var vW = window.innerWidth || 1920;
           var vH = window.innerHeight || 1080;
+          var vCx = vW / 2;
+          var vCy = vH / 2;
+          var tileJobs = [];
 
           for (var ty = 0; ty < totalH; ty += tilePx) {
             for (var tx = 0; tx < totalW; tx += tilePx) {
@@ -925,36 +928,42 @@
               // Render tiles near/inside current viewport so zoom-in is instant & razor-sharp
               var screenLeft = wRect.left + cssLeft;
               var screenTop = wRect.top + cssTop;
-              if (screenLeft + cssW < -400 || screenLeft > vW + 400 || screenTop + cssH < -400 || screenTop > vH + 400) {
+              if (screenLeft + cssW < -350 || screenLeft > vW + 350 || screenTop + cssH < -350 || screenTop > vH + 350) {
                 continue;
               }
-
-              var tCanvas = document.createElement('canvas');
-              tCanvas.width = tw;
-              tCanvas.height = th;
-              tCanvas.style.cssText = 'position:absolute;left:' + cssLeft + 'px;top:' + cssTop + 'px;width:' + cssW + 'px;height:' + cssH + 'px;display:block;';
-              var tCtx = tCanvas.getContext('2d', { alpha: false });
-              if (!tCtx) continue;
-              tCtx.fillStyle = '#ffffff';
-              tCtx.fillRect(0, 0, tw, th);
-              try {
-                var tTask = page.render({
-                  canvasContext: tCtx,
-                  viewport: fullScaledViewport,
-                  transform: [1, 0, 0, 1, -tx, -ty]
-                });
-                activeRenderTasks.set(pageNum, tTask);
-                await tTask.promise;
-                activeRenderTasks.delete(pageNum);
-                tileLayer.appendChild(tCanvas);
-              } catch (tileErr) {
-                activeRenderTasks.delete(pageNum);
-                tCanvas.width = 0;
-                tCanvas.height = 0;
-                if (tileErr && tileErr.name === 'RenderingCancelledException') throw tileErr;
-              }
+              var distCenter = Math.hypot((screenLeft + cssW / 2) - vCx, (screenTop + cssH / 2) - vCy);
+              tileJobs.push({ tx: tx, ty: ty, tw: tw, th: th, cssLeft: cssLeft, cssTop: cssTop, cssW: cssW, cssH: cssH, dist: distCenter });
             }
           }
+
+          tileJobs.sort(function(a, b) { return a.dist - b.dist; });
+          await Promise.all(tileJobs.map(async function(job) {
+            var tCanvas = document.createElement('canvas');
+            tCanvas.width = job.tw;
+            tCanvas.height = job.th;
+            tCanvas.style.cssText = 'position:absolute;left:' + job.cssLeft + 'px;top:' + job.cssTop + 'px;width:' + job.cssW + 'px;height:' + job.cssH + 'px;display:block;';
+            var tCtx = tCanvas.getContext('2d', { alpha: false });
+            if (!tCtx) return;
+            tCtx.fillStyle = '#ffffff';
+            tCtx.fillRect(0, 0, job.tw, job.th);
+            try {
+              var tTask = page.render({
+                canvasContext: tCtx,
+                viewport: fullScaledViewport,
+                transform: [1, 0, 0, 1, -job.tx, -job.ty]
+              });
+              await tTask.promise;
+              if (tileLayer.parentNode === wrapper) {
+                tileLayer.appendChild(tCanvas);
+              } else {
+                tCanvas.width = 0;
+                tCanvas.height = 0;
+              }
+            } catch (tileErr) {
+              tCanvas.width = 0;
+              tCanvas.height = 0;
+            }
+          }));
         }
 
         wrapper.dataset.pageW = String(baseViewport.width);
@@ -1067,7 +1076,7 @@
       clearTimeout(reRenderDebounceTimer);
       reRenderDebounceTimer = setTimeout(function() {
         reRenderVisiblePages();
-      }, 50);
+      }, 0);
     }
 
     function updateCurrentPageTracker() {}
@@ -1302,14 +1311,14 @@
       }
     }
 
-    // Double-tap / double-click toggles between 100% and 200% zoom anchored at focal point
+    // Double-tap / double-click: immediately fits screen (1.0x) when zoomed in, or zooms to 2.0x from screen fit
     function handleDoubleTapZoom(clientX, clientY) {
       if (isAnimatingZoom) return;
       var cur = (viewMode === 'custom') ? userZoom : 1.0;
-      if (cur > 1.25) {
-        smoothAnimateZoom(1.0, clientX, clientY, 240);
+      if (cur > 1.04) {
+        smoothAnimateZoom(1.0, clientX, clientY, 140);
       } else {
-        smoothAnimateZoom(2.0, clientX, clientY, 240);
+        smoothAnimateZoom(2.0, clientX, clientY, 140);
       }
     }
 
