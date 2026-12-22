@@ -1,8 +1,8 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v196';
-const DATA_CACHE = 'examjk-data-v196';
+const STATIC_CACHE = 'examjk-static-v197';
+const DATA_CACHE = 'examjk-data-v197';
 const MEDIA_CACHE = 'examjk-media-v120';
 
 const STATIC_ASSETS = [
@@ -190,7 +190,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 7. General Static Assets (Styles, Scripts, Fonts, PDF viewer, Icons)
+  // 7. PDF Viewer HTML: Network-First when online, ignoreSearch cache fallback when offline
+  if (url.pathname === '/pdfviewer.html') {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put('/pdfviewer.html', clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/pdfviewer.html', { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // 8. General Static Assets (Styles, Scripts, Fonts, Icons)
   // Strategy: Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
