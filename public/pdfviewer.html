@@ -802,12 +802,11 @@
         var displayHeight = dims.height;
 
         var dpr = window.devicePixelRatio || 1;
-        // EXTRA-HD CLARITY ENGINE (Exact Original PDF Quality Preserved Across All Devices & Smartboards):
-        var backingScale = Math.min(Math.max(dpr, 3.0), 3.5);
+        // ULTRA-SHARP CLARITY ENGINE (Respects Android/Smartboard 4096px GPU texture limit so WebView & Browser never blank/crash):
+        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var isLargeSmartboard = displayWidth >= 1024;
-        var primaryMaxDim = isLargeSmartboard ? 8192 : (isTouchOS ? 4096 : 8192);
-        var dimFallbacks = isLargeSmartboard ? [8192, 6144, 4096, 2560] : [primaryMaxDim, 2560, 1920];
+        var primaryMaxDim = isTouchOS ? 4096 : 8192;
+        var dimFallbacks = [primaryMaxDim, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas');
         var newCanvas = null;
 
@@ -1669,9 +1668,8 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep a generous window of +/- 8 pages around activePage (17 pages total) for buttery smooth scrolling,
-        // while releasing distant canvases so Smartboard/Android WebView never OOM-crashes or reloads.
-        var keepRadius = isLowResourceDevice ? 4 : 8;
+        // Keep +/- 4 pages around activePage (9 pages total) so scrolling is smooth while staying safely under Smartboard WebView RAM limits
+        var keepRadius = isLowResourceDevice ? 2 : 4;
         renderedPages.forEach(function(pNum) {
           if (Math.abs(pNum - activePage) > keepRadius) {
             var wrap = document.getElementById('page-wrapper-' + pNum);
