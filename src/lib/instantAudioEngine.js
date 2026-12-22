@@ -103,8 +103,10 @@ export function buildStandardTtsUrl(text, lang = 'ko', gender = 'female', option
   return `/api/tts?text=${encodeURIComponent(clean)}&lang=${langCode}&gender=${isMale ? 'male' : 'female'}&voice=${encodeURIComponent(voice)}&model=${encodeURIComponent(model)}&rate=${encodeURIComponent(rate)}&pitch=${encodeURIComponent(pitch)}`;
 }
 
+const PERMANENT_AUDIO_CACHE = 'examjk-media-permanent-v1';
+
 /**
- * Pre-fetches and pre-decodes an audio URL into memory so it plays in 0 milliseconds
+ * Pre-fetches and pre-decodes an audio URL into memory + permanent CacheStorage so it plays offline forever
  */
 export async function prefetchAudio(url) {
   if (!url || typeof window === 'undefined') return;
@@ -113,8 +115,22 @@ export async function prefetchAudio(url) {
   const ctx = getAudioContext();
   const fetchPromise = (async () => {
     try {
-      const res = await fetch(url, { cache: 'force-cache' });
-      if (!res.ok) return null;
+      let res = null;
+      if ('caches' in window) {
+        try {
+          res = await caches.match(url);
+        } catch (_) {}
+      }
+      if (!res) {
+        res = await fetch(url, { cache: 'force-cache' });
+        if (res && res.ok && res.status === 200 && 'caches' in window) {
+          try {
+            const cache = await caches.open(PERMANENT_AUDIO_CACHE);
+            await cache.put(url, res.clone());
+          } catch (_) {}
+        }
+      }
+      if (!res || !res.ok) return null;
       const arrayBuffer = await res.arrayBuffer();
       if (!arrayBuffer || arrayBuffer.byteLength < 100) return null;
 
@@ -296,11 +312,25 @@ export async function playInstantAudio({
     } catch (_) {}
   }
 
-  // 3. IN-FLIGHT OR FRESH FETCH: Play as soon as data arrives + decode for next click
+  // 3. IN-FLIGHT OR FRESH FETCH: Check permanent CacheStorage first, then fetch & cache for offline
   notifyStateChange(audioId, false, true);
 
   if (finalUrl) {
-    const audio = new Audio(finalUrl);
+    let playSrc = finalUrl;
+    if ('caches' in window) {
+      try {
+        const cachedResp = await caches.match(finalUrl);
+        if (cachedResp) {
+          const cachedBlob = await cachedResp.blob();
+          if (cachedBlob && cachedBlob.size > 100) {
+            const objUrl = URL.createObjectURL(cachedBlob);
+            audioBlobCache.set(finalUrl, objUrl);
+            playSrc = objUrl;
+          }
+        }
+      } catch (_) {}
+    }
+    const audio = new Audio(playSrc);
     activeHtmlAudio = audio;
 
     let hasStarted = false;

@@ -1,9 +1,9 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v206';
-const DATA_CACHE = 'examjk-data-v206';
-const MEDIA_CACHE = 'examjk-media-v120';
+const STATIC_CACHE = 'examjk-static-v207';
+const DATA_CACHE = 'examjk-data-v207';
+const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
   '/',
@@ -55,13 +55,14 @@ self.addEventListener('message', (event) => {
 });
 
 // Clean up previous cache generations on activate & broadcast update to tabs
+// Note: Never purge permanent media/PDF caches so opened PDFs and audios stay offline forever
 self.addEventListener('activate', (event) => {
   const currentCaches = [STATIC_CACHE, DATA_CACHE, MEDIA_CACHE];
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (!currentCaches.includes(key)) {
+          if (!currentCaches.includes(key) && !key.startsWith('examjk-media-') && !key.startsWith('sigma_pdf_cache')) {
             console.log(`[ExamJK SW] Purging obsolete cache: ${key}`);
             return caches.delete(key);
           }
@@ -78,13 +79,48 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isAudioOrMediaPath(pathname) {
+  return (
+    pathname.includes('/api/r2/') ||
+    pathname.startsWith('/api/tts') ||
+    pathname.startsWith('/api/audio/') ||
+    pathname.startsWith('/audio/') ||
+    pathname.startsWith('/uploads/') ||
+    /\.(pdf|mp3|wav|m4a|aac|ogg|opus|webm|flac)$/i.test(pathname)
+  );
+}
+
+async function createRangeResponse(cachedResponse, rangeHeader) {
+  const buf = await cachedResponse.arrayBuffer();
+  const total = buf.byteLength;
+  const match = /bytes=(\d+)-(\d*)/.exec(rangeHeader || '');
+  if (!match) {
+    return new Response(buf, {
+      status: 200,
+      headers: cachedResponse.headers
+    });
+  }
+  const start = Math.min(Number(match[1]) || 0, Math.max(0, total - 1));
+  const end = match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
+  const sliced = buf.slice(start, end + 1);
+  const headers = new Headers(cachedResponse.headers);
+  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Content-Length', String(sliced.byteLength));
+  return new Response(sliced, {
+    status: 206,
+    statusText: 'Partial Content',
+    headers
+  });
+}
+
 // Intelligent request interceptor with specialized offline strategies
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // 1. Never intercept non-GET requests or HTTP Range (206 partial content) requests
-  if (request.method !== 'GET' || request.headers.has('range')) {
+  // 1. Only handle GET requests
+  if (request.method !== 'GET') {
     return;
   }
 
@@ -107,26 +143,48 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // When offline: serve cached destination page or student hub
           return caches.match(request)
+            .then((cachedPage) => cachedPage || caches.match(request, { ignoreSearch: true }))
             .then((cachedPage) => cachedPage || caches.match('/student') || caches.match('/'));
         })
     );
     return;
   }
 
-  // Never intercept Range requests or /api/pdf/ streams in SW (pdfviewer.html caches PDFs directly in IndexedDB/CacheStorage)
-  if (request.headers.has('range') || url.pathname.startsWith('/api/pdf/')) {
+  // Never intercept /api/pdf/ streams in SW (pdfviewer.html caches PDFs directly in IndexedDB/CacheStorage)
+  if (url.pathname.startsWith('/api/pdf/')) {
     return;
   }
 
-  // 4. Heavy Media & PDFs (Chapter PDFs, Book Audio, R2 files, Uploads)
-  // Strategy: Cache-First with background download and long-term offline retention
-  if (
-    url.pathname.includes('/api/r2/') ||
-    url.pathname.endsWith('.pdf') ||
-    url.pathname.endsWith('.mp3') ||
-    url.pathname.startsWith('/api/tts') ||
-    url.pathname.startsWith('/uploads/')
-  ) {
+  // 3.5. HTML5 <audio> Range requests: serve 206 from permanent MEDIA_CACHE when available,
+  // otherwise fetch & silently cache the full audio in background for permanent offline playback
+  if (request.headers.has('range')) {
+    if (!isAudioOrMediaPath(url.pathname)) {
+      return;
+    }
+    const rangeHeader = request.headers.get('range');
+    const cacheKey = new Request(url.href, { method: 'GET' });
+    event.respondWith(
+      caches.open(MEDIA_CACHE).then(async (cache) => {
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+          return createRangeResponse(cached, rangeHeader);
+        }
+        event.waitUntil(
+          fetch(cacheKey).then((fullRes) => {
+            if (fullRes && fullRes.status === 200) {
+              return cache.put(cacheKey, fullRes.clone());
+            }
+          }).catch(() => {})
+        );
+        return fetch(request);
+      })
+    );
+    return;
+  }
+
+  // 4. Heavy Media & PDFs (Chapter PDFs, Book Audio, R2 files, Uploads, TTS)
+  // Strategy: Cache-First with permanent silent offline retention
+  if (isAudioOrMediaPath(url.pathname)) {
     event.respondWith(
       caches.open(MEDIA_CACHE).then((cache) => {
         return cache.match(request).then((cachedResponse) => {
