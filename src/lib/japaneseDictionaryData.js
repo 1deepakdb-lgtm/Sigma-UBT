@@ -7,7 +7,7 @@
  * - Multi-lingual search (Japanese, Romaji, Nepali, English)
  */
 
-import { ROMAN_NEPALI_MAP, normalizeRomanQuery, editDistance } from './dictionaryData';
+import { ROMAN_NEPALI_MAP, normalizeRomanQuery, editDistance, getSearchSuggestions } from './dictionaryData';
 
 export const JAPANESE_FEMALE_VOICES = [
   { id: 'female-1', name: 'Female 1', persona: 'Korean · Natural Korean teaching voice', voice: 'ko-KR-SunHiNeural', lang: 'ko', gender: 'female', pitch: '+0Hz', rate: '-4%', tag: 'Korean Teaching' },
@@ -1629,7 +1629,7 @@ export function searchJapaneseDictionary(query, filter = 'all') {
   }
 
   const scored = [];
-  const maxFuzzyDist = q.length >= 6 ? 2 : 1;
+  const maxFuzzyDist = q.length >= 7 ? 2 : 1;
 
   for (const item of source) {
     let score = 0;
@@ -1658,14 +1658,14 @@ export function searchJapaneseDictionary(query, filter = 'all') {
       score += 220;
     } else if (on.split(/[\s,]+/).includes(q) || kun.split(/[\s,]+/).includes(q)) {
       score += 180;
-    } else if (q.length >= 3 && enTokens.some(t => editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
-      score += 185;
-    } else if (q.length >= 2 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
-      score += 185;
+    } else if (q.length >= 4 && enTokens.some(t => t.length >= 4 && editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
+      score += 150;
+    } else if (q.length >= 3 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
+      score += 150;
     } else if (romanNepaliTarget && ne.includes(romanNepaliTarget)) {
       score += 170;
     } else if (item.nepaliRomanized && normalizeRomanQuery(item.nepaliRomanized).split(/\s+/).some(t => t === qNorm || (qNorm.length >= 4 && editDistance(qNorm, t, 1) <= 1))) {
-      score += 170;
+      score += 150;
     }
     // Prefix matches
     else if (ja.startsWith(q) || spoken.startsWith(q) || romaji.startsWith(q)) {
@@ -1687,5 +1687,9 @@ export function searchJapaneseDictionary(query, filter = 'all') {
 
   scored.sort((a, b) => b._searchScore - a._searchScore);
   return scored;
+}
+
+export function getJapaneseSearchSuggestions(query) {
+  return getSearchSuggestions(query, ALL_JAPANESE_DICTIONARY);
 }
 

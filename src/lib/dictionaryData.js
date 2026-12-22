@@ -473,6 +473,12 @@ export const VOCABULARY_LIST = [
   { korean: "학생", nepali: "विद्यार्थी", english: "Student", category: "People" },
   { korean: "친구", nepali: "साथी", english: "Friend", category: "People" },
   { korean: "가족", nepali: "परिवार", english: "Family", category: "People" },
+  { korean: "여동생", nepali: "बहिनी", english: "Sister / Younger sister", category: "People" },
+  { korean: "언니", nepali: "दिदी", english: "Older sister", category: "People" },
+  { korean: "남동생", nepali: "भाइ", english: "Brother / Younger brother", category: "People" },
+  { korean: "형", nepali: "दाजु", english: "Older brother", category: "People" },
+  { korean: "어머니", nepali: "आमा", english: "Mother", category: "People" },
+  { korean: "아버지", nepali: "बुवा", english: "Father", category: "People" },
   { korean: "학교", nepali: "विद्यालय / स्कुल", english: "School", category: "Places" },
   { korean: "책", nepali: "किताब", english: "Book", category: "Study" },
   { korean: "공부하다", nepali: "अध्ययन गर्नु / पढ्नु", english: "To study", category: "Study" },
@@ -733,7 +739,7 @@ export function searchDictionary(query) {
   }
 
   const scored = [];
-  const maxFuzzyDist = q.length >= 6 ? 2 : 1;
+  const maxFuzzyDist = q.length >= 7 ? 2 : 1;
 
   for (const item of VOCABULARY_LIST) {
     let score = 0;
@@ -750,28 +756,28 @@ export function searchDictionary(query) {
       score += 70;
     }
 
-    // 2. English Token matching + Fuzzy Auto-Correction
+    // 2. English Token matching + Safe Fuzzy Auto-Correction (only for >= 4 chars so short words like "sis" never match "sit")
     const enTokens = en.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     if (en === q) {
       score += 250;
     } else if (enTokens.includes(q)) {
       score += 200;
-    } else if (q.length >= 3 && enTokens.some(t => editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
-      score += 185;
+    } else if (q.length >= 4 && enTokens.some(t => t.length >= 4 && editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
+      score += 150;
     } else if (q.length >= 2 && enTokens.some(t => t.startsWith(q))) {
       score += 45;
     } else if (q.length >= 3 && en.includes(q)) {
       score += 25;
     }
 
-    // 3. Nepali Devanagari Token matching + Fuzzy Auto-Correction
+    // 3. Nepali Devanagari Token matching + Safe Fuzzy Auto-Correction
     const neTokens = ne.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     if (ne === q) {
       score += 250;
     } else if (neTokens.includes(q)) {
       score += 200;
-    } else if (q.length >= 2 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
-      score += 185;
+    } else if (q.length >= 3 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
+      score += 150;
     } else if (neTokens.some(t => t.startsWith(q))) {
       score += 55;
     } else if (q.length >= 2 && ne.includes(q)) {
@@ -828,4 +834,56 @@ export function searchDictionary(query) {
 
   scored.sort((a, b) => b.score - a.score);
   return scored.map(s => s.item);
+}
+
+/**
+ * Generates English & Nepali auto-correction / completion suggestions ("Did you mean?")
+ */
+export function getSearchSuggestions(query, list = VOCABULARY_LIST) {
+  if (!query || !query.trim()) return [];
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const qNorm = normalizeRomanQuery(q);
+  const isDev = /[\u0900-\u097F]/.test(q);
+  const candidates = new Map(); // word -> score
+
+  const addCand = (word, score) => {
+    const clean = String(word || '').trim();
+    if (!clean || clean.toLowerCase() === q) return;
+    if ((candidates.get(clean) || 0) < score) candidates.set(clean, score);
+  };
+
+  if (ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm]) {
+    addCand(ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm], 300);
+  }
+  if (!isDev && qNorm.length >= 3) {
+    for (const [k, v] of Object.entries(ROMAN_NEPALI_MAP)) {
+      if (k.startsWith(qNorm)) addCand(v, 220);
+      else if (qNorm.length >= 4 && editDistance(qNorm, normalizeRomanQuery(k), 1) <= 1) addCand(v, 190);
+    }
+  }
+
+  const maxD = q.length >= 7 ? 2 : 1;
+  for (const item of list) {
+    const enTokens = (item.english || '').split(/[/,()]+/).map(t => t.trim()).filter(Boolean);
+    const neTokens = (item.nepali || '').split(/[/,()]+/).map(t => t.trim()).filter(Boolean);
+    if (!isDev) {
+      for (const tok of enTokens) {
+        const tl = tok.toLowerCase();
+        if (tl.startsWith(q)) addCand(tok, 240 - Math.min(20, tl.length - q.length));
+        else if (q.length >= 4 && editDistance(q, tl, maxD) <= maxD) addCand(tok, 200);
+      }
+    } else {
+      for (const tok of neTokens) {
+        const tl = tok.toLowerCase();
+        if (tl.startsWith(q)) addCand(tok, 240 - Math.min(20, tl.length - q.length));
+        else if (q.length >= 3 && editDistance(q, tl, 1) <= 1) addCand(tok, 200);
+      }
+    }
+  }
+
+  return Array.from(candidates.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([w]) => w);
 }

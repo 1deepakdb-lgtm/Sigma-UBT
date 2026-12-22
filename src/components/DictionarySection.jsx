@@ -8,8 +8,8 @@ import ClientErrorBoundary from '@/components/ClientErrorBoundary';
 import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import { getAuthHeaders } from '@/lib/clientAuth';
-import { searchDictionary as localSearchKorean } from '@/lib/dictionaryData';
-import { searchJapaneseDictionary as localSearchJapanese } from '@/lib/japaneseDictionaryData';
+import { searchDictionary as localSearchKorean, getSearchSuggestions as localKoreanSuggestions } from '@/lib/dictionaryData';
+import { searchJapaneseDictionary as localSearchJapanese, getJapaneseSearchSuggestions as localJapaneseSuggestions } from '@/lib/japaneseDictionaryData';
 
 /**
  * Dynamic Avatar Icons for Female and Male voices
@@ -171,6 +171,7 @@ export const MALE_VOICE_MODELS = KOREAN_MALE_VOICE_MODELS;
 
 export default function DictionarySection({ title = "", instituteLanguage: propInstituteLanguage, institutePackage: propInstitutePackage = null, canUpdateUbtListening: propCanUpdateUbtListening = false, userRole: propUserRole }) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchSuggestions, setSearchSuggestions] = useState([]);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedWord, setSelectedWord] = useState(null);
@@ -876,8 +877,11 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
     if (cleanQ && searchQueryCacheRef.current.has(cacheKey)) {
       const cached = searchQueryCacheRef.current.get(cacheKey);
-      setResults(cached);
-      if (cached.length > 0) setSelectedWord(cached[0]);
+      const cachedResults = Array.isArray(cached) ? cached : (cached.results || []);
+      const cachedSugs = Array.isArray(cached) ? [] : (cached.suggestions || []);
+      setResults(cachedResults);
+      setSearchSuggestions(cachedSugs);
+      if (cachedResults.length > 0) setSelectedWord(cachedResults[0]);
       setLoading(false);
       return;
     }
@@ -896,13 +900,16 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       );
       const data = await res.json();
       if (controller.signal.aborted) return;
+      if (Array.isArray(data.suggestions)) {
+        setSearchSuggestions(data.suggestions);
+      }
       if (data.results && data.results.length > 0) {
         if (cleanQ) {
           if (searchQueryCacheRef.current.size > 200) {
             const firstKey = searchQueryCacheRef.current.keys().next().value;
             if (firstKey) searchQueryCacheRef.current.delete(firstKey);
           }
-          searchQueryCacheRef.current.set(cacheKey, data.results);
+          searchQueryCacheRef.current.set(cacheKey, { results: data.results, suggestions: data.suggestions || [] });
         }
         setResults(data.results);
         if (!selectedWord || cleanQ) {
@@ -990,18 +997,27 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
     const cleanQ = nextValue.trim();
     if (!cleanQ) {
+      setSearchSuggestions([]);
       fetchDictionary('', activeLang, japaneseFilter);
       return;
     }
 
-    // 1. Instant 0ms local search (Korean, Nepali, Romanized Nepali, English, Japanese)
+    // 1. Instant 0ms local search & auto-correction suggestions (Korean, Nepali, Romanized Nepali, English, Japanese)
     const cacheKey = `${activeLang}|${japaneseFilter}|${cleanQ.toLowerCase()}`;
     if (searchQueryCacheRef.current.has(cacheKey)) {
       const cached = searchQueryCacheRef.current.get(cacheKey);
-      setResults(cached);
-      if (cached.length > 0) setSelectedWord(cached[0]);
+      const cachedResults = Array.isArray(cached) ? cached : (cached.results || []);
+      const cachedSugs = Array.isArray(cached) ? [] : (cached.suggestions || []);
+      setResults(cachedResults);
+      setSearchSuggestions(cachedSugs);
+      if (cachedResults.length > 0) setSelectedWord(cachedResults[0]);
       return;
     }
+
+    const localSugs = activeLang === 'ja'
+      ? localJapaneseSuggestions(cleanQ)
+      : localKoreanSuggestions(cleanQ);
+    setSearchSuggestions(localSugs);
 
     const localMatches = activeLang === 'ja'
       ? localSearchJapanese(cleanQ, japaneseFilter).slice(0, 120)
@@ -2516,7 +2532,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => { setSearchQuery(''); fetchDictionary('', activeLang); }}
+                onClick={() => { setSearchQuery(''); setSearchSuggestions([]); fetchDictionary('', activeLang); }}
                 style={{
                   position: "absolute",
                   right: "8px",
@@ -2565,6 +2581,49 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
             <span>{loading ? "..." : "Go"}</span>
           </button>
         </div>
+
+        {/* Row 3: Auto-Correction & Did-You-Mean Options (English & Nepali) */}
+        {searchQuery.trim().length >= 2 && searchSuggestions.length > 0 && (
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "5px", marginTop: "6px" }}>
+            <span style={{ fontSize: "11px", fontWeight: "700", color: "#64748b" }}>
+              यो भन्न खोज्नुभएको हो?
+            </span>
+            {searchSuggestions.map((sug) => (
+              <button
+                key={sug}
+                type="button"
+                onClick={() => {
+                  setSearchQuery(sug);
+                  setDisplayLimit(24);
+                  if (searchDebounceRef.current) {
+                    clearTimeout(searchDebounceRef.current);
+                    searchDebounceRef.current = null;
+                  }
+                  const immediateMatches = activeLang === 'ja'
+                    ? localSearchJapanese(sug, japaneseFilter).slice(0, 120)
+                    : localSearchKorean(sug).slice(0, 120);
+                  if (immediateMatches.length > 0) {
+                    setResults(immediateMatches);
+                    setSelectedWord(immediateMatches[0]);
+                  }
+                  fetchDictionary(sug, activeLang, japaneseFilter, { silent: immediateMatches.length > 0 });
+                }}
+                style={{
+                  fontSize: "11.5px",
+                  fontWeight: "700",
+                  padding: "2px 8px",
+                  borderRadius: "999px",
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#f8fafc",
+                  color: "#1e40af",
+                  cursor: "pointer"
+                }}
+              >
+                {sug}
+              </button>
+            ))}
+          </div>
+        )}
     </form>
 
       {/* EMBEDDED AI STUDIO (Opens directly under dictionary toolbar when clicked) */}

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { VOCABULARY_LIST, searchDictionary, romanizeKorean, romanizeNepali, getKoreanPronunciationWithBatchim, koreanToNepaliRomanized } from '@/lib/dictionaryData';
-import { JAPANESE_VOCABULARY, ALL_JAPANESE_DICTIONARY, JAPANESE_KANJI_LIST, searchJapaneseDictionary, romajiToNepaliPhonetic } from '@/lib/japaneseDictionaryData';
+import { VOCABULARY_LIST, searchDictionary, getSearchSuggestions, romanizeKorean, romanizeNepali, getKoreanPronunciationWithBatchim, koreanToNepaliRomanized } from '@/lib/dictionaryData';
+import { JAPANESE_VOCABULARY, ALL_JAPANESE_DICTIONARY, JAPANESE_KANJI_LIST, searchJapaneseDictionary, getJapaneseSearchSuggestions, romajiToNepaliPhonetic } from '@/lib/japaneseDictionaryData';
 
 export const dynamic = 'force-dynamic';
 
@@ -121,6 +121,12 @@ const CORE_OVERRIDES = {
   'chiya': { ne: 'चिया', ko: '차', en: 'Tea' },
   'coffee': { ne: 'कफी', ko: '커피', en: 'Coffee' },
   'कफी': { ne: 'कफी', ko: '커피', en: 'Coffee' },
+  'sister': { ne: 'बहिनी / दिदी', ko: '여동생', en: 'Sister' },
+  'बहिनी': { ne: 'बहिनी', ko: '여동생', en: 'Younger sister' },
+  'दिदी': { ne: 'दिदी', ko: '언니', en: 'Older sister' },
+  'brother': { ne: 'भाइ / दाजु', ko: '남동생', en: 'Brother' },
+  'mother': { ne: 'आमा', ko: '어머니', en: 'Mother' },
+  'father': { ne: 'बुवा', ko: '아버지', en: 'Father' },
 };
 
 /**
@@ -236,10 +242,12 @@ export async function GET(request) {
 
     // 1. Search local Japanese dictionary (Vocabulary + 1,006 Kanji)
     const jaMatches = searchJapaneseDictionary(cleanQuery, filter);
+    const jaSuggestions = getJapaneseSearchSuggestions(cleanQuery);
     if (jaMatches.length > 0 && (jaMatches[0]._searchScore || 0) >= 180) {
       const results = jaMatches.slice(0, limit).map(buildJapaneseAudioLinks);
-      setCachedQueryResult(cacheKey, { success: true, count: results.length, results });
-      return NextResponse.json({ success: true, count: results.length, results });
+      const payload = { success: true, count: results.length, results, suggestions: jaSuggestions };
+      setCachedQueryResult(cacheKey, payload);
+      return NextResponse.json(payload);
     }
 
     // 2. Dynamic Fetch / Translation for Japanese (with auto-correction for typos)
@@ -326,7 +334,12 @@ export async function GET(request) {
       return NextResponse.json({
         success: true,
         count: finalResults.length,
-        results: finalResults
+        results: finalResults,
+        suggestions: Array.from(new Set([
+          ...(finalEn && finalEn.toLowerCase() !== cleanQuery.toLowerCase() ? [finalEn] : []),
+          ...(finalNe && finalNe.toLowerCase() !== cleanQuery.toLowerCase() ? [finalNe] : []),
+          ...jaSuggestions
+        ])).slice(0, 5)
       });
     } catch (err) {
       const fallbackEntry = {
@@ -361,12 +374,14 @@ export async function GET(request) {
 
   // 1. Search local dictionary
   const matches = searchDictionary(cleanQuery);
+  const koSuggestions = getSearchSuggestions(cleanQuery);
 
   // If high-confidence exact/whole-token local matches exist, return them IMMEDIATELY (0ms instant response)
   if (matches.length > 0 && (matches[0]._searchScore || 0) >= 180) {
     const results = matches.slice(0, limit).map(buildAudioLinks);
-    setCachedQueryResult(cacheKey, { success: true, count: results.length, results });
-    return NextResponse.json({ success: true, count: results.length, results });
+    const payload = { success: true, count: results.length, results, suggestions: koSuggestions };
+    setCachedQueryResult(cacheKey, payload);
+    return NextResponse.json(payload);
   }
 
   // 2. Google Translate Background Fetch (with Romanized Nepali support)
@@ -468,7 +483,12 @@ export async function GET(request) {
     const payload = {
       success: true,
       count: finalResults.length,
-      results: finalResults
+      results: finalResults,
+      suggestions: Array.from(new Set([
+        ...(finalEn && finalEn.toLowerCase() !== cleanQuery.toLowerCase() ? [finalEn] : []),
+        ...(finalNe && finalNe.toLowerCase() !== cleanQuery.toLowerCase() ? [finalNe] : []),
+        ...koSuggestions
+      ])).slice(0, 5)
     };
     setCachedQueryResult(cacheKey, payload);
     return NextResponse.json(payload);
