@@ -810,10 +810,24 @@
         var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
-        // If zoomed in on Android/Smartboard and full-quality canvas would exceed 4096px, render crisp <=2048px vector tiles on top!
-        var fullTargetScale = (displayWidth / baseViewport.width) * Math.min(Math.max(dpr, 2.0), 2.5);
+        // When zoomed in and base canvas already exists, layer Extra-HD <=1536px vector tiles cleanly without re-rendering base canvas
+        var fullTargetScale = (displayWidth / baseViewport.width) * Math.min(Math.max(dpr, 2.5), 3.0);
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
-        var needsTiledHdZoom = (viewMode === 'custom' && userZoom > 1.05 && (fullScaledViewport.width > primaryMaxDim || fullScaledViewport.height > primaryMaxDim));
+        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05);
+
+        // If returning to 1.0x screen-fit and base canvas is already rendered at this exact fit-width signature, 0ms instant swap!
+        if (!needsTiledHdZoom && existingCanvas && existingCanvas.dataset.zoomSig === zoomSig) {
+          var staleTileLayer = wrapper.querySelector('.pdf-tile-layer');
+          if (staleTileLayer && staleTileLayer.parentNode === wrapper) {
+            wrapper.removeChild(staleTileLayer);
+          }
+          existingCanvas.style.width = displayWidth + 'px';
+          existingCanvas.style.height = displayHeight + 'px';
+          wrapper.style.minHeight = displayHeight + 'px';
+          wrapper.style.width = displayWidth + 'px';
+          renderedPages.add(pageNum);
+          return true;
+        }
 
         if (!needsTiledHdZoom || !existingCanvas) {
           for (var dIdx = 0; dIdx < dimFallbacks.length; dIdx++) {
@@ -826,6 +840,7 @@
             var scaledViewport = page.getViewport({ scale: finalScale });
             var candidateCanvas = document.createElement('canvas');
             candidateCanvas.className = 'pdf-base-canvas';
+            candidateCanvas.dataset.zoomSig = zoomSig;
             candidateCanvas.width = Math.round(scaledViewport.width);
             candidateCanvas.height = Math.round(scaledViewport.height);
             candidateCanvas.style.width = displayWidth + 'px';
@@ -893,16 +908,12 @@
           }
         }
 
-        // Extra-HD Vector Tile Overlay for Smartboard Zoom-In (never pixelated, always <=2048px per tile)
+        // Extra-HD Vector Tile Overlay for Smartboard Zoom-In (atomic swap: old tiles stay sharp until new tiles are 100% ready)
         if (needsTiledHdZoom) {
-          var prevTileLayer = wrapper.querySelector('.pdf-tile-layer');
-          if (prevTileLayer && prevTileLayer.parentNode === wrapper) {
-            wrapper.removeChild(prevTileLayer);
-          }
           var tileLayer = document.createElement('div');
           tileLayer.className = 'pdf-tile-layer';
+          tileLayer.dataset.baseW = String(displayWidth);
           tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
-          wrapper.appendChild(tileLayer);
 
           var tilePx = 1536;
           var totalW = Math.round(fullScaledViewport.width);
@@ -953,17 +964,18 @@
                 transform: [1, 0, 0, 1, -job.tx, -job.ty]
               });
               await tTask.promise;
-              if (tileLayer.parentNode === wrapper) {
-                tileLayer.appendChild(tCanvas);
-              } else {
-                tCanvas.width = 0;
-                tCanvas.height = 0;
-              }
+              tileLayer.appendChild(tCanvas);
             } catch (tileErr) {
               tCanvas.width = 0;
               tCanvas.height = 0;
             }
           }));
+          var prevTileLayer = wrapper.querySelector('.pdf-tile-layer');
+          if (prevTileLayer && prevTileLayer.parentNode === wrapper) {
+            wrapper.replaceChild(tileLayer, prevTileLayer);
+          } else {
+            wrapper.appendChild(tileLayer);
+          }
         }
 
         wrapper.dataset.pageW = String(baseViewport.width);
@@ -1024,7 +1036,13 @@
           el.style.minHeight = dims.height + 'px';
           var oldTiles = el.querySelector('.pdf-tile-layer');
           if (oldTiles && oldTiles.parentNode === el) {
-            el.removeChild(oldTiles);
+            var oldBaseW = parseFloat(oldTiles.dataset.baseW || '0');
+            if (oldBaseW > 0 && viewMode === 'custom') {
+              oldTiles.style.transformOrigin = '0 0';
+              oldTiles.style.transform = 'scale(' + (dims.width / oldBaseW) + ')';
+            } else {
+              el.removeChild(oldTiles);
+            }
           }
           var cv = el.querySelector('canvas.pdf-base-canvas') || el.querySelector('canvas');
           if (cv) {
