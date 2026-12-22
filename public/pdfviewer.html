@@ -802,11 +802,12 @@
         var displayHeight = dims.height;
 
         var dpr = window.devicePixelRatio || 1;
-        // ULTRA-SHARP CLARITY ENGINE (Exact Full Quality Preserved Across All Devices):
+        // ULTRA-SHARP CLARITY ENGINE (Exact Full Quality Preserved Across All Devices & 4K Smartboards):
         var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var primaryMaxDim = isTouchOS ? 4096 : 8192;
-        var dimFallbacks = [primaryMaxDim, 2560, 1920];
+        var isLargeSmartboard = displayWidth >= 1024;
+        var primaryMaxDim = isLargeSmartboard ? 6144 : (isTouchOS ? 4096 : 8192);
+        var dimFallbacks = isLargeSmartboard ? [6144, 4096, 2560] : [primaryMaxDim, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas');
         var newCanvas = null;
 
@@ -1651,9 +1652,9 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep a generous window of +/- 5 pages around activePage (11 pages total) for instant smooth scrolling,
+        // Keep a generous window of +/- 8 pages around activePage (17 pages total) for buttery smooth scrolling,
         // while releasing distant canvases so Smartboard/Android WebView never OOM-crashes or reloads.
-        var keepRadius = isLowResourceDevice ? 3 : 5;
+        var keepRadius = isLowResourceDevice ? 4 : 8;
         renderedPages.forEach(function(pNum) {
           if (Math.abs(pNum - activePage) > keepRadius) {
             var wrap = document.getElementById('page-wrapper-' + pNum);
@@ -1662,7 +1663,7 @@
         });
       }
 
-      // IntersectionObserver for lazy page rendering and 2GB RAM memory virtualization
+      // IntersectionObserver for smooth ahead-of-scroll rendering
       if ('IntersectionObserver' in window) {
         var observer = new IntersectionObserver(function(entries) {
           entries.forEach(function(entry) {
@@ -1675,7 +1676,7 @@
           });
         }, {
           root: container,
-          rootMargin: isLowResourceDevice ? '1100px 0px 1100px 0px' : '1600px 0px 1600px 0px'
+          rootMargin: isLowResourceDevice ? '1200px 0px 1200px 0px' : '2200px 0px 2200px 0px'
         });
 
         for (var k = 1; k <= totalPages; k++) {
@@ -1687,7 +1688,7 @@
       function checkVisiblePages() {
         var curPage = getActivePageNum();
         pruneDistantPages(curPage);
-        var margin = isLowResourceDevice ? 1100 : 1600;
+        var margin = isLowResourceDevice ? 1200 : 2200;
         for (var p = 1; p <= totalPages; p++) {
           var el = document.getElementById('page-wrapper-' + p);
           if (el && (!renderedPages.has(p) || !el.querySelector('canvas')) && !renderingPages.has(p)) {
@@ -1699,6 +1700,7 @@
         }
       }
 
+      var lastScrollCheckAt = 0;
       var scrollTimer = null;
       container.addEventListener('scroll', function() {
         if (container.scrollTop < 0) {
@@ -1707,6 +1709,11 @@
         if (viewMode === 'fit-width' && container.scrollLeft !== 0) {
           container.scrollLeft = 0;
         }
+        var now = Date.now();
+        if (now - lastScrollCheckAt > 80 && !isPinching) {
+          lastScrollCheckAt = now;
+          checkVisiblePages();
+        }
         if (scrollTimer) clearTimeout(scrollTimer);
         scrollTimer = setTimeout(function() {
           scrollTimer = null;
@@ -1714,7 +1721,7 @@
             checkVisiblePages();
           }
           updateCurrentPageTracker();
-        }, 100);
+        }, 80);
       }, { passive: true });
 
       var lastResizeWidth = container.clientWidth || window.innerWidth || 1000;
