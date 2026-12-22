@@ -8,6 +8,8 @@ import ClientErrorBoundary from '@/components/ClientErrorBoundary';
 import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import { getAuthHeaders } from '@/lib/clientAuth';
+import { searchDictionary as localSearchKorean } from '@/lib/dictionaryData';
+import { searchJapaneseDictionary as localSearchJapanese } from '@/lib/japaneseDictionaryData';
 
 /**
  * Dynamic Avatar Icons for Female and Male voices
@@ -877,17 +879,50 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     fetchDictionary(searchQuery.trim(), activeLang, newFilter);
   }
 
-  async function fetchDictionary(q, langOverride, filterOverride) {
+  const searchDebounceRef = useRef(null);
+  const searchAbortRef = useRef(null);
+  const searchQueryCacheRef = useRef(new Map());
+
+  async function fetchDictionary(q, langOverride, filterOverride, options = {}) {
     const targetLang = langOverride !== undefined ? langOverride : activeLang;
     const targetFilter = filterOverride !== undefined ? filterOverride : japaneseFilter;
     const fetchLimit = targetLang === 'ja' ? 3500 : 120;
-    setLoading(true);
+    const cleanQ = (q || '').trim();
+    const cacheKey = `${targetLang}|${targetFilter}|${cleanQ.toLowerCase()}`;
+    const silent = Boolean(options.silent);
+
+    if (cleanQ && searchQueryCacheRef.current.has(cacheKey)) {
+      const cached = searchQueryCacheRef.current.get(cacheKey);
+      setResults(cached);
+      if (cached.length > 0) setSelectedWord(cached[0]);
+      setLoading(false);
+      return;
+    }
+
+    if (searchAbortRef.current) {
+      try { searchAbortRef.current.abort(); } catch (_) {}
+    }
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    if (!silent) setLoading(true);
     try {
-      const res = await fetch(`/api/dictionary?q=${encodeURIComponent(q)}&lang=${targetLang}&filter=${encodeURIComponent(targetFilter)}&limit=${fetchLimit}`);
+      const res = await fetch(
+        `/api/dictionary?q=${encodeURIComponent(cleanQ)}&lang=${targetLang}&filter=${encodeURIComponent(targetFilter)}&limit=${fetchLimit}`,
+        { signal: controller.signal }
+      );
       const data = await res.json();
+      if (controller.signal.aborted) return;
       if (data.results && data.results.length > 0) {
+        if (cleanQ) {
+          if (searchQueryCacheRef.current.size > 200) {
+            const firstKey = searchQueryCacheRef.current.keys().next().value;
+            if (firstKey) searchQueryCacheRef.current.delete(firstKey);
+          }
+          searchQueryCacheRef.current.set(cacheKey, data.results);
+        }
         setResults(data.results);
-        if (!selectedWord || q) {
+        if (!selectedWord || cleanQ) {
           setSelectedWord(data.results[0]);
         }
         // Save to offline storage for instantaneous access without internet
@@ -930,6 +965,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
         setResults([]);
       }
     } catch (err) {
+      if (err && err.name === 'AbortError') return;
       console.warn('Network fetch failed, attempting offline dictionary fallback:', err);
       try {
         const cachedRaw = localStorage.getItem(`offline_dict_cache_${targetLang}`);
@@ -958,10 +994,55 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     setLoading(false);
   }
 
+  function handleInstantSearchChange(nextValue) {
+    setSearchQuery(nextValue);
+    setDisplayLimit(24);
+    if (showAiStudio) {
+      setShowAiStudio(false);
+    }
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+
+    const cleanQ = nextValue.trim();
+    if (!cleanQ) {
+      fetchDictionary('', activeLang, japaneseFilter);
+      return;
+    }
+
+    // 1. Instant 0ms local search (Korean, Nepali, Romanized Nepali, English, Japanese)
+    const cacheKey = `${activeLang}|${japaneseFilter}|${cleanQ.toLowerCase()}`;
+    if (searchQueryCacheRef.current.has(cacheKey)) {
+      const cached = searchQueryCacheRef.current.get(cacheKey);
+      setResults(cached);
+      if (cached.length > 0) setSelectedWord(cached[0]);
+      return;
+    }
+
+    const localMatches = activeLang === 'ja'
+      ? localSearchJapanese(cleanQ, japaneseFilter).slice(0, 120)
+      : localSearchKorean(cleanQ).slice(0, 120);
+
+    if (localMatches.length > 0) {
+      setResults(localMatches);
+      setSelectedWord(localMatches[0]);
+    }
+
+    // 2. Fast background API sync (for exact Google Translate / Romanized Nepali words not in local list)
+    searchDebounceRef.current = setTimeout(() => {
+      fetchDictionary(cleanQ, activeLang, japaneseFilter, { silent: localMatches.length > 0 });
+    }, 180);
+  }
+
   function handleSearch(e) {
     e?.preventDefault();
     if (showAiStudio) {
       setShowAiStudio(false);
+    }
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
     }
     fetchDictionary(searchQuery.trim(), activeLang, japaneseFilter);
   }
@@ -2426,7 +2507,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                   : "Type Korean, Nepali, English..."
               }
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleInstantSearchChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();

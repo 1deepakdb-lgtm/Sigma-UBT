@@ -548,8 +548,110 @@ const ROMAN_NEPALI_MAP = {
   'jhola': 'झोला',
   'topi': 'टोपी',
   'sahuji': 'साहुजी',
-  'malik': 'मालिक'
+  'malik': 'मालिक',
+  'namaste': 'नमस्ते',
+  'dhanyabad': 'धन्यवाद',
+  'dhanyabaad': 'धन्यवाद',
+  'ma': 'म',
+  'timi': 'तिमी',
+  'tapai': 'तपाईं',
+  'mero': 'मेरो',
+  'kaha': 'कहाँ',
+  'kahan': 'कहाँ',
+  'kahile': 'कहिले',
+  'kina': 'किन',
+  'kati': 'कति',
+  'kura': 'कुरा',
+  'manche': 'मान्छे',
+  'manis': 'मानिस',
+  'aama': 'आमा',
+  'ama': 'आमा',
+  'buwa': 'बुवा',
+  'ba': 'बा',
+  'chhora': 'छोरा',
+  'chhori': 'छोरी',
+  'parivar': 'परिवार',
+  'pariwar': 'परिवार',
+  'sikshak': 'शिक्षक',
+  'guru': 'गुरु',
+  'bidyarthi': 'विद्यार्थी',
+  'vidyarthi': 'विद्यार्थी',
+  'bazar': 'बजार',
+  'pasal': 'पसल',
+  'ghar': 'घर',
+  'aspatal': 'अस्पताल',
+  'ausadhi': 'औषधि',
+  'aushadhi': 'औषधि',
+  'jwaro': 'ज्वरो',
+  'dukhnu': 'दुख्नु',
+  'birami': 'बिरामी',
+  'chiya': 'चिया',
+  'dudh': 'दूध',
+  'doodh': 'दूध',
+  'masu': 'मासु',
+  'syau': 'स्याउ',
+  'pauroti': 'पाउरोटी',
+  'chauchau': 'चाउचाउ',
+  'bihana': 'बिहान',
+  'bihan': 'बिहान',
+  'diuso': 'दिउँसो',
+  'sanjh': 'साँझ',
+  'samaya': 'समय',
+  'samaye': 'समय',
+  'ghanta': 'घण्टा',
+  'sapana': 'सपना',
+  'jiwan': 'जीवन',
+  'jiban': 'जीवन',
+  'padhnu': 'पढ्नु',
+  'lekhnu': 'लेख्नु',
+  'basnu': 'बस्नु',
+  'janu': 'जानु',
+  'aaunu': 'आउनु',
+  'aunu': 'आउनु',
+  'khana': 'खाना',
+  'khanu': 'खानु',
+  'piunu': 'पिउनु',
+  'sutnu': 'सुत्नु',
+  'uthnu': 'उठ्नु',
+  'hernu': 'हेर्नु',
+  'sunnu': 'सुन्नु',
+  'bolnu': 'बोल्नु',
+  'kinnu': 'किन्नु',
+  'bechnu': 'बेच्नु',
+  'kukhura': 'कुखुरा',
+  'hawaijahaj': 'हवाईजहाज',
+  'relgadi': 'रेलगाडी',
+  'tikat': 'टिकट',
+  'pariksha': 'परीक्षा',
+  'parikshya': 'परीक्षा',
+  'mulya': 'मूल्य',
+  'daam': 'दाम',
+  'dherai': 'धेरै',
+  'thorai': 'थोरै',
+  'chha': 'छ',
+  'chaina': 'छैन',
+  'chhaina': 'छैन',
+  'hunu': 'हुनु',
+  'nahunu': 'नहुनु',
+  'madat': 'मद्दत',
+  'maddat': 'मद्दत'
 };
+
+function normalizeRomanQuery(str) {
+  return String(str || '')
+    .toLowerCase()
+    .trim()
+    .replace(/aa/g, 'a')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/chh/g, 'ch')
+    .replace(/ph/g, 'f')
+    .replace(/sh/g, 's')
+    .replace(/w/g, 'v')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /**
  * Searches the vocabulary list with multi-lingual matching (Korean, Nepali, English, and Romanized versions)
@@ -558,7 +660,8 @@ const ROMAN_NEPALI_MAP = {
 export function searchDictionary(query) {
   if (!query || !query.trim()) return [];
   const q = query.trim().toLowerCase();
-  const romanNepaliTarget = ROMAN_NEPALI_MAP[q];
+  const qNorm = normalizeRomanQuery(q);
+  const romanNepaliTarget = ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm];
   const scored = [];
 
   for (const item of VOCABULARY_LIST) {
@@ -582,26 +685,44 @@ export function searchDictionary(query) {
       score += 250;
     } else if (enTokens.includes(q)) {
       score += 200;
-    } else if (q.length >= 3 && enTokens.some(t => t.startsWith(q))) {
-      score += 90;
+    } else if (q.length >= 2 && enTokens.some(t => t.startsWith(q))) {
+      score += 95;
+    } else if (q.length >= 3 && en.includes(q)) {
+      score += 55;
     }
 
-    // 3. Nepali Token matching
+    // 3. Nepali Devanagari Token matching
     const neTokens = ne.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     if (ne === q) {
       score += 250;
     } else if (neTokens.includes(q)) {
       score += 200;
     } else if (neTokens.some(t => t.startsWith(q))) {
-      score += 90;
+      score += 110;
+    } else if (q.length >= 2 && ne.includes(q)) {
+      score += 65;
     }
 
     // 4. Roman Nepali direct mapping match
     if (romanNepaliTarget) {
       if (ne === romanNepaliTarget || neTokens.includes(romanNepaliTarget)) {
-        score += 220;
+        score += 240;
       } else if (ne.includes(romanNepaliTarget)) {
+        score += 185;
+      }
+    }
+
+    // 4b. Romanized Nepali phonetic match against item.nepaliRomanized
+    if (item.nepaliRomanized) {
+      const neRom = item.nepaliRomanized.toLowerCase();
+      const neRomNorm = normalizeRomanQuery(neRom);
+      const neRomTokens = neRomNorm.split(/\s+/).filter(Boolean);
+      if (neRom === q || neRomNorm === qNorm) {
+        score += 220;
+      } else if (neRomTokens.includes(qNorm)) {
         score += 180;
+      } else if (qNorm.length >= 2 && neRomTokens.some(t => t.startsWith(qNorm))) {
+        score += 95;
       }
     }
 
@@ -609,7 +730,7 @@ export function searchDictionary(query) {
     if (item.koreanRomanized) {
       const koRom = item.koreanRomanized.toLowerCase();
       if (koRom === q) score += 130;
-      else if (koRom.startsWith(q) && q.length >= 3) score += 70;
+      else if (koRom.startsWith(q) && q.length >= 2) score += 75;
     }
     if (item.koreanNepaliRomanized && item.koreanNepaliRomanized === q) {
       score += 130;

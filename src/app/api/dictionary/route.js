@@ -4,6 +4,19 @@ import { JAPANESE_VOCABULARY, ALL_JAPANESE_DICTIONARY, JAPANESE_KANJI_LIST, sear
 
 export const dynamic = 'force-dynamic';
 
+// In-memory server cache for instant (<1ms) repeat dictionary lookups
+const DICT_QUERY_CACHE = new Map();
+function getCachedQueryResult(key) {
+  return DICT_QUERY_CACHE.get(key) || null;
+}
+function setCachedQueryResult(key, val) {
+  if (DICT_QUERY_CACHE.size > 600) {
+    const firstKey = DICT_QUERY_CACHE.keys().next().value;
+    if (firstKey) DICT_QUERY_CACHE.delete(firstKey);
+  }
+  DICT_QUERY_CACHE.set(key, val);
+}
+
 function buildAudioLinks(item) {
   const koSlug = (item.koreanRomanized || 'korean').replace(/[^a-zA-Z0-9]/g, '_');
   const neSlug = (item.nepaliRomanized || 'nepali').replace(/[^a-zA-Z0-9]/g, '_');
@@ -173,6 +186,14 @@ export async function GET(request) {
   const isJapaneseScript = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(cleanQuery);
   const isJapaneseMode = langParam === 'ja' || (!langParam && isJapaneseScript);
 
+  const cacheKey = `${isJapaneseMode ? 'ja' : 'ko'}|${filter}|${limit}|${cleanQuery.toLowerCase()}`;
+  if (cleanQuery) {
+    const cachedPayload = getCachedQueryResult(cacheKey);
+    if (cachedPayload) {
+      return NextResponse.json(cachedPayload);
+    }
+  }
+
   // ----------------------------------------------------
   // JAPANESE MODE (1,000+ Kanji & Vocabulary)
   // ----------------------------------------------------
@@ -201,22 +222,36 @@ export async function GET(request) {
 
       if (isJapaneseScript) {
         jaText = cleanQuery;
-        neText = await fetchGoogleTranslate(cleanQuery, 'ja', 'ne');
-        enText = await fetchGoogleTranslate(cleanQuery, 'ja', 'en') || cleanQuery;
+        const [neRes, enRes] = await Promise.all([
+          fetchGoogleTranslate(cleanQuery, 'ja', 'ne'),
+          fetchGoogleTranslate(cleanQuery, 'ja', 'en')
+        ]);
+        neText = neRes;
+        enText = enRes || cleanQuery;
       } else if (/[\u0900-\u097F]/.test(cleanQuery)) {
         neText = cleanQuery;
-        jaText = await fetchGoogleTranslate(cleanQuery, 'ne', 'ja');
-        enText = await fetchGoogleTranslate(cleanQuery, 'ne', 'en') || cleanQuery;
+        const [jaRes, enRes] = await Promise.all([
+          fetchGoogleTranslate(cleanQuery, 'ne', 'ja'),
+          fetchGoogleTranslate(cleanQuery, 'ne', 'en')
+        ]);
+        jaText = jaRes;
+        enText = enRes || cleanQuery;
       } else {
-        // English or Romaji
-        const nepaliCandidate = await fetchRomanizedNepali(cleanQuery);
-        const neFromEn = await fetchGoogleTranslate(cleanQuery, 'en', 'ne');
-        const jaFromEn = await fetchGoogleTranslate(cleanQuery, 'en', 'ja');
+        // English or Romaji (parallel fetch for fast response)
+        const [nepaliCandidate, neFromEn, jaFromEn] = await Promise.all([
+          fetchRomanizedNepali(cleanQuery),
+          fetchGoogleTranslate(cleanQuery, 'en', 'ne'),
+          fetchGoogleTranslate(cleanQuery, 'en', 'ja')
+        ]);
 
         if (nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
           neText = nepaliCandidate;
-          jaText = await fetchGoogleTranslate(nepaliCandidate, 'ne', 'ja') || jaFromEn;
-          enText = await fetchGoogleTranslate(nepaliCandidate, 'ne', 'en') || cleanQuery;
+          const [jaFromNe, enFromNe] = await Promise.all([
+            fetchGoogleTranslate(nepaliCandidate, 'ne', 'ja'),
+            fetchGoogleTranslate(nepaliCandidate, 'ne', 'en')
+          ]);
+          jaText = jaFromNe || jaFromEn;
+          enText = enFromNe || cleanQuery;
         } else {
           enText = cleanQuery;
           neText = neFromEn || nepaliCandidate;
@@ -318,23 +353,37 @@ export async function GET(request) {
 
       if (isHangul) {
         koText = cleanQuery;
-        neText = await fetchGoogleTranslate(cleanQuery, 'ko', 'ne');
-        enText = await fetchGoogleTranslate(cleanQuery, 'ko', 'en') || cleanQuery;
+        const [neRes, enRes] = await Promise.all([
+          fetchGoogleTranslate(cleanQuery, 'ko', 'ne'),
+          fetchGoogleTranslate(cleanQuery, 'ko', 'en')
+        ]);
+        neText = neRes;
+        enText = enRes || cleanQuery;
       } else if (isDevanagari) {
         neText = cleanQuery;
-        koText = await fetchGoogleTranslate(cleanQuery, 'ne', 'ko');
-        enText = await fetchGoogleTranslate(cleanQuery, 'ne', 'en') || cleanQuery;
+        const [koRes, enRes] = await Promise.all([
+          fetchGoogleTranslate(cleanQuery, 'ne', 'ko'),
+          fetchGoogleTranslate(cleanQuery, 'ne', 'en')
+        ]);
+        koText = koRes;
+        enText = enRes || cleanQuery;
       } else {
-        // English or Romanized Nepali
-        const nepaliCandidate = await fetchRomanizedNepali(cleanQuery);
-        const neFromEn = await fetchGoogleTranslate(cleanQuery, 'en', 'ne');
-        const koFromEn = await fetchGoogleTranslate(cleanQuery, 'en', 'ko');
+        // English or Romanized Nepali (parallel fetch for fast response)
+        const [nepaliCandidate, neFromEn, koFromEn] = await Promise.all([
+          fetchRomanizedNepali(cleanQuery),
+          fetchGoogleTranslate(cleanQuery, 'en', 'ne'),
+          fetchGoogleTranslate(cleanQuery, 'en', 'ko')
+        ]);
 
         // Check if query is Romanized Nepali
         if (nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
           neText = nepaliCandidate;
-          koText = await fetchGoogleTranslate(nepaliCandidate, 'ne', 'ko') || koFromEn;
-          enText = await fetchGoogleTranslate(nepaliCandidate, 'ne', 'en') || cleanQuery;
+          const [koFromNe, enFromNe] = await Promise.all([
+            fetchGoogleTranslate(nepaliCandidate, 'ne', 'ko'),
+            fetchGoogleTranslate(nepaliCandidate, 'ne', 'en')
+          ]);
+          koText = koFromNe || koFromEn;
+          enText = enFromNe || cleanQuery;
         } else {
           // Standard English
           enText = cleanQuery;
@@ -376,11 +425,13 @@ export async function GET(request) {
       }
     }
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       count: finalResults.length,
       results: finalResults
-    });
+    };
+    setCachedQueryResult(cacheKey, payload);
+    return NextResponse.json(payload);
   } catch (err) {
     const batchimInfo = getKoreanPronunciationWithBatchim(query);
     const spokenKo = batchimInfo.spoken || query;
