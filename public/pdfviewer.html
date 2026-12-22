@@ -802,12 +802,12 @@
         var displayHeight = dims.height;
 
         var dpr = window.devicePixelRatio || 1;
-        // ULTRA-SHARP CLARITY ENGINE (Exact Full Quality Preserved Across All Devices & 4K Smartboards):
-        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
+        // EXTRA-HD CLARITY ENGINE (Exact Original PDF Quality Preserved Across All Devices & Smartboards):
+        var backingScale = Math.min(Math.max(dpr, 3.0), 3.5);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var isLargeSmartboard = displayWidth >= 1024;
-        var primaryMaxDim = isLargeSmartboard ? 6144 : (isTouchOS ? 4096 : 8192);
-        var dimFallbacks = isLargeSmartboard ? [6144, 4096, 2560] : [primaryMaxDim, 2560, 1920];
+        var primaryMaxDim = isLargeSmartboard ? 8192 : (isTouchOS ? 4096 : 8192);
+        var dimFallbacks = isLargeSmartboard ? [8192, 6144, 4096, 2560] : [primaryMaxDim, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas');
         var newCanvas = null;
 
@@ -952,24 +952,33 @@
       activeRenderTasks.clear();
     }
 
-    // Re-render all currently visible pages at the new vector zoom scale
+    // Re-render all currently visible pages at the new vector zoom scale (prioritizing center page first for smooth Smartboard zoom)
     function reRenderVisiblePages() {
       if (!pdfDoc) return;
       var total = pdfDoc.numPages;
       cancelAllActiveRenderTasks();
       renderedPages.clear();
 
-      var margin = isLowResourceDevice ? 350 : 600;
+      var margin = isLowResourceDevice ? 350 : 700;
+      var vCenter = window.innerHeight / 2;
+      var targets = [];
       for (var p = 1; p <= total; p++) {
         var el = document.getElementById('page-wrapper-' + p);
         if (el) {
           var rect = el.getBoundingClientRect();
-          // Render if inside or close to visible window
           if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
-            renderPage(p, el);
+            var pCenter = (rect.top + rect.bottom) / 2;
+            targets.push({ p: p, el: el, dist: Math.abs(pCenter - vCenter) });
           }
         }
       }
+      targets.sort(function(a, b) { return a.dist - b.dist; });
+      (async function renderZoomTargets() {
+        for (var i = 0; i < targets.length; i++) {
+          if (!pdfDoc) return;
+          await renderPage(targets[i].p, targets[i].el).catch(function() {});
+        }
+      })();
     }
 
     function debouncedReRender() {
@@ -1295,7 +1304,15 @@
           } else {
             // When zooming out to screen-fit (1.0), keep horizontal offset locked at 0
             var clampedDx = (currentPinchScale <= 1.01) ? 0 : dx;
-            zoomLayer.style.transform = 'translate3d(' + clampedDx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+            var nextTransform = 'translate3d(' + clampedDx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+            if (!window.__pinchRafPending) {
+              window.__pinchRafPending = true;
+              requestAnimationFrame(function() {
+                window.__pinchRafPending = false;
+                if (isPinching) zoomLayer.style.transform = window.__pendingPinchTransform || nextTransform;
+              });
+            }
+            window.__pendingPinchTransform = nextTransform;
           }
         }
       } else if (e.touches.length === 1 && !isPinching) {
