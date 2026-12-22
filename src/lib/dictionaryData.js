@@ -657,7 +657,9 @@ const ROMAN_NEPALI_MAP = {
   'maddat': 'मद्दत'
 };
 
-function normalizeRomanQuery(str) {
+export { ROMAN_NEPALI_MAP };
+
+export function normalizeRomanQuery(str) {
   return String(str || '')
     .toLowerCase()
     .trim()
@@ -668,21 +670,70 @@ function normalizeRomanQuery(str) {
     .replace(/ph/g, 'f')
     .replace(/sh/g, 's')
     .replace(/w/g, 'v')
+    .replace(/(.)\1+/g, '$1')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
+ * Bounded Damerau-Levenshtein distance for fast typo/auto-correction matching
+ */
+export function editDistance(a, b, maxDist = 2) {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+  if (la === 0) return lb;
+  if (lb === 0) return la;
+
+  const dp = Array.from({ length: la + 1 }, () => new Array(lb + 1).fill(0));
+  for (let i = 0; i <= la; i++) dp[i][0] = i;
+  for (let j = 0; j <= lb; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= la; i++) {
+    let rowMin = maxDist + 1;
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + cost);
+      }
+      dp[i][j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+  }
+  return dp[la][lb];
+}
+
+/**
  * Searches the vocabulary list with multi-lingual matching (Korean, Nepali, English, and Romanized versions)
- * Supports Romanized Nepali letters, English whole-token matches, and Korean script.
+ * Supports Romanized Nepali letters, English whole-token matches, Korean script, and fuzzy auto-correction.
  */
 export function searchDictionary(query) {
   if (!query || !query.trim()) return [];
   const q = query.trim().toLowerCase();
   const qNorm = normalizeRomanQuery(q);
-  const romanNepaliTarget = ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm];
+  let romanNepaliTarget = ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm];
+
+  // Fuzzy auto-correct Romanized Nepali key if not exact
+  if (!romanNepaliTarget && qNorm.length >= 3) {
+    const maxD = qNorm.length >= 6 ? 2 : 1;
+    let bestKey = null;
+    let bestD = maxD + 1;
+    for (const key of Object.keys(ROMAN_NEPALI_MAP)) {
+      const d = editDistance(qNorm, normalizeRomanQuery(key), maxD);
+      if (d < bestD) {
+        bestD = d;
+        bestKey = key;
+      }
+    }
+    if (bestKey) romanNepaliTarget = ROMAN_NEPALI_MAP[bestKey];
+  }
+
   const scored = [];
+  const maxFuzzyDist = q.length >= 6 ? 2 : 1;
 
   for (const item of VOCABULARY_LIST) {
     let score = 0;
@@ -699,31 +750,35 @@ export function searchDictionary(query) {
       score += 70;
     }
 
-    // 2. English Token matching (Strict whole-token comparison)
+    // 2. English Token matching + Fuzzy Auto-Correction
     const enTokens = en.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     if (en === q) {
       score += 250;
     } else if (enTokens.includes(q)) {
       score += 200;
+    } else if (q.length >= 3 && enTokens.some(t => editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
+      score += 185;
     } else if (q.length >= 2 && enTokens.some(t => t.startsWith(q))) {
       score += 45;
     } else if (q.length >= 3 && en.includes(q)) {
       score += 25;
     }
 
-    // 3. Nepali Devanagari Token matching
+    // 3. Nepali Devanagari Token matching + Fuzzy Auto-Correction
     const neTokens = ne.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
     if (ne === q) {
       score += 250;
     } else if (neTokens.includes(q)) {
       score += 200;
+    } else if (q.length >= 2 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
+      score += 185;
     } else if (neTokens.some(t => t.startsWith(q))) {
       score += 55;
     } else if (q.length >= 2 && ne.includes(q)) {
       score += 30;
     }
 
-    // 4. Roman Nepali direct mapping match
+    // 4. Roman Nepali direct / auto-corrected mapping match
     if (romanNepaliTarget) {
       if (ne === romanNepaliTarget || neTokens.includes(romanNepaliTarget)) {
         score += 240;
@@ -741,6 +796,8 @@ export function searchDictionary(query) {
         score += 220;
       } else if (neRomTokens.includes(qNorm)) {
         score += 180;
+      } else if (qNorm.length >= 4 && neRomTokens.some(t => editDistance(qNorm, t, 1) <= 1)) {
+        score += 165;
       } else if (qNorm.length >= 2 && neRomTokens.some(t => t.startsWith(qNorm))) {
         score += 95;
       }

@@ -181,6 +181,28 @@ async function fetchRomanizedNepali(text) {
   return '';
 }
 
+/**
+ * Google Translate auto-correction helper for misspelled English/Nepali queries
+ */
+async function fetchAutoCorrectedQuery(text, sl = 'en') {
+  if (!text || !text.trim() || text.trim().length < 3) return '';
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=en&dt=qca&q=${encodeURIComponent(text.trim())}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(900)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const corrected = data?.[7]?.[1];
+      if (typeof corrected === 'string' && corrected.trim() && corrected.trim().toLowerCase() !== text.trim().toLowerCase()) {
+        return corrected.trim();
+      }
+    }
+  } catch {}
+  return '';
+}
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get('q') || '';
@@ -214,12 +236,13 @@ export async function GET(request) {
 
     // 1. Search local Japanese dictionary (Vocabulary + 1,006 Kanji)
     const jaMatches = searchJapaneseDictionary(cleanQuery, filter);
-    if (jaMatches.length > 0) {
+    if (jaMatches.length > 0 && (jaMatches[0]._searchScore || 0) >= 180) {
       const results = jaMatches.slice(0, limit).map(buildJapaneseAudioLinks);
+      setCachedQueryResult(cacheKey, { success: true, count: results.length, results });
       return NextResponse.json({ success: true, count: results.length, results });
     }
 
-    // 2. Dynamic Fetch / Translation for Japanese
+    // 2. Dynamic Fetch / Translation for Japanese (with auto-correction for typos)
     try {
       const lowerQuery = cleanQuery.toLowerCase();
       let jaText = '';
@@ -235,22 +258,27 @@ export async function GET(request) {
         neText = neRes;
         enText = enRes || cleanQuery;
       } else if (/[\u0900-\u097F]/.test(cleanQuery)) {
-        neText = cleanQuery;
+        const correctedNe = await fetchAutoCorrectedQuery(cleanQuery, 'ne');
+        neText = correctedNe || cleanQuery;
         const [jaRes, enRes] = await Promise.all([
-          fetchGoogleTranslate(cleanQuery, 'ne', 'ja'),
-          fetchGoogleTranslate(cleanQuery, 'ne', 'en')
+          fetchGoogleTranslate(neText, 'ne', 'ja'),
+          fetchGoogleTranslate(neText, 'ne', 'en')
         ]);
         jaText = jaRes;
-        enText = enRes || cleanQuery;
+        enText = enRes || neText;
       } else {
-        // English or Romaji (parallel fetch for fast response)
-        const [nepaliCandidate, neFromEn, jaFromEn] = await Promise.all([
-          fetchRomanizedNepali(cleanQuery),
-          fetchGoogleTranslate(cleanQuery, 'en', 'ne'),
-          fetchGoogleTranslate(cleanQuery, 'en', 'ja')
+        // English or Romaji (parallel fetch + auto-correction)
+        const [correctedEn, nepaliCandidate] = await Promise.all([
+          fetchAutoCorrectedQuery(cleanQuery, 'en'),
+          fetchRomanizedNepali(cleanQuery)
+        ]);
+        const effectiveEn = correctedEn || cleanQuery;
+        const [neFromEn, jaFromEn] = await Promise.all([
+          fetchGoogleTranslate(effectiveEn, 'en', 'ne'),
+          fetchGoogleTranslate(effectiveEn, 'en', 'ja')
         ]);
 
-        if (nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
+        if (!correctedEn && nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
           neText = nepaliCandidate;
           const [jaFromNe, enFromNe] = await Promise.all([
             fetchGoogleTranslate(nepaliCandidate, 'ne', 'ja'),
@@ -259,7 +287,7 @@ export async function GET(request) {
           jaText = jaFromNe || jaFromEn;
           enText = enFromNe || cleanQuery;
         } else {
-          enText = cleanQuery;
+          enText = effectiveEn;
           neText = neFromEn || nepaliCandidate;
           jaText = jaFromEn || (neText ? await fetchGoogleTranslate(neText, 'ne', 'ja') : '');
         }
@@ -367,23 +395,28 @@ export async function GET(request) {
         neText = neRes;
         enText = enRes || cleanQuery;
       } else if (isDevanagari) {
-        neText = cleanQuery;
+        const correctedNe = await fetchAutoCorrectedQuery(cleanQuery, 'ne');
+        neText = correctedNe || cleanQuery;
         const [koRes, enRes] = await Promise.all([
-          fetchGoogleTranslate(cleanQuery, 'ne', 'ko'),
-          fetchGoogleTranslate(cleanQuery, 'ne', 'en')
+          fetchGoogleTranslate(neText, 'ne', 'ko'),
+          fetchGoogleTranslate(neText, 'ne', 'en')
         ]);
         koText = koRes;
-        enText = enRes || cleanQuery;
+        enText = enRes || neText;
       } else {
-        // English or Romanized Nepali (parallel fetch for fast response)
-        const [nepaliCandidate, neFromEn, koFromEn] = await Promise.all([
-          fetchRomanizedNepali(cleanQuery),
-          fetchGoogleTranslate(cleanQuery, 'en', 'ne'),
-          fetchGoogleTranslate(cleanQuery, 'en', 'ko')
+        // English or Romanized Nepali (parallel fetch + auto-correction for typos)
+        const [correctedEn, nepaliCandidate] = await Promise.all([
+          fetchAutoCorrectedQuery(cleanQuery, 'en'),
+          fetchRomanizedNepali(cleanQuery)
+        ]);
+        const effectiveEn = correctedEn || cleanQuery;
+        const [neFromEn, koFromEn] = await Promise.all([
+          fetchGoogleTranslate(effectiveEn, 'en', 'ne'),
+          fetchGoogleTranslate(effectiveEn, 'en', 'ko')
         ]);
 
         // Check if query is Romanized Nepali
-        if (nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
+        if (!correctedEn && nepaliCandidate && (!neFromEn || neFromEn.toLowerCase() === lowerQuery || neFromEn === nepaliCandidate)) {
           neText = nepaliCandidate;
           const [koFromNe, enFromNe] = await Promise.all([
             fetchGoogleTranslate(nepaliCandidate, 'ne', 'ko'),
@@ -392,8 +425,8 @@ export async function GET(request) {
           koText = koFromNe || koFromEn;
           enText = enFromNe || cleanQuery;
         } else {
-          // Standard English
-          enText = cleanQuery;
+          // Standard or auto-corrected English
+          enText = effectiveEn;
           neText = neFromEn || nepaliCandidate;
           koText = koFromEn || (neText ? await fetchGoogleTranslate(neText, 'ne', 'ko') : '');
         }

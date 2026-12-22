@@ -7,6 +7,8 @@
  * - Multi-lingual search (Japanese, Romaji, Nepali, English)
  */
 
+import { ROMAN_NEPALI_MAP, normalizeRomanQuery, editDistance } from './dictionaryData';
+
 export const JAPANESE_FEMALE_VOICES = [
   { id: 'female-1', name: 'Female 1', persona: 'Korean · Natural Korean teaching voice', voice: 'ko-KR-SunHiNeural', lang: 'ko', gender: 'female', pitch: '+0Hz', rate: '-4%', tag: 'Korean Teaching' },
   { id: 'female-2', name: 'Female 2', persona: 'Korean · Clear EPS-TOPIK listening voice', voice: 'ko-KR-SunHiNeural', lang: 'ko', gender: 'female', pitch: '+2Hz', rate: '-6%', tag: 'EPS-TOPIK Listening' },
@@ -1610,7 +1612,24 @@ export function searchJapaneseDictionary(query, filter = 'all') {
   if (!query || !query.trim()) return source;
 
   const q = query.trim().toLowerCase();
+  const qNorm = normalizeRomanQuery(q);
+  let romanNepaliTarget = ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm];
+  if (!romanNepaliTarget && qNorm.length >= 3) {
+    const maxD = qNorm.length >= 6 ? 2 : 1;
+    let bestKey = null;
+    let bestD = maxD + 1;
+    for (const key of Object.keys(ROMAN_NEPALI_MAP)) {
+      const d = editDistance(qNorm, normalizeRomanQuery(key), maxD);
+      if (d < bestD) {
+        bestD = d;
+        bestKey = key;
+      }
+    }
+    if (bestKey) romanNepaliTarget = ROMAN_NEPALI_MAP[bestKey];
+  }
+
   const scored = [];
+  const maxFuzzyDist = q.length >= 6 ? 2 : 1;
 
   for (const item of source) {
     let score = 0;
@@ -1623,27 +1642,42 @@ export function searchJapaneseDictionary(query, filter = 'all') {
     const on = (item.onyomi || '').toLowerCase();
     const kun = (item.kunyomi || '').toLowerCase();
 
-    // Exact kanji match gets highest priority
+    const enTokens = en.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
+    const neTokens = ne.split(/[\s/,()]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
+
+    // Exact kanji / Japanese / Romaji match gets highest priority
     if (item.isKanji && item.kanji === q) {
       score += 350;
     } else if (ja === q || spoken === q || romaji === q) {
       score += 250;
     } else if (en === q || ne === q) {
+      score += 240;
+    } else if (enTokens.includes(q) || neTokens.includes(q)) {
       score += 200;
+    } else if (romanNepaliTarget && (ne === romanNepaliTarget || neTokens.includes(romanNepaliTarget))) {
+      score += 220;
     } else if (on.split(/[\s,]+/).includes(q) || kun.split(/[\s,]+/).includes(q)) {
       score += 180;
+    } else if (q.length >= 3 && enTokens.some(t => editDistance(q, t, maxFuzzyDist) <= maxFuzzyDist)) {
+      score += 185;
+    } else if (q.length >= 2 && /[\u0900-\u097F]/.test(q) && neTokens.some(t => editDistance(q, t, 1) <= 1)) {
+      score += 185;
+    } else if (romanNepaliTarget && ne.includes(romanNepaliTarget)) {
+      score += 170;
+    } else if (item.nepaliRomanized && normalizeRomanQuery(item.nepaliRomanized).split(/\s+/).some(t => t === qNorm || (qNorm.length >= 4 && editDistance(qNorm, t, 1) <= 1))) {
+      score += 170;
     }
     // Prefix matches
     else if (ja.startsWith(q) || spoken.startsWith(q) || romaji.startsWith(q)) {
       score += 100;
-    } else if (en.startsWith(q) || ne.startsWith(q)) {
-      score += 90;
+    } else if (enTokens.some(t => t.startsWith(q)) || neTokens.some(t => t.startsWith(q))) {
+      score += 55;
     }
     // Substring matches
     else if (ja.includes(q) || spoken.includes(q) || romaji.includes(q)) {
       score += 70;
     } else if (en.includes(q) || ne.includes(q) || neRoman.includes(q) || on.includes(q) || kun.includes(q)) {
-      score += 50;
+      score += 35;
     }
 
     if (score > 0) {
