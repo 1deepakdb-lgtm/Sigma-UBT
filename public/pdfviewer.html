@@ -1621,14 +1621,15 @@
       if (offlineBadge) offlineBadge.style.display = 'none';
       updateVisiblePages();
 
-      // Continuously render all remaining pages in background with zero cancellation so full scroll is always ready
-      (async function renderRemainingPages() {
-        for (var pRest = initialCount + 1; pRest <= totalPages; pRest++) {
+      // Pre-render only the next 2 upcoming pages gently (avoid OOM-crashing Smartboard WebView by rendering 30+ 4K canvases at once)
+      (async function renderInitialBufferPages() {
+        var bufferEnd = Math.min(totalPages, initialCount + 2);
+        for (var pRest = initialCount + 1; pRest <= bufferEnd; pRest++) {
           if (!pdfDoc) return;
           var restWrap = document.getElementById('page-wrapper-' + pRest);
           if (restWrap && (!renderedPages.has(pRest) || !restWrap.querySelector('canvas')) && !renderingPages.has(pRest)) {
             await renderPage(pRest, restWrap).catch(function() {});
-            await new Promise(function(r) { setTimeout(r, 4); });
+            await new Promise(function(r) { setTimeout(r, 30); });
           }
         }
       })();
@@ -1651,8 +1652,15 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep all rendered pages in memory so scrolling up/down shows every graphic & text instantly without blank flashes
-        return;
+        // Keep a generous window of +/- 5 pages around activePage (11 pages total) for instant smooth scrolling,
+        // while releasing distant canvases so Smartboard/Android WebView never OOM-crashes or reloads.
+        var keepRadius = isLowResourceDevice ? 3 : 5;
+        renderedPages.forEach(function(pNum) {
+          if (Math.abs(pNum - activePage) > keepRadius) {
+            var wrap = document.getElementById('page-wrapper-' + pNum);
+            if (wrap) unrenderPage(pNum, wrap);
+          }
+        });
       }
 
       // IntersectionObserver for lazy page rendering and 2GB RAM memory virtualization
