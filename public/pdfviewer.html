@@ -802,81 +802,159 @@
         var displayHeight = dims.height;
 
         var dpr = window.devicePixelRatio || 1;
-        // ULTRA-SHARP CLARITY ENGINE (Respects Android/Smartboard 4096px GPU texture limit so WebView & Browser never blank/crash):
+        // ULTRA-SHARP CLARITY ENGINE (Respects Android/Smartboard 4096px GPU texture limit at 1x, and uses Extra-HD Vector Tiling when zoomed in):
         var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = isTouchOS ? 4096 : 8192;
         var dimFallbacks = [primaryMaxDim, 2560, 1920];
-        var existingCanvas = wrapper.querySelector('canvas');
+        var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
-        for (var dIdx = 0; dIdx < dimFallbacks.length; dIdx++) {
-          var maxDim = dimFallbacks[dIdx];
-          var finalScale = (displayWidth / baseViewport.width) * backingScale;
-          if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
-            finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
-          }
+        // If zoomed in on Android/Smartboard and full-quality canvas would exceed 4096px, render crisp <=2048px vector tiles on top!
+        var fullTargetScale = (displayWidth / baseViewport.width) * Math.min(Math.max(dpr, 2.0), 2.5);
+        var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
+        var needsTiledHdZoom = (viewMode === 'custom' && userZoom > 1.05 && (fullScaledViewport.width > primaryMaxDim || fullScaledViewport.height > primaryMaxDim));
 
-          var scaledViewport = page.getViewport({ scale: finalScale });
-          var candidateCanvas = document.createElement('canvas');
-          candidateCanvas.width = Math.round(scaledViewport.width);
-          candidateCanvas.height = Math.round(scaledViewport.height);
-          candidateCanvas.style.width = displayWidth + 'px';
-          candidateCanvas.style.height = displayHeight + 'px';
-          candidateCanvas.style.aspectRatio = (baseViewport.width + ' / ' + baseViewport.height);
-          candidateCanvas.style.display = 'block';
-          candidateCanvas.style.margin = '0 auto';
-          candidateCanvas.style.backgroundColor = '#ffffff';
-
-          var ctx = candidateCanvas.getContext('2d', { alpha: false });
-          if (!ctx) {
-            candidateCanvas.width = 0;
-            candidateCanvas.height = 0;
-            continue;
-          }
-
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, candidateCanvas.width, candidateCanvas.height);
-          ctx.imageSmoothingEnabled = true;
-          if ('imageSmoothingQuality' in ctx) {
-            ctx.imageSmoothingQuality = 'high';
-          }
-
-          try {
-            var renderTask = page.render({
-              canvasContext: ctx,
-              viewport: scaledViewport
-            });
-            activeRenderTasks.set(pageNum, renderTask);
-            await renderTask.promise;
-            activeRenderTasks.delete(pageNum);
-            newCanvas = candidateCanvas;
-            break;
-          } catch (attemptErr) {
-            activeRenderTasks.delete(pageNum);
-            candidateCanvas.width = 0;
-            candidateCanvas.height = 0;
-            if (attemptErr && attemptErr.name === 'RenderingCancelledException') {
-              throw attemptErr;
+        if (!needsTiledHdZoom || !existingCanvas) {
+          for (var dIdx = 0; dIdx < dimFallbacks.length; dIdx++) {
+            var maxDim = dimFallbacks[dIdx];
+            var finalScale = (displayWidth / baseViewport.width) * backingScale;
+            if (baseViewport.width * finalScale > maxDim || baseViewport.height * finalScale > maxDim) {
+              finalScale = Math.min(maxDim / baseViewport.width, maxDim / baseViewport.height);
             }
-            if (dIdx === dimFallbacks.length - 1) {
-              throw attemptErr;
+
+            var scaledViewport = page.getViewport({ scale: finalScale });
+            var candidateCanvas = document.createElement('canvas');
+            candidateCanvas.className = 'pdf-base-canvas';
+            candidateCanvas.width = Math.round(scaledViewport.width);
+            candidateCanvas.height = Math.round(scaledViewport.height);
+            candidateCanvas.style.width = displayWidth + 'px';
+            candidateCanvas.style.height = displayHeight + 'px';
+            candidateCanvas.style.aspectRatio = (baseViewport.width + ' / ' + baseViewport.height);
+            candidateCanvas.style.display = 'block';
+            candidateCanvas.style.margin = '0 auto';
+            candidateCanvas.style.backgroundColor = '#ffffff';
+
+            var ctx = candidateCanvas.getContext('2d', { alpha: false });
+            if (!ctx) {
+              candidateCanvas.width = 0;
+              candidateCanvas.height = 0;
+              continue;
             }
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, candidateCanvas.width, candidateCanvas.height);
+            ctx.imageSmoothingEnabled = true;
+            if ('imageSmoothingQuality' in ctx) {
+              ctx.imageSmoothingQuality = 'high';
+            }
+
+            try {
+              var renderTask = page.render({
+                canvasContext: ctx,
+                viewport: scaledViewport
+              });
+              activeRenderTasks.set(pageNum, renderTask);
+              await renderTask.promise;
+              activeRenderTasks.delete(pageNum);
+              newCanvas = candidateCanvas;
+              break;
+            } catch (attemptErr) {
+              activeRenderTasks.delete(pageNum);
+              candidateCanvas.width = 0;
+              candidateCanvas.height = 0;
+              if (attemptErr && attemptErr.name === 'RenderingCancelledException') {
+                throw attemptErr;
+              }
+              if (dIdx === dimFallbacks.length - 1) {
+                throw attemptErr;
+              }
+            }
+          }
+
+          if (!newCanvas) {
+            throw new Error('Unable to allocate canvas for page ' + pageNum);
+          }
+
+          // Remove any previous zoom tile layer when returning to base canvas
+          var oldTileLayer = wrapper.querySelector('.pdf-tile-layer');
+          if (oldTileLayer && oldTileLayer.parentNode === wrapper) {
+            wrapper.removeChild(oldTileLayer);
+          }
+
+          // ATOMIC SWAP: Replace the visible canvas instantaneously when the new crisp render is ready!
+          if (existingCanvas && existingCanvas.parentNode === wrapper) {
+            wrapper.replaceChild(newCanvas, existingCanvas);
+            existingCanvas.width = 0;
+            existingCanvas.height = 0;
+          } else {
+            wrapper.innerHTML = '';
+            wrapper.appendChild(newCanvas);
           }
         }
 
-        if (!newCanvas) {
-          throw new Error('Unable to allocate canvas for page ' + pageNum);
-        }
+        // Extra-HD Vector Tile Overlay for Smartboard Zoom-In (never pixelated, always <=2048px per tile)
+        if (needsTiledHdZoom) {
+          var prevTileLayer = wrapper.querySelector('.pdf-tile-layer');
+          if (prevTileLayer && prevTileLayer.parentNode === wrapper) {
+            wrapper.removeChild(prevTileLayer);
+          }
+          var tileLayer = document.createElement('div');
+          tileLayer.className = 'pdf-tile-layer';
+          tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
+          wrapper.appendChild(tileLayer);
 
-        // ATOMIC SWAP: Replace the visible canvas instantaneously when the new crisp render is ready!
-        if (existingCanvas && existingCanvas.parentNode === wrapper) {
-          wrapper.replaceChild(newCanvas, existingCanvas);
-          existingCanvas.width = 0;
-          existingCanvas.height = 0;
-        } else {
-          wrapper.innerHTML = '';
-          wrapper.appendChild(newCanvas);
+          var tilePx = 2048;
+          var totalW = Math.round(fullScaledViewport.width);
+          var totalH = Math.round(fullScaledViewport.height);
+          var cssPerPxX = displayWidth / totalW;
+          var cssPerPxY = displayHeight / totalH;
+          var wRect = wrapper.getBoundingClientRect();
+          var vW = window.innerWidth || 1920;
+          var vH = window.innerHeight || 1080;
+
+          for (var ty = 0; ty < totalH; ty += tilePx) {
+            for (var tx = 0; tx < totalW; tx += tilePx) {
+              var tw = Math.min(tilePx, totalW - tx);
+              var th = Math.min(tilePx, totalH - ty);
+              var cssLeft = tx * cssPerPxX;
+              var cssTop = ty * cssPerPxY;
+              var cssW = tw * cssPerPxX;
+              var cssH = th * cssPerPxY;
+
+              // Render tiles near/inside current viewport so zoom-in is instant & razor-sharp
+              var screenLeft = wRect.left + cssLeft;
+              var screenTop = wRect.top + cssTop;
+              if (screenLeft + cssW < -400 || screenLeft > vW + 400 || screenTop + cssH < -400 || screenTop > vH + 400) {
+                continue;
+              }
+
+              var tCanvas = document.createElement('canvas');
+              tCanvas.width = tw;
+              tCanvas.height = th;
+              tCanvas.style.cssText = 'position:absolute;left:' + cssLeft + 'px;top:' + cssTop + 'px;width:' + cssW + 'px;height:' + cssH + 'px;display:block;';
+              var tCtx = tCanvas.getContext('2d', { alpha: false });
+              if (!tCtx) continue;
+              tCtx.fillStyle = '#ffffff';
+              tCtx.fillRect(0, 0, tw, th);
+              try {
+                var tTask = page.render({
+                  canvasContext: tCtx,
+                  viewport: fullScaledViewport,
+                  transform: [1, 0, 0, 1, -tx, -ty]
+                });
+                activeRenderTasks.set(pageNum, tTask);
+                await tTask.promise;
+                activeRenderTasks.delete(pageNum);
+                tileLayer.appendChild(tCanvas);
+              } catch (tileErr) {
+                activeRenderTasks.delete(pageNum);
+                tCanvas.width = 0;
+                tCanvas.height = 0;
+                if (tileErr && tileErr.name === 'RenderingCancelledException') throw tileErr;
+              }
+            }
+          }
         }
 
         wrapper.dataset.pageW = String(baseViewport.width);
@@ -935,7 +1013,11 @@
           var dims = (pw > 0 && ph > 0) ? getTargetDimensions({ width: pw, height: ph }) : defaultDims;
           el.style.width = dims.width + 'px';
           el.style.minHeight = dims.height + 'px';
-          var cv = el.querySelector('canvas');
+          var oldTiles = el.querySelector('.pdf-tile-layer');
+          if (oldTiles && oldTiles.parentNode === el) {
+            el.removeChild(oldTiles);
+          }
+          var cv = el.querySelector('canvas.pdf-base-canvas') || el.querySelector('canvas');
           if (cv) {
             cv.style.width = dims.width + 'px';
             cv.style.height = dims.height + 'px';
