@@ -419,9 +419,19 @@ export const VOCABULARY_LIST = [
   { korean: "시장", nepali: "बजार", english: "Market", category: "Places" },
   { korean: "편의점", nepali: "चौबिसै घण्टा खुला पसल", english: "Convenience store", category: "Places" },
   { korean: "물", nepali: "पानी", english: "Water", category: "Food" },
+  { korean: "차", nepali: "चिया / टी", english: "Tea", category: "Food" },
+  { korean: "커피", nepali: "कफी", english: "Coffee", category: "Food" },
+  { korean: "주스", nepali: "जुस", english: "Juice", category: "Food" },
+  { korean: "맥주", nepali: "बियर", english: "Beer", category: "Food" },
   { korean: "밥", nepali: "भात / खाना", english: "Cooked rice / Meal", category: "Food" },
   { korean: "김치", nepali: "किम्छी", english: "Kimchi", category: "Food" },
   { korean: "고기", nepali: "मासु", english: "Meat", category: "Food" },
+  { korean: "생선", nepali: "माछा", english: "Fish", category: "Food" },
+  { korean: "계란", nepali: "अण्डा", english: "Egg", category: "Food" },
+  { korean: "설탕", nepali: "चिनी", english: "Sugar", category: "Food" },
+  { korean: "소금", nepali: "नुन", english: "Salt", category: "Food" },
+  { korean: "야채", nepali: "तरकारी", english: "Vegetable", category: "Food" },
+  { korean: "과일", nepali: "फलफूल", english: "Fruit", category: "Food" },
   { korean: "사과", nepali: "स्याउ", english: "Apple", category: "Food" },
   { korean: "빵", nepali: "पाउरोटी", english: "Bread", category: "Food" },
   { korean: "우유", nepali: "दूध", english: "Milk", category: "Food" },
@@ -586,6 +596,16 @@ const ROMAN_NEPALI_MAP = {
   'dukhnu': 'दुख्नु',
   'birami': 'बिरामी',
   'chiya': 'चिया',
+  'ti': 'चिया',
+  'tea': 'चिया',
+  'टी': 'चिया',
+  'kafi': 'कफी',
+  'anda': 'अण्डा',
+  'chini': 'चिनी',
+  'nun': 'नुन',
+  'tarkari': 'तरकारी',
+  'falful': 'फलफूल',
+  'machha': 'माछा',
   'dudh': 'दूध',
   'doodh': 'दूध',
   'masu': 'मासु',
@@ -686,9 +706,9 @@ export function searchDictionary(query) {
     } else if (enTokens.includes(q)) {
       score += 200;
     } else if (q.length >= 2 && enTokens.some(t => t.startsWith(q))) {
-      score += 95;
+      score += 45;
     } else if (q.length >= 3 && en.includes(q)) {
-      score += 55;
+      score += 25;
     }
 
     // 3. Nepali Devanagari Token matching
@@ -698,9 +718,9 @@ export function searchDictionary(query) {
     } else if (neTokens.includes(q)) {
       score += 200;
     } else if (neTokens.some(t => t.startsWith(q))) {
-      score += 110;
+      score += 55;
     } else if (q.length >= 2 && ne.includes(q)) {
-      score += 65;
+      score += 30;
     }
 
     // 4. Roman Nepali direct mapping match

@@ -618,74 +618,57 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       });
   };
 
-  // Proactively prefetch searched word + top visible listed words for zero-delay playback
+  // Proactively prefetch searched word + top visible listed words directly into Web Audio RAM for <0.1ms playback
   useEffect(() => {
     if (showAiStudio || typeof window === 'undefined') return;
-    const timer = setTimeout(() => {
-      const activeModel = selectedVoiceModel || selectedFemaleModel || (activeLang === 'ja' ? JAPANESE_FEMALE_VOICE_MODELS[0] : KOREAN_FEMALE_VOICE_MODELS[0]);
-      if (!activeModel || activeModel.isCustom) return;
-      const isMale = activeModel?.gender === 'male';
+    const activeModel = selectedVoiceModel || selectedFemaleModel || (activeLang === 'ja' ? JAPANESE_FEMALE_VOICE_MODELS[0] : KOREAN_FEMALE_VOICE_MODELS[0]);
+    if (!activeModel || activeModel.isCustom) return;
+    const isMale = activeModel?.gender === 'male';
 
-      if (activeLang === 'ja') {
-        // Warm Japanese Dictionary words directly into Web Audio RAM (instantAudioEngine) for sub-millisecond playback
-        const jaItems = [];
-        const qText = searchQuery?.trim();
-        if (qText) jaItems.push(qText);
-        if (selectedWord) {
-          const selSpoken = selectedWord.japaneseSpoken || selectedWord.spoken || selectedWord.japanese || selectedWord.kanji;
-          if (selSpoken) jaItems.push(selSpoken);
-        }
-        (results || []).slice(0, Math.max(displayLimit, 24)).forEach((word) => {
-          if (!word) return;
-          const spoken = word.japaneseSpoken || word.spoken || word.japanese || word.kanji;
-          if (spoken) jaItems.push(spoken);
-        });
-        if (jaItems.length > 0) {
-          const jaVoiceProfId = activeModel?.voiceProfileId || (isMale ? 'ja-male-1' : 'ja-female-1');
-          const jaVoiceName = activeModel?.voice || (isMale ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural');
-          prefetchBatch(jaItems, 'ja', isMale ? 'male' : 'female', {
-            voice: jaVoiceName,
-            model: jaVoiceProfId,
-          });
-        }
-        return;
-      }
-
-      const buildTtsUrl = (spokenText, langCode) => {
-        const voiceProfId = activeModel?.voiceProfileId || (langCode === 'ja' ? (isMale ? 'ja-male-1' : 'ja-female-1') : (isMale ? 'ko-male-1' : 'ko-female-1'));
-        return `/api/tts?text=${encodeURIComponent(spokenText)}&lang=${langCode}&gender=${isMale ? 'male' : 'female'}&model=${encodeURIComponent(voiceProfId)}&voice=${encodeURIComponent(activeModel?.voice || '')}`;
-      };
-
+    if (activeLang === 'ja') {
+      const jaItems = [];
       const qText = searchQuery?.trim();
-      if (qText) {
-        const qLang = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(qText)
-          ? 'ja'
-          : (/[\uAC00-\uD7AF]/.test(qText) ? 'ko' : (activeLang === 'ja' ? 'ja' : 'ko'));
-        prefetchAudio(buildTtsUrl(qText, qLang));
-      }
-
+      if (qText) jaItems.push(qText);
       if (selectedWord) {
-        const primary = selectedWord.japanese || selectedWord.korean || selectedWord.kanji || selectedWord.word;
-        const spoken = selectedWord.japaneseSpoken || selectedWord.spoken || primary;
-        if (spoken) {
-          const wLang = selectedWord.isKanji || activeLang === 'ja' || /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(primary || '') ? 'ja' : 'ko';
-          prefetchAudio(buildTtsUrl(spoken, wLang));
-        }
+        const selSpoken = selectedWord.japaneseSpoken || selectedWord.spoken || selectedWord.japanese || selectedWord.kanji;
+        if (selSpoken) jaItems.push(selSpoken);
       }
-
-      const topWords = (results || []).slice(0, 12);
-      topWords.forEach((word) => {
+      (results || []).slice(0, Math.max(displayLimit, 24)).forEach((word) => {
         if (!word) return;
-        const primary = word.japanese || word.korean || word.kanji || word.word;
-        const spoken = word.japaneseSpoken || word.spoken || primary;
-        if (!spoken) return;
-        const wLang = word.isKanji || activeLang === 'ja' || /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(primary || '') ? 'ja' : 'ko';
-        prefetchAudio(buildTtsUrl(spoken, wLang));
+        const spoken = word.japaneseSpoken || word.spoken || word.japanese || word.kanji;
+        if (spoken) jaItems.push(spoken);
       });
-    }, 120);
+      if (jaItems.length > 0) {
+        const jaVoiceProfId = activeModel?.voiceProfileId || (isMale ? 'ja-male-1' : 'ja-female-1');
+        const jaVoiceName = activeModel?.voice || (isMale ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural');
+        prefetchBatch(jaItems, 'ja', isMale ? 'male' : 'female', {
+          voice: jaVoiceName,
+          model: jaVoiceProfId,
+        });
+      }
+      return;
+    }
 
-    return () => clearTimeout(timer);
-  }, [results, selectedWord, searchQuery, activeLang, displayLimit, selectedVoiceModel, selectedFemaleModel, showAiStudio]);
+    // Korean: Warm directly into instantAudioEngine Web Audio RAM (both Female & Male) so Play triggers in <0.1ms
+    const koItems = [];
+    if (selectedWord) {
+      const selSpoken = selectedWord.koreanSpoken || selectedWord.spoken || selectedWord.korean;
+      if (selSpoken) koItems.push(selSpoken);
+    }
+    (results || []).slice(0, Math.max(displayLimit, 16)).forEach((word) => {
+      if (!word) return;
+      const spoken = word.koreanSpoken || word.spoken || word.korean;
+      if (spoken) koItems.push(spoken);
+    });
+    if (koItems.length > 0) {
+      const femVoice = selectedFemaleModel?.voice || 'ko-KR-SunHiNeural';
+      const femModel = selectedFemaleModel?.voiceProfileId || 'ko-female-1';
+      const maleVoice = selectedMaleModel?.voice || 'ko-KR-InJoonNeural';
+      const maleModel = selectedMaleModel?.voiceProfileId || 'ko-male-1';
+      prefetchBatch(koItems, 'ko', 'female', { voice: femVoice, model: femModel });
+      prefetchBatch(koItems.slice(0, 8), 'ko', 'male', { voice: maleVoice, model: maleModel });
+    }
+  }, [results, selectedWord, searchQuery, activeLang, displayLimit, selectedVoiceModel, selectedFemaleModel, selectedMaleModel, showAiStudio]);
 
   // Load Voice Library from LocalStorage on mount
   useEffect(() => {
@@ -1029,10 +1012,11 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       setSelectedWord(localMatches[0]);
     }
 
-    // 2. Fast background API sync (for exact Google Translate / Romanized Nepali words not in local list)
+    const hasStrongLocalMatch = localMatches.length > 0 && (localMatches[0]._searchScore || 0) >= 180;
+    // 2. Fast background API sync (60ms) so exact Google Translate / Romanized Nepali words appear immediately while typing
     searchDebounceRef.current = setTimeout(() => {
       fetchDictionary(cleanQ, activeLang, japaneseFilter, { silent: localMatches.length > 0 });
-    }, 180);
+    }, hasStrongLocalMatch ? 120 : 60);
   }
 
   function handleSearch(e) {

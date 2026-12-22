@@ -115,6 +115,12 @@ const CORE_OVERRIDES = {
   'ramro': { ne: 'राम्रो', ko: '좋다', en: 'Good' },
   'chhito': { ne: 'छिटो', ko: '빠르다', en: 'Fast' },
   'dhilo': { ne: 'ढिलो', ko: '느리다', en: 'Slow' },
+  'tea': { ne: 'चिया', ko: '차', en: 'Tea' },
+  'टी': { ne: 'चिया', ko: '차', en: 'Tea' },
+  'चिया': { ne: 'चिया', ko: '차', en: 'Tea' },
+  'chiya': { ne: 'चिया', ko: '차', en: 'Tea' },
+  'coffee': { ne: 'कफी', ko: '커피', en: 'Coffee' },
+  'कफी': { ne: 'कफी', ko: '커피', en: 'Coffee' },
 };
 
 /**
@@ -328,9 +334,10 @@ export async function GET(request) {
   // 1. Search local dictionary
   const matches = searchDictionary(cleanQuery);
 
-  // If local matches exist, return them IMMEDIATELY (0ms instant response)
-  if (matches.length > 0) {
+  // If high-confidence exact/whole-token local matches exist, return them IMMEDIATELY (0ms instant response)
+  if (matches.length > 0 && (matches[0]._searchScore || 0) >= 180) {
     const results = matches.slice(0, limit).map(buildAudioLinks);
+    setCachedQueryResult(cacheKey, { success: true, count: results.length, results });
     return NextResponse.json({ success: true, count: results.length, results });
   }
 
