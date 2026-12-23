@@ -20,7 +20,7 @@ import InstituteBillingSection from "@/components/InstituteBillingSection";
 import OfficialPortalButtons from "@/components/OfficialPortalButtons";
 import AboutUsSection from "@/components/AboutUsSection";
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
-import ProfilePasswordButton from "@/components/ProfilePasswordModal";
+import ProfilePasswordButton, { ProfileIcon, SunIcon, MoonIcon } from "@/components/ProfilePasswordModal";
 import { ALL_PACKAGE_NAME } from "@/lib/packageAccess";
 import { getSharedGateCredentials, verifySharedGateCredentials, updateSharedGateCredentials } from "@/lib/instituteGateAuth";
 import { JLPT_MOCK_SETS_META } from "@/data/jlptMockTestData";
@@ -456,7 +456,7 @@ const InstituteDashboard = () => {
 
   const institutes = JSON.parse(localStorage.getItem("institutes")) || [];
   const currentInst = institutes.find(i => i.name === instituteName);
-  const logoWatermark = instituteLogo || currentInst?.logoUrl || (typeof window !== "undefined" ? localStorage.getItem("currentInstituteLogo") : "") || "";
+  const logoWatermark = instituteLogo || currentInst?.logoUrl || (typeof window !== "undefined" ? localStorage.getItem("currentInstituteLogo") : "") || "/examjk-logo.png";
 
   const handleToggleSetForPackage = (setName) => {
     setSelectedSetsForPkg(prev =>
@@ -1537,7 +1537,6 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
     backgroundPosition: "center",
     backgroundSize: "350px",
     backgroundBlendMode: isDarkMode ? "luminosity" : "overlay",
-    backgroundBlendMode: "overlay"
   };
 
   const topNavStyle = {
@@ -1817,13 +1816,18 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                 <img
                   src={logoWatermark}
                   alt={instituteName || "Institute"}
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith("/examjk-logo.png")) {
+                      e.currentTarget.src = "/examjk-logo.png";
+                    }
+                  }}
                   style={{ width: "44px", height: "44px", minWidth: "44px", minHeight: "44px", borderRadius: "50%", objectFit: "cover", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }}
                 />
               )}
               <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
               {userRole === "staff" && (
-                <span style={{ fontSize: "11px", backgroundColor: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "bold", flexShrink: 0, whiteSpace: "nowrap" }}>
-                  👤 Staff Cashier
+                <span style={{ fontSize: "11px", backgroundColor: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "bold", flexShrink: 0, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  <ProfileIcon size={12} color="#ffffff" /> Staff Cashier
                 </span>
               )}
             </div>
@@ -1978,7 +1982,9 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ fontSize: "16px" }}>{isDarkMode ? "🌙" : "☀️"}</span>
+                <span style={{ display: "inline-flex", alignItems: "center" }}>
+                  {isDarkMode ? <MoonIcon size={16} color="#93c5fd" /> : <SunIcon size={16} color="#fbbf24" />}
+                </span>
                 <span>{isDarkMode ? "Dark Theme" : "Light Theme"}</span>
               </div>
               <span

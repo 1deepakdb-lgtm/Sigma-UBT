@@ -14,7 +14,7 @@ import AboutUsSection from "@/components/AboutUsSection";
 
 import { JLPT_MOCK_SETS_META, getMockExamSetById } from "@/data/jlptMockTestData";
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
-import ProfilePasswordButton from "@/components/ProfilePasswordModal";
+import ProfilePasswordButton, { SunIcon, MoonIcon } from "@/components/ProfilePasswordModal";
 import { isSetCoveredBySinglePackage, isSetCoveredByPackage, isAllPackage } from "@/lib/packageAccess";
 
 // Safe JSON parse helpers to guard against corrupt/malformed localStorage values
@@ -251,7 +251,7 @@ const StudentDashboard = () => {
   ));
   const [studentExpiryDate, setStudentExpiryDate] = useState("");
   const [purchasedPackages, setPurchasedPackages] = useState([]);
-  const [logoWatermark, setLogoWatermark] = useState("");
+  const [logoWatermark, setLogoWatermark] = useState("/examjk-logo.png");
   const [japaneseMockFilter, setJapaneseMockFilter] = useState("all");
   const [instituteLanguage, setInstituteLanguage] = useState(() => {
     if (typeof window !== "undefined") {
@@ -1092,7 +1092,7 @@ const StudentDashboard = () => {
 
     setStudentName(localName);
     setCurrentStudentPhone(localPhone);
-    setLogoWatermark(logo);
+    setLogoWatermark(logo || "/examjk-logo.png");
 
     if (isGoogleOrFree && !hasPurchasedAccess) {
       setStudentExpiryDate(null);
@@ -2119,7 +2119,16 @@ const StudentDashboard = () => {
         >
           <div className="student-nav-brand" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minWidth: "130px", maxWidth: "210px" }}>
             {logoWatermark && (
-              <img src={logoWatermark} alt="Institute Logo" style={{ height: "30px", width: "30px", objectFit: "contain", borderRadius: "6px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }} />
+              <img
+                src={logoWatermark}
+                alt="Institute Logo"
+                onError={(e) => {
+                  if (!e.currentTarget.src.endsWith("/examjk-logo.png")) {
+                    e.currentTarget.src = "/examjk-logo.png";
+                  }
+                }}
+                style={{ height: "30px", width: "30px", objectFit: "contain", borderRadius: "6px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }}
+              />
             )}
             <div style={{ overflow: "hidden" }}>
               <div suppressHydrationWarning={true} style={{ fontSize: "14px", fontWeight: "800", color: "#ffffff", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", letterSpacing: "0.2px", lineHeight: "1.2" }}>
@@ -2303,7 +2312,9 @@ const StudentDashboard = () => {
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <span style={{ fontSize: "16px" }}>{isDarkMode ? "🌙" : "☀️"}</span>
+                <span style={{ display: "inline-flex", alignItems: "center" }}>
+                  {isDarkMode ? <MoonIcon size={16} color="#93c5fd" /> : <SunIcon size={16} color="#fbbf24" />}
+                </span>
                 <span>{isDarkMode ? "Dark Theme" : "Light Theme"}</span>
               </div>
               <span

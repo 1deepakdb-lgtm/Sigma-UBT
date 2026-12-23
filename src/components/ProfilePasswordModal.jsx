@@ -3,6 +3,32 @@
 import React, { useState, useEffect } from 'react';
 import { getAuthHeaders, performLogout } from '@/lib/clientAuth';
 
+export function ProfileIcon({ size = 16, color = '#ffffff' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+      <circle cx="12" cy="8" r="4" fill={color} fillOpacity="0.22" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  );
+}
+
+export function SunIcon({ size = 16, color = '#fbbf24' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+      <circle cx="12" cy="12" r="4.5" fill={color} fillOpacity="0.25" />
+      <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  );
+}
+
+export function MoonIcon({ size = 16, color = '#93c5fd' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} fillOpacity="0.25" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}>
+      <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+    </svg>
+  );
+}
+
 /**
  * Self-service Profile, Theme & Password Reset Button/Trigger + Modal for Institute & Student accounts.
  */
@@ -176,7 +202,7 @@ export default function ProfilePasswordButton({
           ...style
         }}
       >
-        <span>👤</span>
+        <ProfileIcon size={16} color="#ffffff" />
         <span>Profile & Settings</span>
       </button>
     );
@@ -206,7 +232,7 @@ export default function ProfilePasswordButton({
           ...style
         }}
       >
-        <span>👤</span>
+        <ProfileIcon size={15} color="#ffffff" />
         <span>Profile</span>
       </button>
     );
@@ -254,7 +280,7 @@ export default function ProfilePasswordButton({
               justifyContent: 'space-between'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '15.5px' }}>
-                <span>👤</span>
+                <ProfileIcon size={18} color="#ffffff" />
                 <span>My Profile & Settings</span>
               </div>
               <button
@@ -315,8 +341,9 @@ export default function ProfilePasswordButton({
                 padding: '10px 14px',
                 marginBottom: '14px'
               }}>
-                <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                  {localDark ? '🌙 Dark Theme' : '☀️ Light Theme'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: 700 }}>
+                  {localDark ? <MoonIcon size={16} color="#93c5fd" /> : <SunIcon size={16} color="#f59e0b" />}
+                  <span>{localDark ? 'Dark Theme' : 'Light Theme'}</span>
                 </div>
                 <button
                   type="button"
