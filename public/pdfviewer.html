@@ -1086,7 +1086,6 @@
       if (!pdfDoc) return;
       var total = pdfDoc.numPages;
       cancelAllActiveRenderTasks();
-      renderedPages.clear();
 
       var margin = isLowResourceDevice ? 350 : 700;
       var vCenter = window.innerHeight / 2;
@@ -1102,6 +1101,9 @@
         }
       }
       targets.sort(function(a, b) { return a.dist - b.dist; });
+      for (var ti = 0; ti < targets.length; ti++) {
+        renderedPages.delete(targets[ti].p);
+      }
       (async function renderZoomTargets() {
         for (var i = 0; i < targets.length; i++) {
           if (!pdfDoc) return;
@@ -1535,6 +1537,120 @@
       }
       touchMoved = false;
     });
+
+    // PointerEvent 2-finger pinch fallback for Windows/Android Smartboards (Interactive Flat Panels)
+    var activeTouchPointers = new Map();
+    var pointerPinchActive = false;
+    container.addEventListener('pointerdown', function(e) {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      activeTouchPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+      if (activeTouchPointers.size === 2 && !isPinching) {
+        var pts = Array.from(activeTouchPointers.values());
+        var dist = getTouchesDist(pts[0], pts[1]);
+        if (dist < 10) return;
+        pointerPinchActive = true;
+        isPinching = true;
+        container.style.touchAction = 'none';
+        cancelAllActiveRenderTasks();
+        initialPinchDist = dist;
+        pinchStartZoom = (viewMode === 'custom') ? userZoom : 1.0;
+        currentPinchScale = pinchStartZoom;
+        var midX = (pts[0].clientX + pts[1].clientX) / 2;
+        var midY = (pts[0].clientY + pts[1].clientY) / 2;
+        pinchStartMidX = midX;
+        pinchStartMidY = midY;
+        pinchLastMidX = midX;
+        pinchLastMidY = midY;
+        var cRect = container.getBoundingClientRect();
+        pinchDocX = container.scrollLeft + (midX - cRect.left);
+        pinchDocY = container.scrollTop + (midY - cRect.top);
+        pinchNormDocX = pinchDocX / pinchStartZoom;
+        pinchNormDocY = pinchDocY / pinchStartZoom;
+        zoomLayer.style.willChange = 'transform';
+        zoomLayer.style.transition = 'none';
+        zoomLayer.style.transformOrigin = pinchDocX + 'px ' + pinchDocY + 'px';
+      }
+    }, { passive: true });
+
+    container.addEventListener('pointermove', function(e) {
+      if (!activeTouchPointers.has(e.pointerId)) return;
+      activeTouchPointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
+      if (pointerPinchActive && activeTouchPointers.size === 2) {
+        var pts = Array.from(activeTouchPointers.values());
+        var dist = getTouchesDist(pts[0], pts[1]);
+        if (initialPinchDist > 0) {
+          currentPinchScale = Math.min(5.0, Math.max(1.0, pinchStartZoom * (dist / initialPinchDist)));
+          var midX = (pts[0].clientX + pts[1].clientX) / 2;
+          var midY = (pts[0].clientY + pts[1].clientY) / 2;
+          pinchLastMidX = midX;
+          pinchLastMidY = midY;
+          var dx = midX - pinchStartMidX;
+          var dy = midY - pinchStartMidY;
+          var relScale = currentPinchScale / pinchStartZoom;
+          if (currentPinchScale <= 1.01 && pinchStartZoom <= 1.01) {
+            zoomLayer.style.transform = 'none';
+          } else {
+            var clampedDx = (currentPinchScale <= 1.01) ? 0 : dx;
+            window.__pendingPinchTransform = 'translate3d(' + clampedDx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
+            if (!window.__pinchRafPending) {
+              window.__pinchRafPending = true;
+              requestAnimationFrame(function() {
+                window.__pinchRafPending = false;
+                if (pointerPinchActive && window.__pendingPinchTransform) {
+                  zoomLayer.style.transform = window.__pendingPinchTransform;
+                }
+              });
+            }
+          }
+        }
+      }
+    }, { passive: true });
+
+    function endPointerPinch(e) {
+      activeTouchPointers.delete(e.pointerId);
+      if (pointerPinchActive && activeTouchPointers.size < 2) {
+        pointerPinchActive = false;
+        isPinching = false;
+        initialPinchDist = 0;
+        container.style.touchAction = 'pan-x pan-y';
+        var finalZoom = Math.min(5.0, Math.max(1.0, currentPinchScale));
+        if (pinchStartZoom <= 1.01 && finalZoom <= 1.02) {
+          viewMode = 'fit-width';
+          userZoom = 1.0;
+          zoomLayer.style.transition = 'none';
+          zoomLayer.style.transform = 'none';
+          zoomLayer.style.transformOrigin = '0 0';
+          zoomLayer.style.willChange = 'auto';
+          container.scrollLeft = 0;
+          return;
+        }
+        var cRect = container.getBoundingClientRect();
+        var startVx = pinchStartMidX - cRect.left;
+        var startVy = pinchStartMidY - cRect.top;
+        var dx = pinchLastMidX - pinchStartMidX;
+        var dy = pinchLastMidY - pinchStartMidY;
+        var targetScrollLeft = (finalZoom <= 1.04) ? 0 : Math.max(0, Math.round(pinchNormDocX * finalZoom - (startVx + dx)));
+        var targetScrollTop = Math.max(0, Math.round(pinchNormDocY * finalZoom - (startVy + dy)));
+        if (finalZoom <= 1.04) {
+          viewMode = 'fit-width';
+          userZoom = 1.0;
+          targetScrollLeft = 0;
+        } else {
+          viewMode = 'custom';
+          userZoom = Math.round(finalZoom * 100) / 100;
+        }
+        updateAllWrapperDimensions();
+        container.scrollLeft = targetScrollLeft;
+        container.scrollTop = targetScrollTop;
+        zoomLayer.style.transition = 'none';
+        zoomLayer.style.transform = 'none';
+        zoomLayer.style.transformOrigin = '0 0';
+        zoomLayer.style.willChange = 'auto';
+        debouncedReRender();
+      }
+    }
+    container.addEventListener('pointerup', endPointerPinch, { passive: true });
+    container.addEventListener('pointercancel', endPointerPinch, { passive: true });
 
     // Trackpad pinch / Ctrl + Mouse Wheel zoom for Desktop & Laptops
     var wheelZoomActive = false;
