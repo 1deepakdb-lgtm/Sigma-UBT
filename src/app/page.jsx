@@ -1088,53 +1088,59 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <div style={{ textAlign: "left", marginBottom: "6px" }}>
-              <label style={{ fontSize: "12.5px", fontWeight: "700", color: "#334155" }}>
-                Select Study Course (अध्ययन कोर्स रोज्नुहोस्):
+            <div style={{ textAlign: "left", marginBottom: "8px", paddingTop: "4px", borderTop: "1px dashed #e2e8f0" }}>
+              <label style={{ fontSize: "12.5px", fontWeight: "800", color: "#1e293b", display: "block" }}>
+                Select Your Sector (सेक्टर छान्नुहोस्):
                 {!regLanguage ? (
                   <span style={{ color: "#dc2626", fontSize: "11px", fontWeight: "600", marginLeft: "6px" }}>
-                    * Required (Choose One)
+                    * Required
                   </span>
                 ) : (
                   <span style={{ color: "#16a34a", fontSize: "11px", fontWeight: "700", marginLeft: "6px" }}>
-                    ✓ Selected
+                    ✓ {regLanguage === "korean" ? "Korean Sector" : "Japanese Sector"} Selected
                   </span>
                 )}
               </label>
+              <span style={{ fontSize: "11px", color: "#64748b", display: "block", marginTop: "2px" }}>
+                कोरियन छान्दा कोरियन र जापानीज छान्दा जापानीज कोर्स मात्र खुल्नेछ।
+              </span>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "14px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
               {[
-                { key: "korean", label: "🇰🇷 Korean", sub: "EPS-TOPIK" },
-                { key: "japanese", label: "🇯🇵 Japanese", sub: "JLPT / JFT" }
-              ].map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => { setRegLanguage(opt.key); setError(""); }}
-                  style={{
-                    padding: "10px 4px",
-                    borderRadius: "10px",
-                    border: regLanguage === opt.key ? "2px solid #16a34a" : "1.5px solid #cbd5e1",
-                    backgroundColor: regLanguage === opt.key ? "#16a34a" : "#ffffff",
-                    backgroundImage: regLanguage === opt.key ? "linear-gradient(135deg, #16a34a 0%, #15803d 100%)" : "none",
-                    color: regLanguage === opt.key ? "#ffffff" : "#475569",
-                    fontWeight: "800",
-                    fontSize: "12px",
-                    cursor: "pointer",
-                    boxShadow: regLanguage === opt.key ? "0 4px 12px rgba(22, 163, 74, 0.35)" : "none",
-                    transition: "all 0.18s ease",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "2px"
-                  }}
-                >
-                  <span style={{ fontSize: "13px" }}>{opt.label}</span>
-                  <span style={{ fontSize: "10px", opacity: regLanguage === opt.key ? 0.9 : 0.65, fontWeight: "600" }}>
-                    {opt.sub}
-                  </span>
-                </button>
-              ))}
+                { key: "korean", label: "🇰🇷 Korean Sector", sub: "EPS-TOPIK (Korean Only)", activeBg: "linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%)", activeBorder: "#1d4ed8", activeShadow: "0 4px 12px rgba(29, 78, 216, 0.35)" },
+                { key: "japanese", label: "🇯🇵 Japanese Sector", sub: "JLPT / JFT (Japanese Only)", activeBg: "linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)", activeBorder: "#dc2626", activeShadow: "0 4px 12px rgba(220, 38, 38, 0.35)" }
+              ].map((opt) => {
+                const isSelected = regLanguage === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => { setRegLanguage(opt.key); setError(""); }}
+                    style={{
+                      padding: "11px 6px",
+                      borderRadius: "10px",
+                      border: isSelected ? `2px solid ${opt.activeBorder}` : "1.5px solid #cbd5e1",
+                      backgroundColor: isSelected ? opt.activeBorder : "#f8fafc",
+                      backgroundImage: isSelected ? opt.activeBg : "none",
+                      color: isSelected ? "#ffffff" : "#334155",
+                      fontWeight: "800",
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                      boxShadow: isSelected ? opt.activeShadow : "none",
+                      transition: "all 0.18s ease",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "3px"
+                    }}
+                  >
+                    <span style={{ fontSize: "13.5px" }}>{opt.label}</span>
+                    <span style={{ fontSize: "10px", opacity: isSelected ? 0.95 : 0.7, fontWeight: "600" }}>
+                      {opt.sub}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <button
