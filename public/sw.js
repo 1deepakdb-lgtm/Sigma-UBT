@@ -1,8 +1,8 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v211';
-const DATA_CACHE = 'examjk-data-v211';
+const STATIC_CACHE = 'examjk-static-v212';
+const DATA_CACHE = 'examjk-data-v212';
 const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
@@ -21,14 +21,31 @@ const STATIC_ASSETS = [
   '/pdf.worker.min.js'
 ];
 
-function fetchWithTimeout(request, timeoutMs = 4500, init = undefined) {
-  if (typeof AbortController === 'undefined') {
-    return init ? fetch(request, init) : fetch(request);
-  }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const opts = init ? { ...init, signal: controller.signal } : { signal: controller.signal };
-  return fetch(request, opts).finally(() => clearTimeout(timer));
+function fetchWithTimeout(request, timeoutMs = 6000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error('SW fetch timeout'));
+      }
+    }, timeoutMs);
+    fetch(request)
+      .then((res) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(res);
+        }
+      })
+      .catch((err) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      });
+  });
 }
 
 // Pre-cache static essentials on install
@@ -140,7 +157,7 @@ self.addEventListener('fetch', (event) => {
   // 3. Navigation requests (Page reloads, visiting /student, etc.)
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetchWithTimeout(request, 4500, { cache: 'no-cache' })
+      fetchWithTimeout(request, 6000)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -149,10 +166,11 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // When offline or stalled on Smartboard: serve cached destination page or student hub
+          // When offline or stalled on Smartboard: serve cached destination page or student hub, or retry live fetch
           return caches.match(request)
             .then((cachedPage) => cachedPage || caches.match(request, { ignoreSearch: true }))
-            .then((cachedPage) => cachedPage || caches.match('/student') || caches.match('/'));
+            .then((cachedPage) => cachedPage || caches.match('/student') || caches.match('/'))
+            .then((cachedPage) => cachedPage || fetch(request));
         })
     );
     return;
@@ -243,7 +261,7 @@ self.addEventListener('fetch', (event) => {
   // falling back to cache when offline
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
-      fetchWithTimeout(request, 4000)
+      fetchWithTimeout(request, 5000)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -251,7 +269,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(request).then((c) => c || fetch(request)))
     );
     return;
   }

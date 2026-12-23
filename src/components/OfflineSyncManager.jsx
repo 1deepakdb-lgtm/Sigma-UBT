@@ -66,11 +66,18 @@ export default function OfflineSyncManager() {
     setSyncMessage('Downloading offline essentials...');
 
     try {
+      const fetchWithSafeTimeout = (url, opts = {}, ms = 5000) => {
+        if (typeof AbortController === 'undefined') return fetch(url, opts);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), ms);
+        return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
+      };
+
       // 1. Sync & Cache Book Manifests (with short timeout so Smartboard never stalls)
       setSyncProgress(35);
       setSyncMessage('Caching EPS & Japanese textbook curriculum...');
       try {
-        const booksRes = await fetch('/api/books', { signal: AbortSignal.timeout(5000) });
+        const booksRes = await fetchWithSafeTimeout('/api/books', {}, 5000);
         if (booksRes.ok) {
           const booksData = await booksRes.json();
           localStorage.setItem('offline_books_manifest', JSON.stringify(booksData));
@@ -78,7 +85,7 @@ export default function OfflineSyncManager() {
       } catch (e) {}
 
       try {
-        const jaRes = await fetch('/api/books/japanese-r2', { signal: AbortSignal.timeout(5000) });
+        const jaRes = await fetchWithSafeTimeout('/api/books/japanese-r2', {}, 5000);
         if (jaRes.ok) {
           const jaData = await jaRes.json();
           localStorage.setItem('offline_japanese_books_manifest', JSON.stringify(jaData));
@@ -91,7 +98,7 @@ export default function OfflineSyncManager() {
       const viewerFiles = ['/pdfviewer.html', '/pdf.min.js', '/pdf.worker.min.js'];
       await Promise.allSettled(
         viewerFiles.map(url =>
-          fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout(5000) }).catch(() => {})
+          fetchWithSafeTimeout(url, { cache: 'force-cache' }, 5000).catch(() => {})
         )
       );
 
