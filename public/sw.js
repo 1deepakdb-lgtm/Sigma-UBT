@@ -1,8 +1,8 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v207';
-const DATA_CACHE = 'examjk-data-v207';
+const STATIC_CACHE = 'examjk-static-v208';
+const DATA_CACHE = 'examjk-data-v208';
 const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
@@ -18,12 +18,18 @@ const STATIC_ASSETS = [
   '/favicon.ico',
   '/pdfviewer.html',
   '/pdf.min.js',
-  '/pdf.worker.min.js',
-  '/api/books',
-  '/api/books/japanese-r2',
-  '/api/dictionary?q=&lang=ko&filter=all&limit=500',
-  '/api/dictionary?q=&lang=ja&filter=all&limit=500'
+  '/pdf.worker.min.js'
 ];
+
+function fetchWithTimeout(request, timeoutMs = 4500, init = undefined) {
+  if (typeof AbortController === 'undefined') {
+    return init ? fetch(request, init) : fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const opts = init ? { ...init, signal: controller.signal } : { signal: controller.signal };
+  return fetch(request, opts).finally(() => clearTimeout(timer));
+}
 
 // Pre-cache static essentials on install
 self.addEventListener('install', (event) => {
@@ -132,7 +138,7 @@ self.addEventListener('fetch', (event) => {
   // 3. Navigation requests (Page reloads, visiting /student, etc.)
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
+      fetchWithTimeout(request, 4500, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -141,7 +147,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // When offline: serve cached destination page or student hub
+          // When offline or stalled on Smartboard: serve cached destination page or student hub
           return caches.match(request)
             .then((cachedPage) => cachedPage || caches.match(request, { ignoreSearch: true }))
             .then((cachedPage) => cachedPage || caches.match('/student') || caches.match('/'));
@@ -235,7 +241,7 @@ self.addEventListener('fetch', (event) => {
   // falling back to cache when offline
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, 4000)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
