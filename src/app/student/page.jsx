@@ -253,18 +253,30 @@ const StudentDashboard = () => {
   const [purchasedPackages, setPurchasedPackages] = useState([]);
   const [logoWatermark, setLogoWatermark] = useState("/examjk-logo.png");
   const [japaneseMockFilter, setJapaneseMockFilter] = useState("all");
-  const [instituteLanguage, setInstituteLanguage] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("instituteLanguage") || "both";
-    }
-    return "both";
-  });
+  const [hasMounted, setHasMounted] = useState(false);
+  const [instituteLanguage, setInstituteLanguage] = useState("both");
 
-  const effectiveLang = (
-    (typeof window !== "undefined" && window.location.search.includes("lang=japanese")) ? "japanese" :
-    (typeof window !== "undefined" && window.location.search.includes("lang=korean")) ? "korean" :
-    (instituteLanguage || (typeof window !== "undefined" ? localStorage.getItem("instituteLanguage") : "both") || "both")
-  );
+  useEffect(() => {
+    setHasMounted(true);
+    try {
+      const search = window.location.search || "";
+      if (search.includes("lang=japanese")) {
+        setInstituteLanguage("japanese");
+      } else if (search.includes("lang=korean")) {
+        setInstituteLanguage("korean");
+      } else {
+        setInstituteLanguage(localStorage.getItem("instituteLanguage") || "both");
+      }
+    } catch (_) {}
+  }, []);
+
+  const effectiveLang = hasMounted
+    ? (
+      (typeof window !== "undefined" && window.location.search.includes("lang=japanese")) ? "japanese" :
+      (typeof window !== "undefined" && window.location.search.includes("lang=korean")) ? "korean" :
+      (instituteLanguage || "both")
+    )
+    : "both";
 
   const isPureJapaneseStudent = effectiveLang === "japanese";
   const isPureKoreanStudent = effectiveLang === "korean";
