@@ -808,16 +808,16 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // 100% ORIGINAL PDF VECTOR CLARITY (Instant 1.0x/1.5x first paint on Page 1 <150ms, then silent full 2.5x-3.0x HD upgrade):
-        var backingScale = fastFirstPass ? (isLargeScreen ? 1.0 : 1.5) : Math.min(Math.max(dpr, 2.5), 3.0);
+        // Balanced Ultra-Sharp & Fast Engine (4096px max edge prevents 188MB/page GPU choke on Smartboards & Mobile):
+        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 1.5), 2.0) : Math.min(Math.max(dpr, 2.0), 2.5);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 8192;
-        var dimFallbacks = [primaryMaxDim, 4096, 2560, 1920];
+        var primaryMaxDim = 4096;
+        var dimFallbacks = [primaryMaxDim, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
-        // Always render crisp HD vector tiles when zoomed in so 100% original clarity is preserved at every zoom level
-        var tileBackingScale = Math.min(Math.max(dpr, 2.0), 2.5);
+        // Crisp HD vector tiles when zoomed in
+        var tileBackingScale = Math.min(Math.max(dpr, 1.5), 1.75);
         var fullTargetScale = (displayWidth / baseViewport.width) * tileBackingScale;
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
         var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05);
@@ -1920,7 +1920,7 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render Page 1 immediately (ultra-fast first paint, then silent 2.5x-3.0x full-HD upgrade in 20ms!)
+      // Render Page 1 immediately once at crisp quality (no double-render CPU spike)
       var initialOk = false;
       var initialCount = Math.min(totalPages, 2);
       try {
@@ -1933,17 +1933,12 @@
               loadingProgress.textContent = 'पृष्ठ खुल्दैछ (' + pInit + ' / ' + totalPages + ')';
               if (progressBarFill) progressBarFill.style.width = renderPct + '%';
             }
-            var ok = await renderPage(pInit, pWrapInit, pInit === 1).catch(function() { return false; });
+            var ok = await renderPage(pInit, pWrapInit, false).catch(function() { return false; });
             if (ok) {
               initialOk = true;
               if (pInit === 1) {
                 if (loadingView) loadingView.style.display = 'none';
                 if (offlineBadge) offlineBadge.style.display = 'none';
-                setTimeout(function() {
-                  if (pdfDoc && viewMode === 'fit-width') {
-                    renderPage(1, pWrapInit, false).catch(function() {});
-                  }
-                }, 20);
               }
             }
           }
@@ -1995,8 +1990,8 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep generous page window (+/- 8 pages on Smartboards/desktop, +/- 3 on low-RAM) so fast fling scrolling never hits blank pages
-        var keepRadius = isLowResourceDevice ? 3 : 8;
+        // Keep +/- 3 pages (7 pages total) so scrolling is smooth while staying fast and light on Smartboard & Mobile RAM
+        var keepRadius = isLowResourceDevice ? 2 : 3;
         renderedPages.forEach(function(pNum) {
           if (Math.abs(pNum - activePage) > keepRadius) {
             var wrap = document.getElementById('page-wrapper-' + pNum);
