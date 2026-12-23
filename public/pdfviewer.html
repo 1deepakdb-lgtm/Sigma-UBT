@@ -808,22 +808,23 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // ULTRA-SHARP CLARITY ENGINE (Fast Smartboard 2.0x base + Extra-HD Vector Tiling when zoomed in):
-        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 1.5), 2.0) : Math.min(Math.max(dpr, 2.5), 3.0);
+        // ULTRA-SHARP CLARITY ENGINE (High-DPI base so 1x-2.2x zoom & zoom-out are 0ms instant, plus fast 512px tiles for deep zoom):
+        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 2.25), 2.75) : Math.min(Math.max(dpr, 3.0), 3.5);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 8192;
+        var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 6144;
         var dimFallbacks = [primaryMaxDim, 4096, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
-        // When zoomed in and base canvas already exists, layer Extra-HD <=1024px vector tiles cleanly without re-rendering base canvas
-        var tileBackingScale = Math.min(Math.max(dpr, 1.5), 2.0);
+        // Only build HD tiles when zoomed past what the high-DPI base canvas already covers crisply
+        var tileBackingScale = userZoom >= 2.2 ? Math.min(Math.max(dpr, 1.25), 1.5) : Math.min(Math.max(dpr, 1.5), 1.75);
         var fullTargetScale = (displayWidth / baseViewport.width) * tileBackingScale;
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
-        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05);
+        var baseCoversZoomCrisply = Boolean(existingCanvas) && (existingCanvas.width >= displayWidth * 1.35);
+        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05) && !baseCoversZoomCrisply;
 
-        // If returning to 1.0x screen-fit and base canvas is already rendered at this exact fit-width signature, 0ms instant swap!
-        if (!needsTiledHdZoom && existingCanvas && existingCanvas.dataset.zoomSig === zoomSig) {
+        // If returning to 1.0x screen-fit OR base canvas already covers this zoom crisply, 0ms instant swap!
+        if (!needsTiledHdZoom && existingCanvas && (existingCanvas.dataset.zoomSig === zoomSig || (baseCoversZoomCrisply && viewMode === 'custom') || (viewMode === 'fit-width' && existingCanvas.dataset.baseFitW === String(screenW)))) {
           var staleTileLayer = wrapper.querySelector('.pdf-tile-layer');
           if (staleTileLayer && staleTileLayer.parentNode === wrapper) {
             wrapper.removeChild(staleTileLayer);
@@ -848,6 +849,7 @@
             var candidateCanvas = document.createElement('canvas');
             candidateCanvas.className = 'pdf-base-canvas';
             candidateCanvas.dataset.zoomSig = zoomSig;
+            if (viewMode === 'fit-width') candidateCanvas.dataset.baseFitW = String(screenW);
             candidateCanvas.width = Math.round(scaledViewport.width);
             candidateCanvas.height = Math.round(scaledViewport.height);
             candidateCanvas.style.width = displayWidth + 'px';
@@ -922,7 +924,7 @@
           tileLayer.dataset.baseW = String(displayWidth);
           tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
 
-          var tilePx = 1024;
+          var tilePx = 512;
           var totalW = Math.round(fullScaledViewport.width);
           var totalH = Math.round(fullScaledViewport.height);
           var cssPerPxX = displayWidth / totalW;
@@ -943,10 +945,10 @@
               var cssW = tw * cssPerPxX;
               var cssH = th * cssPerPxY;
 
-              // Render tiles near/inside current viewport (with generous 450px pan buffer)
+              // Render only tiles immediately inside/near viewport (+120px) for sub-100ms millisecond clarity
               var screenLeft = wRect.left + cssLeft;
               var screenTop = wRect.top + cssTop;
-              if (screenLeft + cssW < -450 || screenLeft > vW + 450 || screenTop + cssH < -450 || screenTop > vH + 450) {
+              if (screenLeft + cssW < -120 || screenLeft > vW + 120 || screenTop + cssH < -120 || screenTop > vH + 120) {
                 continue;
               }
               var distCenter = Math.hypot((screenLeft + cssW / 2) - vCx, (screenTop + cssH / 2) - vCy);
@@ -955,11 +957,11 @@
           }
 
           tileJobs.sort(function(a, b) { return a.dist - b.dist; });
-          for (var tj = 0; tj < tileJobs.length; tj += 2) {
+          for (var tj = 0; tj < tileJobs.length; tj += 4) {
             if (renderingPageZoom.get(pageNum) !== zoomSig) {
               return false;
             }
-            var batch = tileJobs.slice(tj, tj + 2);
+            var batch = tileJobs.slice(tj, tj + 4);
             await Promise.all(batch.map(async function(job) {
               var tCanvas = document.createElement('canvas');
               tCanvas.width = job.tw;
@@ -982,7 +984,7 @@
                 tCanvas.height = 0;
               }
             }));
-            if (tj + 2 < tileJobs.length) {
+            if (tj + 4 < tileJobs.length) {
               await new Promise(function(r) { requestAnimationFrame(r); });
             }
           }
@@ -1115,9 +1117,7 @@
     function debouncedReRender() {
       cancelAllActiveRenderTasks();
       clearTimeout(reRenderDebounceTimer);
-      reRenderDebounceTimer = setTimeout(function() {
-        reRenderVisiblePages();
-      }, 35);
+      reRenderVisiblePages();
     }
 
     function updateCurrentPageTracker() {}
@@ -1270,6 +1270,69 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
+    // Multi-finger / Two-hand metrics: supports 2 fingers, 5 fingers, whole hand, or two hands seamlessly
+    function getMultiTouchMetrics(touchList) {
+      var n = touchList.length;
+      if (n < 2) return null;
+      var sumX = 0, sumY = 0;
+      for (var i = 0; i < n; i++) {
+        sumX += touchList[i].clientX;
+        sumY += touchList[i].clientY;
+      }
+      var midX = sumX / n;
+      var midY = sumY / n;
+      var sumDist = 0;
+      for (var j = 0; j < n; j++) {
+        sumDist += Math.hypot(touchList[j].clientX - midX, touchList[j].clientY - midY);
+      }
+      return { midX: midX, midY: midY, spread: sumDist / n };
+    }
+
+    // Lightweight GPU-composited Touch & Zoom Pointer Rings (visible feedback on Smartboard & Mobile)
+    var pointerPool = [];
+    var zoomPillEl = null;
+    function ensurePointerUI() {
+      if (zoomPillEl) return;
+      zoomPillEl = document.createElement('div');
+      zoomPillEl.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;pointer-events:none;opacity:0;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,0.78);color:#f8fafc;font-size:12px;font-weight:800;letter-spacing:0.3px;box-shadow:0 4px 12px rgba(0,0,0,0.22);transition:opacity 0.14s ease;will-change:transform,opacity;';
+      document.body.appendChild(zoomPillEl);
+    }
+    function updateTouchPointers(points, activeZoomScale, zoomDir) {
+      ensurePointerUI();
+      var count = points ? points.length : 0;
+      while (pointerPool.length < count) {
+        var ring = document.createElement('div');
+        ring.style.cssText = 'position:fixed;top:0;left:0;width:44px;height:44px;margin-left:-22px;margin-top:-22px;border-radius:50%;background:rgba(56,189,248,0.22);border:2px solid rgba(37,99,235,0.8);box-shadow:0 0 12px rgba(56,189,248,0.35);pointer-events:none;z-index:99998;opacity:0;will-change:transform,opacity;';
+        document.body.appendChild(ring);
+        pointerPool.push(ring);
+      }
+      for (var i = 0; i < pointerPool.length; i++) {
+        if (i < count) {
+          pointerPool[i].style.opacity = '1';
+          pointerPool[i].style.transform = 'translate3d(' + Math.round(points[i].clientX) + 'px,' + Math.round(points[i].clientY) + 'px,0)';
+        } else {
+          pointerPool[i].style.opacity = '0';
+        }
+      }
+      if (count >= 2 && typeof activeZoomScale === 'number') {
+        var mx = 0, my = 0;
+        for (var k = 0; k < count; k++) { mx += points[k].clientX; my += points[k].clientY; }
+        mx /= count; my /= count;
+        var arrow = zoomDir > 0 ? '🔍+ ' : (zoomDir < 0 ? '🔍− ' : '🔍 ');
+        zoomPillEl.textContent = arrow + Math.round(activeZoomScale * 100) + '%';
+        zoomPillEl.style.opacity = '1';
+        zoomPillEl.style.transform = 'translate3d(' + Math.round(mx - 36) + 'px,' + Math.round(Math.max(14, my - 56)) + 'px,0)';
+      } else if (zoomPillEl) {
+        zoomPillEl.style.opacity = '0';
+      }
+    }
+    function hideTouchPointers() {
+      for (var i = 0; i < pointerPool.length; i++) {
+        pointerPool[i].style.opacity = '0';
+      }
+      if (zoomPillEl) zoomPillEl.style.opacity = '0';
+    }
+
     // Smooth programmatic zoom animation (anchored at user focal point)
     function smoothAnimateZoom(targetZoom, focalClientX, focalClientY, durationMs) {
       if (isAnimatingZoom) return;
@@ -1370,33 +1433,31 @@
       handleDoubleTapZoom(e.clientX, e.clientY);
     });
 
-    // 2-Finger Native Pinch-to-Zoom (Mobile, Tablet & Smartboard)
+    // Multi-Finger / Two-Hand Pinch-to-Zoom & Straight Vertical Scroll (Smartboard, Tablet & Mobile)
     container.addEventListener('touchstart', function(e) {
-      if (e.touches.length === 2) {
+      updateTouchPointers(e.touches);
+      if (e.touches.length >= 2) {
         if (e.cancelable) e.preventDefault();
         isPinching = true;
         touchMoved = true;
         container.style.touchAction = 'none';
         cancelAllActiveRenderTasks();
 
-        var t1 = e.touches[0];
-        var t2 = e.touches[1];
-        initialPinchDist = getTouchesDist(t1, t2);
-        if (initialPinchDist < 10) return;
+        var metrics = getMultiTouchMetrics(e.touches);
+        if (!metrics || metrics.spread < 6) return;
+        initialPinchDist = metrics.spread;
 
         pinchStartZoom = (viewMode === 'custom') ? userZoom : 1.0;
         currentPinchScale = pinchStartZoom;
 
-        var midX = (t1.clientX + t2.clientX) / 2;
-        var midY = (t1.clientY + t2.clientY) / 2;
-        pinchStartMidX = midX;
-        pinchStartMidY = midY;
-        pinchLastMidX = midX;
-        pinchLastMidY = midY;
+        pinchStartMidX = metrics.midX;
+        pinchStartMidY = metrics.midY;
+        pinchLastMidX = metrics.midX;
+        pinchLastMidY = metrics.midY;
 
         var cRect = container.getBoundingClientRect();
-        var vx = midX - cRect.left;
-        var vy = midY - cRect.top;
+        var vx = metrics.midX - cRect.left;
+        var vy = metrics.midY - cRect.top;
         pinchDocX = container.scrollLeft + vx;
         pinchDocY = container.scrollTop + vy;
         pinchNormDocX = pinchDocX / pinchStartZoom;
@@ -1414,28 +1475,26 @@
     }, { passive: false });
 
     container.addEventListener('touchmove', function(e) {
-      if (isPinching && e.touches.length === 2) {
+      if (isPinching && e.touches.length >= 2) {
         if (e.cancelable) e.preventDefault();
-        var t1 = e.touches[0];
-        var t2 = e.touches[1];
-        var dist = getTouchesDist(t1, t2);
-        if (initialPinchDist > 0) {
-          var factor = dist / initialPinchDist;
+        var metrics = getMultiTouchMetrics(e.touches);
+        if (metrics && initialPinchDist > 0) {
+          var factor = metrics.spread / initialPinchDist;
+          var prevScale = currentPinchScale;
           currentPinchScale = Math.min(5.0, Math.max(1.0, pinchStartZoom * factor));
+          var zoomDir = currentPinchScale > prevScale + 0.005 ? 1 : (currentPinchScale < prevScale - 0.005 ? -1 : 0);
+          updateTouchPointers(e.touches, currentPinchScale, zoomDir);
 
-          var midX = (t1.clientX + t2.clientX) / 2;
-          var midY = (t1.clientY + t2.clientY) / 2;
-          pinchLastMidX = midX;
-          pinchLastMidY = midY;
+          pinchLastMidX = metrics.midX;
+          pinchLastMidY = metrics.midY;
 
-          var dx = midX - pinchStartMidX;
-          var dy = midY - pinchStartMidY;
+          var dx = metrics.midX - pinchStartMidX;
+          var dy = metrics.midY - pinchStartMidY;
           var relScale = currentPinchScale / pinchStartZoom;
 
           if (currentPinchScale <= 1.01 && pinchStartZoom <= 1.01) {
             zoomLayer.style.transform = 'none';
           } else {
-            // When zooming out to screen-fit (1.0), keep horizontal offset locked at 0
             var clampedDx = (currentPinchScale <= 1.01) ? 0 : dx;
             window.__pendingPinchTransform = 'translate3d(' + clampedDx + 'px, ' + dy + 'px, 0) scale(' + relScale + ')';
             if (!window.__pinchRafPending) {
@@ -1450,6 +1509,11 @@
           }
         }
       } else if (e.touches.length === 1 && !isPinching) {
+        updateTouchPointers(e.touches);
+        // Prevent horizontal zig-zag drift during straight vertical swipe at 1.0x fit-width
+        if (viewMode !== 'custom' && container.scrollLeft !== 0) {
+          container.scrollLeft = 0;
+        }
         var moveDist = Math.hypot(e.touches[0].clientX - touchStartX, e.touches[0].clientY - touchStartY);
         if (moveDist > 16) {
           touchMoved = true;
@@ -1458,7 +1522,12 @@
     }, { passive: false });
 
     container.addEventListener('touchend', function(e) {
-      if (isPinching) {
+      if (!e.touches || e.touches.length === 0) {
+        hideTouchPointers();
+      } else {
+        updateTouchPointers(e.touches);
+      }
+      if (isPinching && (!e.touches || e.touches.length < 2)) {
         isPinching = false;
         initialPinchDist = 0;
         container.style.touchAction = 'pan-x pan-y';
@@ -1821,10 +1890,12 @@
 
       var isStreamedUrl = (typeof pdfSource === 'string');
       if (isStreamedUrl) {
+        var netType = (navigator.connection && navigator.connection.effectiveType) ? String(navigator.connection.effectiveType) : '';
+        var isSlowNet = /2g|3g/i.test(netType);
         loadingParams.url = pdfSource;
         loadingParams.disableRange = false;
         loadingParams.disableStream = false;
-        loadingParams.rangeChunkSize = 524288;
+        loadingParams.rangeChunkSize = isSlowNet ? 131072 : 524288;
         loadingParams.disableAutoFetch = true;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);
@@ -1903,15 +1974,15 @@
       if (loadingView) loadingView.style.display = 'none';
       if (offlineBadge) offlineBadge.style.display = 'none';
 
-      // Pre-render only the next 2 upcoming pages gently (avoid OOM-crashing Smartboard WebView by rendering 30+ 4K canvases at once)
+      // Pre-render upcoming pages gently in background so fast fling scrolling is 100% smooth
       (async function renderInitialBufferPages() {
-        var bufferEnd = Math.min(totalPages, initialCount + 2);
+        var bufferEnd = Math.min(totalPages, isLowResourceDevice ? 4 : 8);
         for (var pRest = initialCount + 1; pRest <= bufferEnd; pRest++) {
           if (!pdfDoc) return;
           var restWrap = document.getElementById('page-wrapper-' + pRest);
           if (restWrap && (!renderedPages.has(pRest) || !restWrap.querySelector('canvas')) && !renderingPages.has(pRest)) {
             await renderPage(pRest, restWrap).catch(function() {});
-            await new Promise(function(r) { setTimeout(r, 30); });
+            await new Promise(function(r) { setTimeout(r, 20); });
           }
         }
       })();
@@ -1937,8 +2008,8 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep +/- 4 pages around activePage (9 pages total) so scrolling is smooth while staying safely under Smartboard WebView RAM limits
-        var keepRadius = isLowResourceDevice ? 2 : 4;
+        // Keep generous page window (+/- 8 pages on Smartboards/desktop, +/- 3 on low-RAM) so fast fling scrolling never hits blank pages
+        var keepRadius = isLowResourceDevice ? 3 : 8;
         renderedPages.forEach(function(pNum) {
           if (Math.abs(pNum - activePage) > keepRadius) {
             var wrap = document.getElementById('page-wrapper-' + pNum);
@@ -2095,7 +2166,7 @@
         lastActivityAt = Date.now();
         await startRenderingDoc(toAbsoluteUrl(targetDocUrl));
 
-        // Silently download & store full PDF in device (IndexedDB + CacheStorage + RAM) in background after initial pages settle
+        // Immediately download & store full PDF in device (IndexedDB + CacheStorage + RAM) in background so unstable networks never stall scrolling
         setTimeout(function() {
           downloadCompletePdf(targetDocUrl, null).then(async function(fullBuf) {
             if (!fullBuf || !isPdfBuffer(fullBuf)) return;
@@ -2111,7 +2182,7 @@
               }
             } catch (e) {}
           }).catch(function() {});
-        }, 5000);
+        }, 150);
         return;
       } catch (streamFirstErr) {
         console.warn('Fast Range stream fallback to full fetch:', streamFirstErr);
