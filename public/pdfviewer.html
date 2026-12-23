@@ -117,6 +117,7 @@
     background-color: #ffffff;
     box-shadow: none;
     margin: 0 auto;
+    pointer-events: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -712,15 +713,17 @@
       }
 
       var db = await openOfflineDb();
-      var blob = await getFromDb(db, validUrl);
+      var cacheLookups = await Promise.all([
+        getFromDb(db, validUrl).catch(function() { return null; }),
+        getFromCacheStorage(validUrl).catch(function() { return null; })
+      ]);
+      var blob = cacheLookups[0] || cacheLookups[1];
       if (!blob && validUrl !== url) {
-        blob = await getFromDb(db, url);
-      }
-      if (!blob) {
-        blob = await getFromCacheStorage(validUrl);
-      }
-      if (!blob && validUrl !== url) {
-        blob = await getFromCacheStorage(url);
+        var altLookups = await Promise.all([
+          getFromDb(db, url).catch(function() { return null; }),
+          getFromCacheStorage(url).catch(function() { return null; })
+        ]);
+        blob = altLookups[0] || altLookups[1];
       }
 
       if (blob) {
@@ -805,8 +808,8 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // ULTRA-SHARP CLARITY ENGINE (Full 4K/Smartboard clarity at 1x, plus smooth Extra-HD Vector Tiling when zoomed in):
-        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 2.0), 2.5) : Math.min(Math.max(dpr, 2.5), 3.0);
+        // ULTRA-SHARP CLARITY ENGINE (Fast Smartboard 2.0x base + Extra-HD Vector Tiling when zoomed in):
+        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 1.5), 2.0) : Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 8192;
         var dimFallbacks = [primaryMaxDim, 4096, 2560, 1920];
@@ -940,10 +943,10 @@
               var cssW = tw * cssPerPxX;
               var cssH = th * cssPerPxY;
 
-              // Render tiles near/inside current viewport so zoom-in is instant & razor-sharp
+              // Render tiles near/inside current viewport (with generous 450px pan buffer)
               var screenLeft = wRect.left + cssLeft;
               var screenTop = wRect.top + cssTop;
-              if (screenLeft + cssW < -300 || screenLeft > vW + 300 || screenTop + cssH < -300 || screenTop > vH + 300) {
+              if (screenLeft + cssW < -450 || screenLeft > vW + 450 || screenTop + cssH < -450 || screenTop > vH + 450) {
                 continue;
               }
               var distCenter = Math.hypot((screenLeft + cssW / 2) - vCx, (screenTop + cssH / 2) - vCy);
@@ -1372,6 +1375,7 @@
         isPinching = true;
         touchMoved = true;
         container.style.touchAction = 'none';
+        cancelAllActiveRenderTasks();
 
         var t1 = e.touches[0];
         var t2 = e.touches[1];
@@ -1578,7 +1582,16 @@
         if (wheelCurrentZoom <= 1.01 && wheelStartZoom <= 1.01) {
           zoomLayer.style.transform = 'none';
         } else {
-          zoomLayer.style.transform = 'scale(' + r + ')';
+          window.__pendingWheelTransform = 'scale(' + r + ')';
+          if (!window.__wheelRafPending) {
+            window.__wheelRafPending = true;
+            requestAnimationFrame(function() {
+              window.__wheelRafPending = false;
+              if (wheelZoomActive && window.__pendingWheelTransform) {
+                zoomLayer.style.transform = window.__pendingWheelTransform;
+              }
+            });
+          }
         }
 
         clearTimeout(wheelDebounceTimer);
@@ -1695,7 +1708,7 @@
         loadingParams.url = pdfSource;
         loadingParams.disableRange = false;
         loadingParams.disableStream = false;
-        loadingParams.rangeChunkSize = 262144;
+        loadingParams.rangeChunkSize = 524288;
         loadingParams.disableAutoFetch = true;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);
@@ -1796,6 +1809,9 @@
         for (var p = 1; p <= totalPages; p++) {
           var el = document.getElementById('page-wrapper-' + p);
           if (el) {
+            if (el.offsetTop > mid) {
+              return Math.max(1, p - 1);
+            }
             if (el.offsetTop <= mid && (el.offsetTop + el.offsetHeight) >= mid) {
               return p;
             }
@@ -1837,6 +1853,7 @@
         }
       }
 
+      var isActivelyScrolling = false;
       function checkVisiblePages() {
         var curPage = getActivePageNum();
         pruneDistantPages(curPage);
@@ -1848,9 +1865,9 @@
           var rect = el.getBoundingClientRect();
           if (rect.top < window.innerHeight + margin && rect.bottom > -margin) {
             var needsBase = !renderedPages.has(p) || !el.querySelector('canvas');
-            var needsPanTileRefresh = isZoomedIn && rect.top < window.innerHeight + 300 && rect.bottom > -300 && (
-              Math.abs(parseFloat(el.dataset.tileScrollTop || '-9999') - container.scrollTop) > 250 ||
-              Math.abs(parseFloat(el.dataset.tileScrollLeft || '-9999') - container.scrollLeft) > 250
+            var needsPanTileRefresh = !isActivelyScrolling && isZoomedIn && rect.top < window.innerHeight + 300 && rect.bottom > -300 && (
+              Math.abs(parseFloat(el.dataset.tileScrollTop || '-9999') - container.scrollTop) > 450 ||
+              Math.abs(parseFloat(el.dataset.tileScrollLeft || '-9999') - container.scrollLeft) > 450
             );
             if (needsBase || needsPanTileRefresh) {
               renderPage(p, el);
@@ -1868,19 +1885,21 @@
         if (viewMode === 'fit-width' && container.scrollLeft !== 0) {
           container.scrollLeft = 0;
         }
+        isActivelyScrolling = true;
         var now = Date.now();
-        if (now - lastScrollCheckAt > 80 && !isPinching) {
+        if (now - lastScrollCheckAt > 180 && !isPinching) {
           lastScrollCheckAt = now;
           checkVisiblePages();
         }
         if (scrollTimer) clearTimeout(scrollTimer);
         scrollTimer = setTimeout(function() {
           scrollTimer = null;
+          isActivelyScrolling = false;
           if (!isPinching) {
             checkVisiblePages();
           }
           updateCurrentPageTracker();
-        }, 80);
+        }, 120);
       }, { passive: true });
 
       var lastResizeWidth = container.clientWidth || window.innerWidth || 1000;
@@ -1960,7 +1979,7 @@
         lastActivityAt = Date.now();
         await startRenderingDoc(toAbsoluteUrl(targetDocUrl));
 
-        // Silently download & store full PDF in device (IndexedDB + CacheStorage + RAM) in background
+        // Silently download & store full PDF in device (IndexedDB + CacheStorage + RAM) in background after initial pages settle
         setTimeout(function() {
           downloadCompletePdf(targetDocUrl, null).then(async function(fullBuf) {
             if (!fullBuf || !isPdfBuffer(fullBuf)) return;
@@ -1976,7 +1995,7 @@
               }
             } catch (e) {}
           }).catch(function() {});
-        }, 1200);
+        }, 5000);
         return;
       } catch (streamFirstErr) {
         console.warn('Fast Range stream fallback to full fetch:', streamFirstErr);
