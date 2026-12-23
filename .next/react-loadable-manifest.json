@@ -18,6 +18,89 @@
       "static/chunks/ad2866b8.1fd5edbd6b1bba26.js"
     ]
   },
+  "app/institute/page.jsx -> @/components/AboutUsSection": {
+    "id": 31190,
+    "files": [
+      "static/chunks/1190.78999a939a4a48aa.js"
+    ]
+  },
+  "app/institute/page.jsx -> @/components/DictionarySection": {
+    "id": 82547,
+    "files": [
+      "static/chunks/2573-360d07ef35f98215.js",
+      "static/chunks/9246-88d87818845da661.js",
+      "static/chunks/2547-15f32fe2d0f6f5bc.js",
+      "static/chunks/495.f810eae414355c9e.js"
+    ]
+  },
+  "app/institute/page.jsx -> @/components/EpsBookReader": {
+    "id": 73296,
+    "files": [
+      "static/chunks/2573-360d07ef35f98215.js",
+      "static/chunks/6081-5d25999ea1e952cb.js",
+      "static/chunks/5203-a79d3dbb3f60968c.js",
+      "static/chunks/3296-fccda907f240bb60.js"
+    ]
+  },
+  "app/institute/page.jsx -> @/components/InstituteBillingSection": {
+    "id": 16393,
+    "files": [
+      "static/chunks/6393-a63d0f4653364540.js"
+    ]
+  },
+  "app/institute/page.jsx -> @/components/OfficialPortalButtons": {
+    "id": 971,
+    "files": [
+      "static/chunks/971-87dea921e02e3e21.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/AboutUsSection": {
+    "id": 31190,
+    "files": [
+      "static/chunks/1190.78999a939a4a48aa.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/ColorVisionSection": {
+    "id": 74258,
+    "files": [
+      "static/chunks/4258.e2b856ad350d97db.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/DictionarySection": {
+    "id": 82547,
+    "files": [
+      "static/chunks/2573-360d07ef35f98215.js",
+      "static/chunks/9246-88d87818845da661.js",
+      "static/chunks/2547-15f32fe2d0f6f5bc.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/EpsBookReader": {
+    "id": 73296,
+    "files": [
+      "static/chunks/2573-360d07ef35f98215.js",
+      "static/chunks/6081-5d25999ea1e952cb.js",
+      "static/chunks/5203-a79d3dbb3f60968c.js",
+      "static/chunks/3296-fccda907f240bb60.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/EsewaCheckoutModal": {
+    "id": 26094,
+    "files": [
+      "static/chunks/6094.5303ee5062b151b2.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/JlptMockExamModal": {
+    "id": 85203,
+    "files": [
+      "static/chunks/5203-a79d3dbb3f60968c.js"
+    ]
+  },
+  "app/student/page.jsx -> @/components/OfficialPortalButtons": {
+    "id": 971,
+    "files": [
+      "static/chunks/971-87dea921e02e3e21.js"
+    ]
+  },
   "components/InstituteBillingSection.jsx -> html2canvas": {
     "id": 24457,
     "files": [

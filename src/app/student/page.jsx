@@ -2,15 +2,16 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, usePathname } from "next/navigation";
-import DictionarySection from "@/components/DictionarySection";
-import EpsBookReader from "@/components/EpsBookReader";
 import ClientErrorBoundary from "@/components/ClientErrorBoundary";
-import OfficialPortalButtons from "@/components/OfficialPortalButtons";
-import EsewaCheckoutModal from "@/components/EsewaCheckoutModal";
-import JlptMockExamModal from "@/components/JlptMockExamModal";
-import ColorVisionSection from "@/components/ColorVisionSection";
-import AboutUsSection from "@/components/AboutUsSection";
+const DictionarySection = dynamic(() => import("@/components/DictionarySection"), { ssr: false });
+const EpsBookReader = dynamic(() => import("@/components/EpsBookReader"), { ssr: false });
+const OfficialPortalButtons = dynamic(() => import("@/components/OfficialPortalButtons"), { ssr: false });
+const EsewaCheckoutModal = dynamic(() => import("@/components/EsewaCheckoutModal"), { ssr: false });
+const JlptMockExamModal = dynamic(() => import("@/components/JlptMockExamModal"), { ssr: false });
+const ColorVisionSection = dynamic(() => import("@/components/ColorVisionSection"), { ssr: false });
+const AboutUsSection = dynamic(() => import("@/components/AboutUsSection"), { ssr: false });
 
 import { JLPT_MOCK_SETS_META, getMockExamSetById } from "@/data/jlptMockTestData";
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";

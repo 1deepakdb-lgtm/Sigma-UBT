@@ -1,8 +1,7 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v212';
-const DATA_CACHE = 'examjk-data-v212';
+const STATIC_CACHE = 'examjk-static-v213';
 const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
@@ -78,9 +77,9 @@ self.addEventListener('message', (event) => {
 });
 
 // Clean up previous cache generations on activate & broadcast update to tabs
-// Note: Never purge permanent media/PDF caches so opened PDFs and audios stay offline forever
+// Note: Preserve permanent Book/Study Material media caches (examjk-media-* & sigma_pdf_cache*)
 self.addEventListener('activate', (event) => {
-  const currentCaches = [STATIC_CACHE, DATA_CACHE, MEDIA_CACHE];
+  const currentCaches = [STATIC_CACHE, MEDIA_CACHE];
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
@@ -200,7 +199,7 @@ self.addEventListener('fetch', (event) => {
             if (fullRes && fullRes.status === 200) {
               return cache.put(cacheKey, fullRes.clone());
             }
-          }).catch(() => {})
+          }).catch(() => { })
         );
         return fetch(request);
       })
@@ -231,28 +230,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 5. Read-only Data APIs (Books library, Japanese manifests, Dictionary searches, Questions)
-  // Strategy: Network-First with automated background caching and seamless offline fallback
-  if (
-    url.pathname.startsWith('/api/books') ||
-    url.pathname.startsWith('/api/dictionary') ||
-    url.pathname.startsWith('/api/eps-book') ||
-    url.pathname.startsWith('/api/student/exams')
-  ) {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(DATA_CACHE).then((cache) => cache.put(request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // Serve saved data response when offline
-          return caches.match(request);
-        })
-    );
+  // 5. Do NOT store non-book APIs offline (keep only Book/Study Material offline)
+  if (url.pathname.startsWith('/api/')) {
     return;
   }
 

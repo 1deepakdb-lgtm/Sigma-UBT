@@ -73,26 +73,7 @@ export default function OfflineSyncManager() {
         return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
       };
 
-      // 1. Sync & Cache Book Manifests (with short timeout so Smartboard never stalls)
-      setSyncProgress(35);
-      setSyncMessage('Caching EPS & Japanese textbook curriculum...');
-      try {
-        const booksRes = await fetchWithSafeTimeout('/api/books', {}, 5000);
-        if (booksRes.ok) {
-          const booksData = await booksRes.json();
-          localStorage.setItem('offline_books_manifest', JSON.stringify(booksData));
-        }
-      } catch (e) {}
-
-      try {
-        const jaRes = await fetchWithSafeTimeout('/api/books/japanese-r2', {}, 5000);
-        if (jaRes.ok) {
-          const jaData = await jaRes.json();
-          localStorage.setItem('offline_japanese_books_manifest', JSON.stringify(jaData));
-        }
-      } catch (e) {}
-
-      // 2. Sync & Cache PDF Viewer Engine (lightweight shell only; PDFs & audios auto-cache silently on open)
+      // Store ONLY Book / Study Material PDF viewer shell offline (Books & audios auto-save silently when opened)
       setSyncProgress(80);
       setSyncMessage('Saving vector PDF viewer & worker engine...');
       const viewerFiles = ['/pdfviewer.html', '/pdf.min.js', '/pdf.worker.min.js'];

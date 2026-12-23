@@ -13,12 +13,13 @@ if (typeof globalThis !== 'undefined' && !globalThis.localStorage) {
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useParams, usePathname } from "next/navigation";
-import DictionarySection from "@/components/DictionarySection";
-import EpsBookReader from "@/components/EpsBookReader";
-import InstituteBillingSection from "@/components/InstituteBillingSection";
-import OfficialPortalButtons from "@/components/OfficialPortalButtons";
-import AboutUsSection from "@/components/AboutUsSection";
+const DictionarySection = dynamic(() => import("@/components/DictionarySection"), { ssr: false });
+const EpsBookReader = dynamic(() => import("@/components/EpsBookReader"), { ssr: false });
+const InstituteBillingSection = dynamic(() => import("@/components/InstituteBillingSection"), { ssr: false });
+const OfficialPortalButtons = dynamic(() => import("@/components/OfficialPortalButtons"), { ssr: false });
+const AboutUsSection = dynamic(() => import("@/components/AboutUsSection"), { ssr: false });
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
 import ProfilePasswordButton, { ProfileIcon, SunIcon, MoonIcon } from "@/components/ProfilePasswordModal";
 import { ALL_PACKAGE_NAME } from "@/lib/packageAccess";

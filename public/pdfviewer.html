@@ -1990,8 +1990,8 @@
       }
 
       function pruneDistantPages(activePage) {
-        // Keep +/- 3 pages (7 pages total) so scrolling is smooth while staying fast and light on Smartboard & Mobile RAM
-        var keepRadius = isLowResourceDevice ? 2 : 3;
+        // Keep +/- 2 pages (5 pages total) so Smartboard & Mobile RAM stays free and smooth
+        var keepRadius = 2;
         renderedPages.forEach(function(pNum) {
           if (Math.abs(pNum - activePage) > keepRadius) {
             var wrap = document.getElementById('page-wrapper-' + pNum);
@@ -2286,6 +2286,25 @@
         }
       } catch(e) {}
     }
+
+    // Free all canvas RAM immediately when closing or leaving the PDF viewer
+    function freeSmartboardRam() {
+      try {
+        cancelAllActiveRenderTasks();
+        if (zoomLayer) {
+          var cvs = zoomLayer.querySelectorAll('canvas');
+          for (var i = 0; i < cvs.length; i++) {
+            cvs[i].width = 0;
+            cvs[i].height = 0;
+          }
+          zoomLayer.innerHTML = '';
+        }
+        renderedPages.clear();
+        renderingPages.clear();
+      } catch (e) {}
+    }
+    window.addEventListener('pagehide', freeSmartboardRam);
+    window.addEventListener('beforeunload', freeSmartboardRam);
 
     initViewer();
   })();
