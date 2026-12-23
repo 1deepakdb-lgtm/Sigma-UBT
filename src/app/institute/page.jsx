@@ -1821,7 +1821,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
                       e.currentTarget.src = "/examjk-logo.png";
                     }
                   }}
-                  style={{ width: "44px", height: "44px", minWidth: "44px", minHeight: "44px", borderRadius: "50%", objectFit: "cover", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }}
+                  style={{ height: "72px", width: "auto", maxWidth: "110px", objectFit: "contain", borderRadius: "0", backgroundColor: "transparent", padding: "0", display: "block", flexShrink: 0 }}
                 />
               )}
               <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>

@@ -2139,7 +2139,7 @@ const StudentDashboard = () => {
                     e.currentTarget.src = "/examjk-logo.png";
                   }
                 }}
-                style={{ height: "30px", width: "30px", objectFit: "contain", borderRadius: "6px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }}
+                style={{ height: "46px", width: "auto", maxWidth: "80px", objectFit: "contain", borderRadius: "0", backgroundColor: "transparent", padding: "0", display: "block", flexShrink: 0 }}
               />
             )}
             <div style={{ overflow: "hidden" }}>
