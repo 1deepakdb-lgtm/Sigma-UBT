@@ -20,6 +20,7 @@ import InstituteBillingSection from "@/components/InstituteBillingSection";
 import OfficialPortalButtons from "@/components/OfficialPortalButtons";
 import AboutUsSection from "@/components/AboutUsSection";
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
+import ProfilePasswordButton from "@/components/ProfilePasswordModal";
 import { ALL_PACKAGE_NAME } from "@/lib/packageAccess";
 import { getSharedGateCredentials, verifySharedGateCredentials, updateSharedGateCredentials } from "@/lib/instituteGateAuth";
 import { JLPT_MOCK_SETS_META } from "@/data/jlptMockTestData";
@@ -1525,7 +1526,8 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
     minHeight: "100vh",
     height: "auto",
     width: "100%",
-    backgroundColor: "rgba(241, 245, 249, 0.92)",
+    backgroundColor: isDarkMode ? "#090d16" : "rgba(241, 245, 249, 0.92)",
+    color: isDarkMode ? "#f8fafc" : "#1e293b",
     fontFamily: "Arial, sans-serif",
     position: "relative",
     overflow: "visible",
@@ -1534,6 +1536,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
     backgroundRepeat: "no-repeat",
     backgroundPosition: "center",
     backgroundSize: "350px",
+    backgroundBlendMode: isDarkMode ? "luminosity" : "overlay",
     backgroundBlendMode: "overlay"
   };
 
@@ -1709,6 +1712,18 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           box-shadow: 10px 10px 20px rgba(0,0,0,0.12), -10px -10px 20px rgba(255,255,255,0.9) !important;
           border-color: #3b82f6 !important;
         }
+        [data-theme="dark"] .pkg-card {
+          background: #111827 !important;
+          color: #f8fafc !important;
+          border-color: #1f2937 !important;
+          box-shadow: 0 8px 20px rgba(0,0,0,0.4) !important;
+        }
+        [data-theme="dark"] h1,
+        [data-theme="dark"] h2,
+        [data-theme="dark"] h3,
+        [data-theme="dark"] h4 {
+          color: #f8fafc !important;
+        }
       ` }} />
 
       {showBannerPopup && popupNotice && (
@@ -1870,6 +1885,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               </span>
             </button>
 
+            <ProfilePasswordButton style={{ marginRight: "6px", height: "36px" }} />
             <button
               onClick={handleLogout}
               style={{
@@ -2062,6 +2078,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
               <span>About Us</span>
             </button>
 
+            <ProfilePasswordButton variant="drawer" onBeforeOpen={() => setMobileMenuOpen(false)} />
             <button
               onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
               style={{ width: "100%", backgroundColor: "transparent", color: "#f87171", border: "none", padding: "12px 10px", borderRadius: "0", fontWeight: "700", fontSize: "14.5px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "10px", textAlign: "left" }}

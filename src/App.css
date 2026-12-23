@@ -290,6 +290,40 @@ button:active:not(:disabled),
   transition: transform 0.04s ease-out;
 }
 
+/* Keep all navigation menu buttons completely steady (no shrink on tap/click) */
+nav button:active:not(:disabled),
+header button:active:not(:disabled),
+.student-nav-links button:active:not(:disabled),
+.institute-nav-links button:active:not(:disabled),
+.student-bottom-nav button:active:not(:disabled),
+.institute-bottom-nav button:active:not(:disabled),
+.navbar-bottom-nav button:active:not(:disabled),
+.desktop-nav-links button:active:not(:disabled) {
+  transform: none !important;
+}
+
+/* Global Dark Theme Support */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-theme="dark"] body {
+  background-color: #090d16 !important;
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .institute-bottom-nav,
+[data-theme="dark"] .student-bottom-nav,
+[data-theme="dark"] .navbar-bottom-nav {
+  background-color: #0a1120 !important;
+  border-top: 1px solid #1e293b !important;
+}
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #131d31 !important;
+  border-color: #24344d !important;
+  color: #f8fafc !important;
+}
+
 /* ========================================================
    UNIVERSAL AUDIO / TTS BUTTONS - EQUAL HEIGHT & WIDTH (1:1)
    Ensures audio buttons stay perfectly square/circular across

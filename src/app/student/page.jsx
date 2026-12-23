@@ -14,6 +14,7 @@ import AboutUsSection from "@/components/AboutUsSection";
 
 import { JLPT_MOCK_SETS_META, getMockExamSetById } from "@/data/jlptMockTestData";
 import { performLogout, getAuthHeaders } from "@/lib/clientAuth";
+import ProfilePasswordButton from "@/components/ProfilePasswordModal";
 import { isSetCoveredBySinglePackage, isSetCoveredByPackage, isAllPackage } from "@/lib/packageAccess";
 
 // Safe JSON parse helpers to guard against corrupt/malformed localStorage values
@@ -2213,7 +2214,8 @@ const StudentDashboard = () => {
           </span>
         </button>
 
-        {/* Desktop Logout Button */}
+        {/* Profile & Desktop Logout Button */}
+        <ProfilePasswordButton className="student-desktop-logout" style={{ marginLeft: "6px" }} />
         <button
           className="student-desktop-logout"
           onClick={handleLogout}
@@ -2479,6 +2481,7 @@ const StudentDashboard = () => {
               <span>Update App / Clear Cache</span>
             </button>
 
+            <ProfilePasswordButton variant="drawer" onBeforeOpen={() => setMobileMenuOpen(false)} />
             <button
               onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
               style={{ width: "100%", backgroundColor: "transparent", color: "#f87171", border: "none", padding: "12px 10px", borderRadius: "0", fontWeight: "700", fontSize: "14.5px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "10px", textAlign: "left" }}

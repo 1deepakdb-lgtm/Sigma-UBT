@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LOGO } from '@/utils';
 import { performLogout } from '@/lib/clientAuth';
+import ProfilePasswordButton from '@/components/ProfilePasswordModal';
 
 export default function Navbar({
   role = 'admin',
@@ -406,7 +407,8 @@ export default function Navbar({
           }}
         />
 
-        {/* Desktop Logout button */}
+        {/* Profile & Password Reset + Desktop Logout button */}
+        <ProfilePasswordButton style={{ marginRight: '8px' }} />
         <button
           className="desktop-logout-btn"
           onClick={handleLogout}
@@ -607,8 +609,9 @@ export default function Navbar({
                 );
               })}
 
-            {/* Logout button in mobile drawer */}
+            {/* Profile & Logout button in mobile drawer */}
             <div style={{ marginTop: '8px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.15)' }}>
+              <ProfilePasswordButton variant="drawer" onBeforeOpen={() => setMobileMenuOpen(false)} />
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
