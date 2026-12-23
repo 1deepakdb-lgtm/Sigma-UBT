@@ -1920,10 +1920,9 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render Page 1 immediately (fast-pass on large Smartboards for <0.5s open, then silent full-HD upgrade!)
+      // Render Page 1 immediately (1.25x fast-pass on all devices for instant open, then silent 2.5x-3.0x full-HD upgrade!)
       var initialOk = false;
       var initialCount = Math.min(totalPages, 2);
-      var useFastFirstPass = (container.clientWidth || window.innerWidth || 1000) >= 1024;
       try {
         for (var pInit = 1; pInit <= initialCount; pInit++) {
           if (!pdfDoc) break;
@@ -1934,19 +1933,17 @@
               loadingProgress.textContent = 'पृष्ठ खुल्दैछ (' + pInit + ' / ' + totalPages + ')';
               if (progressBarFill) progressBarFill.style.width = renderPct + '%';
             }
-            var ok = await renderPage(pInit, pWrapInit, pInit === 1 && useFastFirstPass).catch(function() { return false; });
+            var ok = await renderPage(pInit, pWrapInit, pInit === 1).catch(function() { return false; });
             if (ok) {
               initialOk = true;
               if (pInit === 1) {
                 if (loadingView) loadingView.style.display = 'none';
                 if (offlineBadge) offlineBadge.style.display = 'none';
-                if (useFastFirstPass) {
-                  setTimeout(function() {
-                    if (pdfDoc && viewMode === 'fit-width') {
-                      renderPage(1, pWrapInit, false).catch(function() {});
-                    }
-                  }, 40);
-                }
+                setTimeout(function() {
+                  if (pdfDoc && viewMode === 'fit-width') {
+                    renderPage(1, pWrapInit, false).catch(function() {});
+                  }
+                }, 50);
               }
             }
           }
@@ -1961,15 +1958,18 @@
       if (loadingView) loadingView.style.display = 'none';
       if (offlineBadge) offlineBadge.style.display = 'none';
 
-      // Pre-render upcoming pages gently in background so fast fling scrolling is 100% smooth
+      // Gently pre-render only Pages 3-4 in background (yielding 120ms so Smartboard touch/zoom stays 100% responsive)
       (async function renderInitialBufferPages() {
-        var bufferEnd = Math.min(totalPages, isLowResourceDevice ? 4 : 8);
+        var bufferEnd = Math.min(totalPages, isLowResourceDevice ? 3 : 4);
         for (var pRest = initialCount + 1; pRest <= bufferEnd; pRest++) {
           if (!pdfDoc) return;
+          while (isPinching) {
+            await new Promise(function(r) { setTimeout(r, 150); });
+          }
           var restWrap = document.getElementById('page-wrapper-' + pRest);
           if (restWrap && (!renderedPages.has(pRest) || !restWrap.querySelector('canvas')) && !renderingPages.has(pRest)) {
             await renderPage(pRest, restWrap).catch(function() {});
-            await new Promise(function(r) { setTimeout(r, 20); });
+            await new Promise(function(r) { setTimeout(r, 120); });
           }
         }
       })();

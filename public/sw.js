@@ -1,8 +1,8 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v210';
-const DATA_CACHE = 'examjk-data-v210';
+const STATIC_CACHE = 'examjk-static-v211';
+const DATA_CACHE = 'examjk-data-v211';
 const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
@@ -91,6 +91,8 @@ function isAudioOrMediaPath(pathname) {
     pathname.startsWith('/api/tts') ||
     pathname.startsWith('/api/audio/') ||
     pathname.startsWith('/audio/') ||
+    pathname.startsWith('/cmaps/') ||
+    pathname.startsWith('/standard_fonts/') ||
     pathname.startsWith('/uploads/') ||
     /\.(pdf|mp3|wav|m4a|aac|ogg|opus|webm|flac)$/i.test(pathname)
   );
