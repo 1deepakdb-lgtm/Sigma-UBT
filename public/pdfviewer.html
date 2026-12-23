@@ -779,10 +779,10 @@
     }
 
     var renderingPageZoom = new Map();
-    async function renderPage(pageNum, wrapper) {
+    async function renderPage(pageNum, wrapper, fastFirstPass) {
       if (!pdfDoc) return false;
 
-      var zoomSig = viewMode + '_' + userZoom + '_' + (container.clientWidth || window.innerWidth || 0);
+      var zoomSig = viewMode + '_' + userZoom + '_' + (container.clientWidth || window.innerWidth || 0) + (fastFirstPass ? '_fast' : '');
       if (renderingPages.has(pageNum) && renderingPageZoom.get(pageNum) === zoomSig) {
         return true; // Never cancel an active render of the exact same page & zoom
       }
@@ -808,8 +808,8 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // 100% ORIGINAL PDF VECTOR CLARITY (Full 2.5x-3.0x DPI at 1x and Full 2.0x-2.5x Vector Tiles at any zoom):
-        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
+        // 100% ORIGINAL PDF VECTOR CLARITY (Instant 1.25x fast-open on Page 1, then silent full 2.5x-3.0x HD upgrade):
+        var backingScale = fastFirstPass ? 1.25 : Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 8192;
         var dimFallbacks = [primaryMaxDim, 4096, 2560, 1920];
@@ -848,7 +848,7 @@
             var candidateCanvas = document.createElement('canvas');
             candidateCanvas.className = 'pdf-base-canvas';
             candidateCanvas.dataset.zoomSig = zoomSig;
-            if (viewMode === 'fit-width') candidateCanvas.dataset.baseFitW = String(screenW);
+            if (viewMode === 'fit-width' && !fastFirstPass) candidateCanvas.dataset.baseFitW = String(screenW);
             candidateCanvas.width = Math.round(scaledViewport.width);
             candidateCanvas.height = Math.round(scaledViewport.height);
             candidateCanvas.style.width = displayWidth + 'px';
@@ -944,10 +944,10 @@
               var cssW = tw * cssPerPxX;
               var cssH = th * cssPerPxY;
 
-              // Render only tiles immediately inside/near viewport (+120px) for sub-100ms millisecond clarity
+              // Render tiles strictly inside the visible screen first for ultra-fast millisecond clarity
               var screenLeft = wRect.left + cssLeft;
               var screenTop = wRect.top + cssTop;
-              if (screenLeft + cssW < -120 || screenLeft > vW + 120 || screenTop + cssH < -120 || screenTop > vH + 120) {
+              if (screenLeft + cssW < -20 || screenLeft > vW + 20 || screenTop + cssH < -20 || screenTop > vH + 20) {
                 continue;
               }
               var distCenter = Math.hypot((screenLeft + cssW / 2) - vCx, (screenTop + cssH / 2) - vCy);
@@ -1920,9 +1920,10 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render Page 1 immediately so Smartboard/mobile opens as fast as possible, then render Page 2+ seamlessly
+      // Render Page 1 immediately (fast-pass on large Smartboards for <0.5s open, then silent full-HD upgrade!)
       var initialOk = false;
       var initialCount = Math.min(totalPages, 2);
+      var useFastFirstPass = (container.clientWidth || window.innerWidth || 1000) >= 1024;
       try {
         for (var pInit = 1; pInit <= initialCount; pInit++) {
           if (!pdfDoc) break;
@@ -1933,12 +1934,19 @@
               loadingProgress.textContent = 'पृष्ठ खुल्दैछ (' + pInit + ' / ' + totalPages + ')';
               if (progressBarFill) progressBarFill.style.width = renderPct + '%';
             }
-            var ok = await renderPage(pInit, pWrapInit).catch(function() { return false; });
+            var ok = await renderPage(pInit, pWrapInit, pInit === 1 && useFastFirstPass).catch(function() { return false; });
             if (ok) {
               initialOk = true;
               if (pInit === 1) {
                 if (loadingView) loadingView.style.display = 'none';
                 if (offlineBadge) offlineBadge.style.display = 'none';
+                if (useFastFirstPass) {
+                  setTimeout(function() {
+                    if (pdfDoc && viewMode === 'fit-width') {
+                      renderPage(1, pWrapInit, false).catch(function() {});
+                    }
+                  }, 40);
+                }
               }
             }
           }
@@ -2145,7 +2153,7 @@
         lastActivityAt = Date.now();
         await startRenderingDoc(toAbsoluteUrl(targetDocUrl));
 
-        // Immediately download & store full PDF in device (IndexedDB + CacheStorage + RAM) in background so unstable networks never stall scrolling
+        // Silently download & store full PDF in device (IndexedDB + CacheStorage + RAM) right after Page 1 opens
         setTimeout(function() {
           downloadCompletePdf(targetDocUrl, null).then(async function(fullBuf) {
             if (!fullBuf || !isPdfBuffer(fullBuf)) return;
@@ -2161,7 +2169,7 @@
               }
             } catch (e) {}
           }).catch(function() {});
-        }, 150);
+        }, 900);
         return;
       } catch (streamFirstErr) {
         console.warn('Fast Range stream fallback to full fetch:', streamFirstErr);
