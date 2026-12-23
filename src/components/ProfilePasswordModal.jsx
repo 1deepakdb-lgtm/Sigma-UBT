@@ -1,20 +1,25 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getAuthHeaders } from '@/lib/clientAuth';
+import { getAuthHeaders, performLogout } from '@/lib/clientAuth';
 
 /**
- * Self-service Profile & Password Reset Button + Modal for Institute & Student accounts.
+ * Self-service Profile, Theme & Password Reset Button/Trigger + Modal for Institute & Student accounts.
  */
 export default function ProfilePasswordButton({
-  variant = 'header', // 'header' | 'drawer'
+  variant = 'header', // 'header' | 'drawer' | 'custom'
   onBeforeOpen = null,
   className = '',
-  style = {}
+  style = {},
+  children = null,
+  isDarkMode = false,
+  onToggleTheme = null,
+  onLogout = null
 }) {
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [localDark, setLocalDark] = useState(isDarkMode);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -24,10 +29,18 @@ export default function ProfilePasswordButton({
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
   useEffect(() => {
+    setLocalDark(isDarkMode);
+  }, [isDarkMode]);
+
+  useEffect(() => {
     if (!open) return;
     let active = true;
     setLoadingProfile(true);
     setStatusMsg({ type: '', text: '' });
+    try {
+      const saved = localStorage.getItem('app_theme') === 'dark';
+      setLocalDark(saved || isDarkMode);
+    } catch (_) {}
     fetch('/api/auth/me', { headers: getAuthHeaders(), cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
@@ -40,7 +53,7 @@ export default function ProfilePasswordButton({
         if (active) setLoadingProfile(false);
       });
     return () => { active = false; };
-  }, [open]);
+  }, [open, isDarkMode]);
 
   const handleOpen = () => {
     if (onBeforeOpen) onBeforeOpen();
@@ -53,6 +66,31 @@ export default function ProfilePasswordButton({
     setNewPassword('');
     setConfirmPassword('');
     setStatusMsg({ type: '', text: '' });
+  };
+
+  const handleThemeSwitch = () => {
+    if (onToggleTheme) {
+      onToggleTheme();
+      setLocalDark((prev) => !prev);
+      return;
+    }
+    const next = localDark ? 'light' : 'dark';
+    setLocalDark(!localDark);
+    try {
+      localStorage.setItem('app_theme', next);
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-theme', next);
+      }
+    } catch (_) {}
+  };
+
+  const handleLogoutClick = () => {
+    handleClose();
+    if (onLogout) {
+      onLogout();
+    } else {
+      performLogout();
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -95,61 +133,84 @@ export default function ProfilePasswordButton({
     }
   };
 
-  const triggerBtn = variant === 'drawer' ? (
-    <button
-      type="button"
-      className={className}
-      onClick={handleOpen}
-      style={{
-        width: '100%',
-        backgroundColor: 'rgba(59, 130, 246, 0.18)',
-        color: '#ffffff',
-        border: '1px solid rgba(96, 165, 250, 0.45)',
-        padding: '11px 12px',
-        borderRadius: '8px',
-        fontWeight: 700,
-        fontSize: '14px',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '8px',
-        marginBottom: '8px',
-        ...style
-      }}
-    >
-      <span>👤</span>
-      <span>Profile & Password</span>
-    </button>
-  ) : (
-    <button
-      type="button"
-      className={className}
-      onClick={handleOpen}
-      title="Profile & Reset Password"
-      style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-        color: '#ffffff',
-        border: '1px solid rgba(255, 255, 255, 0.35)',
-        padding: '6px 12px',
-        borderRadius: '6px',
-        cursor: 'pointer',
-        fontWeight: 700,
-        fontSize: '12.5px',
-        minHeight: '34px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '5px',
-        whiteSpace: 'nowrap',
-        flexShrink: 0,
-        ...style
-      }}
-    >
-      <span>👤</span>
-      <span>Profile</span>
-    </button>
-  );
+  let triggerBtn = null;
+  if (variant === 'custom' && children) {
+    triggerBtn = (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpen}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpen();
+          }
+        }}
+        title="Click to open Profile, Theme & Password Settings"
+        className={className}
+        style={{ cursor: 'pointer', ...style }}
+      >
+        {children}
+      </div>
+    );
+  } else if (variant === 'drawer') {
+    triggerBtn = (
+      <button
+        type="button"
+        onClick={handleOpen}
+        style={{
+          width: '100%',
+          backgroundColor: 'rgba(59, 130, 246, 0.18)',
+          color: '#ffffff',
+          border: '1px solid rgba(96, 165, 250, 0.45)',
+          padding: '11px 12px',
+          borderRadius: '8px',
+          fontWeight: 700,
+          fontSize: '14px',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px',
+          marginBottom: '8px',
+          ...style
+        }}
+      >
+        <span>👤</span>
+        <span>Profile & Settings</span>
+      </button>
+    );
+  } else {
+    triggerBtn = (
+      <button
+        type="button"
+        className={className}
+        onClick={handleOpen}
+        title="Profile & Settings"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.16)',
+          color: '#ffffff',
+          border: '1px solid rgba(255, 255, 255, 0.35)',
+          padding: '6px 12px',
+          borderRadius: '6px',
+          cursor: 'pointer',
+          fontWeight: 700,
+          fontSize: '12.5px',
+          minHeight: '34px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '5px',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
+          ...style
+        }}
+      >
+        <span>👤</span>
+        <span>Profile</span>
+      </button>
+    );
+  }
 
   return (
     <>
@@ -174,25 +235,27 @@ export default function ProfilePasswordButton({
             style={{
               width: '100%',
               maxWidth: '420px',
-              backgroundColor: '#ffffff',
-              color: '#0f172a',
+              maxHeight: '92vh',
+              overflowY: 'auto',
+              backgroundColor: localDark ? '#0f172a' : '#ffffff',
+              color: localDark ? '#f8fafc' : '#0f172a',
+              border: localDark ? '1px solid #1e293b' : 'none',
               borderRadius: '14px',
-              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.35)',
-              overflow: 'hidden',
+              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.45)',
               fontFamily: 'inherit'
             }}
           >
             <div style={{
               background: 'linear-gradient(135deg, #003b73 0%, #1d4ed8 100%)',
               color: '#ffffff',
-              padding: '16px 20px',
+              padding: '15px 18px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '15.5px' }}>
                 <span>👤</span>
-                <span>My Profile & Password Reset</span>
+                <span>My Profile & Settings</span>
               </div>
               <button
                 type="button"
@@ -213,18 +276,19 @@ export default function ProfilePasswordButton({
               </button>
             </div>
 
-            <div style={{ padding: '18px 20px' }}>
+            <div style={{ padding: '16px 18px' }}>
+              {/* Profile Details */}
               <div style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
+                backgroundColor: localDark ? '#1e293b' : '#f8fafc',
+                border: localDark ? '1px solid #334155' : '1px solid #e2e8f0',
                 borderRadius: '10px',
-                padding: '12px 14px',
-                marginBottom: '16px',
+                padding: '11px 14px',
+                marginBottom: '12px',
                 fontSize: '13px',
                 lineHeight: 1.6
               }}>
                 {loadingProfile && !profile ? (
-                  <div style={{ color: '#64748b' }}>Loading profile...</div>
+                  <div style={{ color: '#94a3b8' }}>Loading profile...</div>
                 ) : (
                   <>
                     <div><strong>Name:</strong> {profile?.name || 'User'}</div>
@@ -240,8 +304,41 @@ export default function ProfilePasswordButton({
                 )}
               </div>
 
-              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
-                <div style={{ fontWeight: 800, fontSize: '14px', color: '#1e293b' }}>
+              {/* Theme Switcher inside Profile */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: localDark ? '#1e293b' : '#f8fafc',
+                border: localDark ? '1px solid #334155' : '1px solid #e2e8f0',
+                borderRadius: '10px',
+                padding: '10px 14px',
+                marginBottom: '14px'
+              }}>
+                <div style={{ fontSize: '13px', fontWeight: 700 }}>
+                  {localDark ? '🌙 Dark Theme' : '☀️ Light Theme'}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleThemeSwitch}
+                  style={{
+                    backgroundColor: localDark ? '#3b82f6' : '#0f172a',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '6px 12px',
+                    borderRadius: '7px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {localDark ? 'Switch to Light' : 'Switch to Dark'}
+                </button>
+              </div>
+
+              {/* Password Reset Form */}
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ fontWeight: 800, fontSize: '13.5px' }}>
                   Reset Login Password
                 </div>
 
@@ -252,10 +349,10 @@ export default function ProfilePasswordButton({
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '10px 12px',
+                    padding: '9px 12px',
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
-                    fontSize: '13.5px',
+                    fontSize: '13px',
                     boxSizing: 'border-box'
                   }}
                 />
@@ -267,10 +364,10 @@ export default function ProfilePasswordButton({
                   onChange={(e) => setNewPassword(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '10px 12px',
+                    padding: '9px 12px',
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
-                    fontSize: '13.5px',
+                    fontSize: '13px',
                     boxSizing: 'border-box'
                   }}
                 />
@@ -282,15 +379,15 @@ export default function ProfilePasswordButton({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   style={{
                     width: '100%',
-                    padding: '10px 12px',
+                    padding: '9px 12px',
                     borderRadius: '8px',
                     border: '1.5px solid #cbd5e1',
-                    fontSize: '13.5px',
+                    fontSize: '13px',
                     boxSizing: 'border-box'
                   }}
                 />
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: '#475569', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: localDark ? '#cbd5e1' : '#475569', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={showPass}
@@ -312,24 +409,7 @@ export default function ProfilePasswordButton({
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    style={{
-                      flex: 1,
-                      padding: '10px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      backgroundColor: '#f8fafc',
-                      color: '#334155',
-                      fontWeight: 700,
-                      fontSize: '13.5px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Close
-                  </button>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '2px' }}>
                   <button
                     type="submit"
                     disabled={saving}
@@ -346,6 +426,23 @@ export default function ProfilePasswordButton({
                     }}
                   >
                     {saving ? 'Updating...' : 'Update Password'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogoutClick}
+                    style={{
+                      flex: 1,
+                      padding: '10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#ef4444',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: '13.5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Logout
                   </button>
                 </div>
               </form>

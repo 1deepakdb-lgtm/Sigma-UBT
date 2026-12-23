@@ -295,11 +295,18 @@ nav button:active:not(:disabled),
 header button:active:not(:disabled),
 .student-nav-links button:active:not(:disabled),
 .institute-nav-links button:active:not(:disabled),
+.student-desktop-tabs button:active:not(:disabled),
+.institute-desktop-tabs button:active:not(:disabled),
 .student-bottom-nav button:active:not(:disabled),
 .institute-bottom-nav button:active:not(:disabled),
 .navbar-bottom-nav button:active:not(:disabled),
 .desktop-nav-links button:active:not(:disabled) {
   transform: none !important;
+}
+
+/* Crisp cross-platform font & emoji rendering on both macOS and Windows */
+body, button, input, select, textarea {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
 }
 
 /* Global Dark Theme Support */

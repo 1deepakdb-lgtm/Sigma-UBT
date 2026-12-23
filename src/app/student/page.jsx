@@ -2110,21 +2110,29 @@ const StudentDashboard = () => {
 
       {/* Top Navbar */}
       <div style={topNavStyle} className="unified-app-top-header">
-        <div className="student-nav-brand" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minWidth: "150px", maxWidth: "220px", marginRight: "16px" }}>
-          {logoWatermark && (
-            <img src={logoWatermark} alt="Institute Logo" style={{ height: "28px", borderRadius: "4px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }} />
-          )}
-          <div style={{ overflow: "hidden" }}>
-            <div suppressHydrationWarning={true} style={{ fontSize: "14px", fontWeight: "800", color: "#ffffff", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", letterSpacing: "0.2px", lineHeight: "1.2" }}>
-              {studentName || "Student"}
-            </div>
-            {studentInstitute && (
-              <div suppressHydrationWarning={true} style={{ fontSize: "11px", color: "#93c5fd", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", minHeight: "14px", lineHeight: "1.2" }}>
-                {studentInstitute}
-              </div>
+        <ProfilePasswordButton
+          variant="custom"
+          isDarkMode={isDarkMode}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
+          style={{ marginRight: "10px", flexShrink: 0 }}
+        >
+          <div className="student-nav-brand" style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minWidth: "130px", maxWidth: "210px" }}>
+            {logoWatermark && (
+              <img src={logoWatermark} alt="Institute Logo" style={{ height: "30px", width: "30px", objectFit: "contain", borderRadius: "6px", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }} />
             )}
+            <div style={{ overflow: "hidden" }}>
+              <div suppressHydrationWarning={true} style={{ fontSize: "14px", fontWeight: "800", color: "#ffffff", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", letterSpacing: "0.2px", lineHeight: "1.2" }}>
+                {studentName || "Student"}
+              </div>
+              {studentInstitute && (
+                <div suppressHydrationWarning={true} style={{ fontSize: "11px", color: "#93c5fd", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden", minHeight: "14px", lineHeight: "1.2" }}>
+                  {studentInstitute}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </ProfilePasswordButton>
 
         {/* Desktop Tabs (Visible on screens > 768px, aligned to the RIGHT) */}
         <div
@@ -2183,44 +2191,12 @@ const StudentDashboard = () => {
           <button onClick={() => setActiveTab("about")} style={getNavBtnStyle("about")}>About Us</button>
         </div>
 
-        {/* Dark / Light Theme Toggle Button in Menu Bar */}
-        <button
-          type="button"
-          className="student-theme-toggle"
-          onClick={toggleTheme}
-          title={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
-          aria-label={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "5px",
-            height: "36px",
-            padding: "0 10px",
-            borderRadius: "8px",
-            backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.22)",
-            border: "1px solid rgba(255, 255, 255, 0.35)",
-            color: "#ffffff",
-            cursor: "pointer",
-            fontSize: "12.5px",
-            fontWeight: "700",
-            flexShrink: 0,
-            transition: "all 0.2s ease"
-          }}
-        >
-          <span style={{ fontSize: "15px" }}>{isDarkMode ? "🌙" : "☀️"}</span>
-          <span className="student-theme-btn-text" style={{ fontSize: "12px", letterSpacing: "0.2px" }}>
-            {isDarkMode ? "Dark" : "Light"}
-          </span>
-        </button>
-
-        {/* Profile & Desktop Logout Button */}
-        <ProfilePasswordButton className="student-desktop-logout" style={{ marginLeft: "6px" }} />
+        {/* Desktop Logout Button */}
         <button
           className="student-desktop-logout"
           onClick={handleLogout}
           style={{
-            marginLeft: "6px",
+            marginLeft: "8px",
             backgroundColor: "#dc2626",
             color: "#ffffff",
             border: "none",

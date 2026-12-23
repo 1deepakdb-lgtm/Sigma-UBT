@@ -1805,21 +1805,29 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
 
       <div style={topNavStyle} className={`institute-top-nav ${showLandscapeBars ? "revealed" : ""}`}>
         <div style={navInnerStyle} className="institute-nav-inner">
-          <div style={navLeftSlotStyle} className="institute-nav-left">
-            {logoWatermark && (
-              <img
-                src={logoWatermark}
-                alt={instituteName || "Institute"}
-                style={{ width: "72px", height: "72px", minWidth: "72px", minHeight: "72px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
-              />
-            )}
-            <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
-            {userRole === "staff" && (
-              <span style={{ fontSize: "11px", backgroundColor: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "bold", flexShrink: 0, whiteSpace: "nowrap" }}>
-                👤 Staff Cashier
-              </span>
-            )}
-          </div>
+          <ProfilePasswordButton
+            variant="custom"
+            isDarkMode={isDarkMode}
+            onToggleTheme={toggleTheme}
+            onLogout={handleLogout}
+            style={{ flexShrink: 0 }}
+          >
+            <div style={navLeftSlotStyle} className="institute-nav-left">
+              {logoWatermark && (
+                <img
+                  src={logoWatermark}
+                  alt={instituteName || "Institute"}
+                  style={{ width: "44px", height: "44px", minWidth: "44px", minHeight: "44px", borderRadius: "50%", objectFit: "cover", backgroundColor: "#ffffff", padding: "2px", flexShrink: 0 }}
+                />
+              )}
+              <span suppressHydrationWarning={true}>{instituteName || "Institute"}</span>
+              {userRole === "staff" && (
+                <span style={{ fontSize: "11px", backgroundColor: "#10b981", color: "white", padding: "2px 8px", borderRadius: "10px", fontWeight: "bold", flexShrink: 0, whiteSpace: "nowrap" }}>
+                  👤 Staff Cashier
+                </span>
+              )}
+            </div>
+          </ProfilePasswordButton>
 
           <div style={menuContainerStyle} className="institute-desktop-tabs">
             <button onClick={() => handleTabChange("dashboard")} style={getNavBtnStyle("dashboard")}>
@@ -1854,38 +1862,6 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
           </div>
 
           <div style={navRightSlotStyle} className="institute-desktop-logout">
-            {/* Dark / Light Theme Toggle Button in Header */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
-              aria-label={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "5px",
-                height: "36px",
-                padding: "0 10px",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.22)",
-                border: "1px solid rgba(255, 255, 255, 0.35)",
-                color: "#ffffff",
-                cursor: "pointer",
-                fontSize: "12.5px",
-                fontWeight: "700",
-                flexShrink: 0,
-                marginRight: "6px",
-                transition: "all 0.2s ease"
-              }}
-            >
-              <span style={{ fontSize: "15px" }}>{isDarkMode ? "🌙" : "☀️"}</span>
-              <span className="institute-theme-btn-text" style={{ fontSize: "12px", letterSpacing: "0.2px" }}>
-                {isDarkMode ? "Dark" : "Light"}
-              </span>
-            </button>
-
-            <ProfilePasswordButton style={{ marginRight: "6px", height: "36px" }} />
             <button
               onClick={handleLogout}
               style={{
