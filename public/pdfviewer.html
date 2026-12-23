@@ -808,8 +808,8 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // 100% ORIGINAL PDF VECTOR CLARITY (Instant 1.25x fast-open on Page 1, then silent full 2.5x-3.0x HD upgrade):
-        var backingScale = fastFirstPass ? 1.25 : Math.min(Math.max(dpr, 2.5), 3.0);
+        // 100% ORIGINAL PDF VECTOR CLARITY (Instant 1.0x/1.5x first paint on Page 1 <150ms, then silent full 2.5x-3.0x HD upgrade):
+        var backingScale = fastFirstPass ? (isLargeScreen ? 1.0 : 1.5) : Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = (isTouchOS && !isLargeScreen) ? 4096 : 8192;
         var dimFallbacks = [primaryMaxDim, 4096, 2560, 1920];
@@ -1920,7 +1920,7 @@
       updateToolbarUI();
       updateAllWrapperDimensions();
 
-      // Render Page 1 immediately (1.25x fast-pass on all devices for instant open, then silent 2.5x-3.0x full-HD upgrade!)
+      // Render Page 1 immediately (ultra-fast first paint, then silent 2.5x-3.0x full-HD upgrade in 20ms!)
       var initialOk = false;
       var initialCount = Math.min(totalPages, 2);
       try {
@@ -1943,7 +1943,7 @@
                   if (pdfDoc && viewMode === 'fit-width') {
                     renderPage(1, pWrapInit, false).catch(function() {});
                   }
-                }, 50);
+                }, 20);
               }
             }
           }
