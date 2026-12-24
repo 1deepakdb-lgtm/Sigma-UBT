@@ -2285,12 +2285,48 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [editingExpense, selectedInvoice, showProfileModal, showFeeConfigModal, showScriptModal, showStaffModal, showStockModal, showExpenseModal, showPinModal, showChangePinModal, showStaffResetModal]);
 
-  // Compute next bill number
-  const getNextBillNumber = () => {
-    const count = bills.length + 1;
+  // Compute next bill number continuing in order from the previous last entered/created order
+  const getNextBillNumber = (billsList = bills) => {
     const now = new Date();
     const prefix = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-    return `BILL-${prefix}-${String(count).padStart(4, "0")}`;
+    const list = Array.isArray(billsList) ? billsList : [];
+    const existingSet = new Set(list.map(b => String(b?.billNumber || "").trim()).filter(Boolean));
+
+    // Find the latest order (most recent createdAt, or first item in list)
+    let lastBillNo = "";
+    if (list.length > 0) {
+      const sorted = [...list].sort((a, b) => {
+        const ta = new Date(a?.createdAt || 0).getTime();
+        const tb = new Date(b?.createdAt || 0).getTime();
+        return tb - ta;
+      });
+      lastBillNo = String(sorted[0]?.billNumber || "").trim();
+    }
+
+    const match = lastBillNo.match(/^(.*?)(\d+)$/);
+    if (match) {
+      const head = match[1];
+      const numStr = match[2];
+      let nextNum = Number(numStr) + 1;
+      let candidate = `${head}${String(nextNum).padStart(numStr.length, "0")}`;
+      while (existingSet.has(candidate)) {
+        nextNum++;
+        candidate = `${head}${String(nextNum).padStart(numStr.length, "0")}`;
+      }
+      return candidate;
+    }
+
+    const maxSeq = list.reduce((mx, b) => {
+      const m = String(b.billNumber || "").match(/(\d+)$/);
+      return m ? Math.max(mx, Number(m[1])) : mx;
+    }, 0);
+    let nextSeq = Math.max(maxSeq, Math.max(0, (Number(startingBillNo) || 1) - 1)) + 1;
+    let candidate = `BILL-${prefix}-${String(nextSeq).padStart(4, "0")}`;
+    while (existingSet.has(candidate)) {
+      nextSeq++;
+      candidate = `BILL-${prefix}-${String(nextSeq).padStart(4, "0")}`;
+    }
+    return candidate;
   };
 
   // Helper to normalize Nepali 10-digit mobile number
@@ -2477,7 +2513,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       return {
         ...prev,
         grossFee: gross,
-        discountPercent: Math.round(discPct * 100) / 100,
+        discountPercent: Math.round(discPct * 10000) / 10000,
         discountAmount: discAmt,
         totalFee: finalTotal,
         paidAmount: nextPaid
@@ -2639,7 +2675,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   };
 
   // Reset bill form helper with package fee defaults
-  const resetBillForm = () => {
+  const resetBillForm = (billsList = bills) => {
     const rnd = getRandomClassTime();
     const defCourse = defaultCourse;
     const defPkg = (feeConfig && feeConfig.courseFees?.[defCourse]?.defaultPackage) || (feeConfig && feeConfig.defaultPackage) || "Full course";
@@ -2661,7 +2697,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       classTime: rnd.time,
       classTimePeriod: rnd.period,
       materials: [...defaultMaterials],
-      preparedBy: getCurrentBillingOperatorLabel()
+      preparedBy: getCurrentBillingOperatorLabel(),
+      manualBillNumber: getNextBillNumber(billsList)
     };
   };
 
@@ -3098,7 +3135,12 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
       ? (/am|pm/i.test(trimmedClassTime) ? trimmedClassTime : (form.classTimePeriod ? `${trimmedClassTime} ${form.classTimePeriod}` : trimmedClassTime))
       : "";
 
+    const nextBillNoInput = (form.manualBillNumber && form.manualBillNumber.trim())
+      || form.existingBillNumber
+      || getNextBillNumber();
+
     const payload = {
+      billNumber: nextBillNoInput,
       date: form.date || new Date().toISOString().split('T')[0],
       studentName: (form.studentName || "").trim(),
       address: (form.address || "").trim(),
@@ -3205,7 +3247,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
     setBills(optimisticList);
     setSelectedInvoice(optimisticBill);
     setShowBillModal(false);
-    setForm(resetBillForm());
+    setForm(resetBillForm(optimisticList));
     setDiscountUserEdited(false);
     setShowBillSuccessModal(true);
 
@@ -3918,7 +3960,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
   });
 
   return (
-    <div className="billing-copy-allowed" style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible", userSelect: "text", WebkitUserSelect: "text" }}>
+    <div className="billing-copy-allowed" onContextMenu={(e) => e.stopPropagation()} style={{ paddingBottom: "140px", width: "100%", minHeight: "100%", overflowY: "visible", userSelect: "text", WebkitUserSelect: "text" }}>
       {/* Print CSS - Strictly renders the clean Bill Pad layout or Expense Sheet fixed to Letter size */}
       <style dangerouslySetInnerHTML={{
         __html: `
@@ -7807,28 +7849,30 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                             type="number"
                             min="0"
                             max={discountMode === "pct" ? "100" : (form.grossFee || "999999")}
+                            step="any"
                             placeholder="0"
                             readOnly={billingRole !== "admin"}
                             disabled={billingRole !== "admin"}
                             tabIndex={billingRole === "admin" ? 0 : -1}
                             value={
                               discountMode === "amt"
-                                ? (form.discountAmount == 0 ? '' : form.discountAmount)
-                                : (form.discountPercent == 0 ? '' : form.discountPercent)
+                                ? (form.discountAmount === 0 || form.discountAmount === "" ? '' : form.discountAmount)
+                                : (form.discountPercent === 0 || form.discountPercent === "" ? '' : form.discountPercent)
                             }
                             onChange={(e) => {
                               if (billingRole !== "admin") return;
-                              const raw = e.target.value === "" ? 0 : Number(e.target.value);
+                              const rawStr = e.target.value;
+                              const raw = rawStr === "" ? 0 : Number(rawStr);
                               if (isNaN(raw) || raw < 0) return;
                               setDiscountUserEdited(true);
                               setForm(prev => {
                                 const gross = Math.max(0, Number(prev.grossFee) || 0);
                                 if (discountMode === "amt") {
                                   const discAmt = gross > 0 ? Math.min(gross, raw) : raw;
-                                  const discPct = gross > 0 ? Math.round((discAmt / gross) * 10000) / 100 : 0;
+                                  const discPct = gross > 0 ? Math.round((discAmt / gross) * 1000000) / 10000 : 0;
                                   return {
                                     ...prev,
-                                    discountAmount: discAmt,
+                                    discountAmount: rawStr === "" ? 0 : discAmt,
                                     discountPercent: discPct,
                                     totalFee: Math.max(0, gross - discAmt)
                                   };
@@ -7837,7 +7881,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                                   const discAmt = Math.round(gross * (discPct / 100));
                                   return {
                                     ...prev,
-                                    discountPercent: discPct,
+                                    discountPercent: rawStr === "" ? 0 : (raw > 100 ? 100 : rawStr),
                                     discountAmount: discAmt,
                                     totalFee: Math.max(0, gross - discAmt)
                                   };

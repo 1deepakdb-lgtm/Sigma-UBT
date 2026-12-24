@@ -361,11 +361,57 @@ export async function POST(req) {
     }
 
     const datePrefix = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-    let nextNum = (await prisma.billRecord.count()) + 1;
-    let generatedBillNumber = `BILL-${datePrefix}-${String(nextNum).padStart(4, '0')}`;
-    while (await prisma.billRecord.findUnique({ where: { billNumber: generatedBillNumber } })) {
-      nextNum++;
-      generatedBillNumber = `BILL-${datePrefix}-${String(nextNum).padStart(4, '0')}`;
+    const requestedBillNo = typeof data.billNumber === 'string' ? data.billNumber.trim() : '';
+
+    const incrementBillNo = (baseStr) => {
+      const m = String(baseStr || '').match(/^(.*?)(\d+)$/);
+      if (m) {
+        const nextVal = Number(m[2]) + 1;
+        return `${m[1]}${String(nextVal).padStart(m[2].length, '0')}`;
+      }
+      return null;
+    };
+
+    let generatedBillNumber = '';
+    if (requestedBillNo) {
+      generatedBillNumber = requestedBillNo;
+      while (await prisma.billRecord.findUnique({ where: { billNumber: generatedBillNumber } })) {
+        const inc = incrementBillNo(generatedBillNumber);
+        if (inc) {
+          generatedBillNumber = inc;
+        } else {
+          generatedBillNumber = `${requestedBillNo}-${Date.now().toString().slice(-4)}`;
+          break;
+        }
+      }
+    } else {
+      const lastOrder = await prisma.billRecord.findFirst({
+        where: { instituteId },
+        orderBy: { createdAt: 'desc' },
+        select: { billNumber: true }
+      });
+      const incFromLast = lastOrder?.billNumber ? incrementBillNo(lastOrder.billNumber) : null;
+      if (incFromLast) {
+        generatedBillNumber = incFromLast;
+      } else {
+        const existingBillNumbers = await prisma.billRecord.findMany({
+          select: { billNumber: true }
+        });
+        const maxSeq = existingBillNumbers.reduce((mx, row) => {
+          const m = String(row.billNumber || '').match(/(\d+)$/);
+          return m ? Math.max(mx, Number(m[1])) : mx;
+        }, 0);
+        generatedBillNumber = `BILL-${datePrefix}-${String(maxSeq + 1).padStart(4, '0')}`;
+      }
+      while (await prisma.billRecord.findUnique({ where: { billNumber: generatedBillNumber } })) {
+        const inc = incrementBillNo(generatedBillNumber);
+        if (inc) {
+          generatedBillNumber = inc;
+        } else {
+          const fallbackSeq = Math.floor(Math.random() * 9000) + 1000;
+          generatedBillNumber = `BILL-${datePrefix}-${fallbackSeq}`;
+        }
+      }
     }
 
     const parsedGross = Number(grossFee) || Number(totalFee);
