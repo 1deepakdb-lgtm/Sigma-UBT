@@ -6958,6 +6958,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       value={form.studentName}
                       readOnly={form.isExistingStudent && !form.isEditingExistingBill}
                       onKeyDown={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.altKey) return;
                         if (/[0-9]/.test(e.key)) {
                           e.preventDefault();
                         }
@@ -7005,7 +7006,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         value={form.contactNumber}
                         readOnly={form.isExistingStudent && !form.isEditingExistingBill}
                         onKeyDown={(e) => {
-                          if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) return;
+                          if (e.ctrlKey || e.metaKey || e.altKey) return;
+                          if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'].includes(e.key)) return;
                           if (!/[0-9]/.test(e.key)) {
                             e.preventDefault();
                           }
@@ -7044,6 +7046,7 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       value={form.parentName || ""}
                       readOnly={form.isExistingStudent && !form.isEditingExistingBill}
                       onKeyDown={(e) => {
+                        if (e.ctrlKey || e.metaKey || e.altKey) return;
                         if (/[0-9]/.test(e.key)) {
                           e.preventDefault();
                         }
@@ -7090,7 +7093,8 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                         value={form.parentNumber}
                         readOnly={form.isExistingStudent && !form.isEditingExistingBill}
                         onKeyDown={(e) => {
-                          if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) return;
+                          if (e.ctrlKey || e.metaKey || e.altKey) return;
+                          if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'].includes(e.key)) return;
                           if (!/[0-9]/.test(e.key)) {
                             e.preventDefault();
                           }
