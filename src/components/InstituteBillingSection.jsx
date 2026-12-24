@@ -7001,7 +7001,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       <input
                         type="tel"
                         required
-                        maxLength={10}
                         placeholder="98XXXXXXXX"
                         value={form.contactNumber}
                         readOnly={form.isExistingStudent && !form.isEditingExistingBill}
@@ -7010,6 +7009,18 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'].includes(e.key)) return;
                           if (!/[0-9]/.test(e.key)) {
                             e.preventDefault();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          if (form.isExistingStudent && !form.isEditingExistingBill) return;
+                          const pasted = e.clipboardData?.getData('text') || '';
+                          const clean = normalizeNepaliMobile(pasted);
+                          if (clean) {
+                            e.preventDefault();
+                            setForm(prev => ({ ...prev, contactNumber: clean }));
+                            if (clean.length === 10 && !form.isEditingExistingBill) {
+                              handleWhatsAppLookup(clean);
+                            }
                           }
                         }}
                         onChange={(e) => {
@@ -7088,7 +7099,6 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                       </span>
                       <input
                         type="tel"
-                        maxLength={10}
                         placeholder="98XXXXXXXX"
                         value={form.parentNumber}
                         readOnly={form.isExistingStudent && !form.isEditingExistingBill}
@@ -7097,6 +7107,15 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
                           if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'].includes(e.key)) return;
                           if (!/[0-9]/.test(e.key)) {
                             e.preventDefault();
+                          }
+                        }}
+                        onPaste={(e) => {
+                          if (form.isExistingStudent && !form.isEditingExistingBill) return;
+                          const pasted = e.clipboardData?.getData('text') || '';
+                          const clean = normalizeNepaliMobile(pasted);
+                          if (clean) {
+                            e.preventDefault();
+                            setForm(prev => ({ ...prev, parentNumber: clean }));
                           }
                         }}
                         onChange={(e) => {
