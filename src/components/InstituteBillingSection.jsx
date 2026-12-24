@@ -4093,6 +4093,9 @@ export default function InstituteBillingSection({ instituteName, userRole, instI
         .billing-copy-allowed, .billing-copy-allowed * {
           user-select: text !important;
           -webkit-user-select: text !important;
+          -moz-user-select: text !important;
+          -ms-user-select: text !important;
+          -webkit-touch-callout: default !important;
         }
         .paid-amount-red-input::placeholder {
           color: rgba(255, 255, 255, 0.85) !important;

@@ -1646,7 +1646,7 @@ Login Portal: ${typeof window !== "undefined" ? window.location.origin : ""}
   }
 
   return (
-    <div style={containerStyle} onContextMenu={(e) => { if (!e.target?.closest?.(".billing-copy-allowed")) e.preventDefault(); }} suppressHydrationWarning={true}>
+    <div style={containerStyle} onContextMenu={(e) => { if (activeTab !== "billing" && !e.target?.closest?.(".billing-copy-allowed")) e.preventDefault(); }} suppressHydrationWarning={true}>
       <style dangerouslySetInnerHTML={{
         __html: `
         html {
