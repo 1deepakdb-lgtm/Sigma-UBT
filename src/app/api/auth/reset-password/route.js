@@ -70,14 +70,18 @@ function sendSmtpTls({ host, port = 465, user, pass, from, to, subject, html }) 
 
     const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 
+    const safeHtml = String(html || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
+    const msgId = `<reset-${Date.now()}-${Math.random().toString(36).slice(2)}@examjk.com>`;
     const msgData = [
+      `Date: ${new Date().toUTCString()}`,
+      `Message-ID: ${msgId}`,
       `From: "ExamJK Security" <${from}>`,
       `To: <${to}>`,
       `Subject: ${subject}`,
       `MIME-Version: 1.0`,
       `Content-Type: text/html; charset=UTF-8`,
       ``,
-      html,
+      safeHtml,
       `.`
     ].join('\r\n');
 
