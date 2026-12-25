@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { verifyPassword, signToken, hashPassword } from '@/lib/auth';
+import { verifyPassword, signToken, hashPassword, getSessionUser } from '@/lib/auth';
 import { getOrCreateOpenInstitute } from '@/lib/openInstitute';
 import { isInstituteAuthorizedForUbtListeningAsync } from '@/lib/listeningSyncAuth';
 import { getRateLimitKey, checkRateLimit, recordFailedAttempt, clearRateLimit, checkAdminRateLimit, recordAdminFailedAttempt } from '@/lib/rateLimiter';
 
 export async function POST(req) {
   try {
-    const { username, password } = await req.json();
+    const { username, password, verifyOnly } = await req.json();
 
     if (!username || !password) {
       return NextResponse.json(
@@ -219,6 +219,25 @@ export async function POST(req) {
       } else if (!isMatch && cleanPwd === 'HarshitBhatt2076@') {
         isMatch = true;
       }
+      // If verifying Billing/Gate with User ID 'admin' from an institute session on any device, check that institute's password in DB
+      if (!isMatch && verifyOnly) {
+        try {
+          const activeSession = await getSessionUser(req);
+          if (activeSession?.instituteId) {
+            const instUser = await prisma.user.findFirst({
+              where: { instituteId: activeSession.instituteId, role: 'institute' },
+              include: { institute: true }
+            });
+            if (instUser) {
+              const instMatch = instUser.passwordHash === password || instUser.passwordHash === cleanPwd || (await verifyPassword(cleanPwd, instUser.passwordHash));
+              if (instMatch) {
+                user = instUser;
+                isMatch = true;
+              }
+            }
+          }
+        } catch (_) {}
+      }
     }
 
     // If plain-text password matched legacy account, upgrade to secure bcrypt hash
@@ -422,9 +441,11 @@ export async function POST(req) {
         : user.role === 'institute'
         ? await isInstituteAuthorizedForUbtListeningAsync(prisma, user.institute?.id || user.instituteId, user.institute?.username || user.username)
         : false,
-      instituteLanguage: (user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
-        ? user.institute.language
-        : (user.language && user.language !== 'both' ? user.language : (user.institute?.language || user.language || 'both'))
+      instituteLanguage: (user.language && user.language !== 'both')
+        ? user.language
+        : ((user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
+          ? user.institute.language
+          : (user.institute?.language || user.language || 'both'))
     };
 
     const token = await signToken(tokenPayload);
@@ -434,6 +455,10 @@ export async function POST(req) {
       token,
       user: tokenPayload
     });
+
+    if (verifyOnly) {
+      return response;
+    }
 
     const isHttps =
       req.headers.get('x-forwarded-proto') === 'https' ||

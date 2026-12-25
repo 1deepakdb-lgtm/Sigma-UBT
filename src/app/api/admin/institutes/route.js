@@ -94,11 +94,23 @@ export async function POST(req) {
     } = await req.json();
 
     const cleanName = String(name || '').trim();
-    const cleanUsername = String(username || '').trim().toLowerCase();
+    const rawUsername = String(username || '').trim();
+    const isGmailId = /^[^\s@]+@gmail\.com$/i.test(rawUsername);
+    const phoneDigits = rawUsername.replace(/[^0-9]/g, '');
+    const isPhoneId = !rawUsername.includes('@') && !/[a-zA-Z]/.test(rawUsername) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
 
-    if (!cleanName || !cleanUsername || !password) {
+    if (!cleanName || !rawUsername || !password) {
       return NextResponse.json({ error: 'Name, username and password are required' }, { status: 400 });
     }
+
+    if (!isGmailId && !isPhoneId) {
+      return NextResponse.json(
+        { error: 'Institute Login ID must be a valid Gmail address (e.g. institute@gmail.com) or a phone number.' },
+        { status: 400 }
+      );
+    }
+
+    const cleanUsername = isGmailId ? rawUsername.toLowerCase() : (phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits);
 
     // Case-insensitive lookup for existing User and Institute records matching this ID
     const allUsers = await prisma.user.findMany({
@@ -178,6 +190,7 @@ export async function POST(req) {
         where: { id: primaryUser.id },
         data: {
           username: cleanUsername,
+          phone: isPhoneId ? cleanUsername : null,
           passwordHash,
           role: 'institute',
           name: cleanName,
@@ -190,6 +203,7 @@ export async function POST(req) {
       await prisma.user.create({
         data: {
           username: cleanUsername,
+          phone: isPhoneId ? cleanUsername : null,
           passwordHash,
           role: 'institute',
           name: cleanName,

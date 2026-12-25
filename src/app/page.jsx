@@ -319,7 +319,12 @@ export default function LoginPage() {
     }
 
     if (!regIdentifier.trim()) {
-      setError("Please enter your mobile number or email.");
+      setError("Please enter your Gmail address.");
+      return;
+    }
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(regIdentifier.trim())) {
+      setError("Please enter a valid Gmail address (e.g. example@gmail.com) as your User ID.");
       return;
     }
 
@@ -430,10 +435,10 @@ export default function LoginPage() {
       if (data.email) {
         setResetEmailInput(data.email);
       }
-      if (data.hasWhatsApp) {
-        setResetChannel("whatsapp");
-      } else if (data.hasEmail) {
+      if (data.hasEmail) {
         setResetChannel("email");
+      } else if (data.hasWhatsApp) {
+        setResetChannel("whatsapp");
       }
       setResetCodeInput("");
       setResetStep(2);
@@ -477,6 +482,9 @@ export default function LoginPage() {
         return;
       }
 
+      if (data.resetToken) {
+        setResetAccountInfo(prev => prev ? { ...prev, resetToken: data.resetToken } : prev);
+      }
       setCodeSent(true);
       setResendTimer(60);
       setSentNotice(data.message || (chosen === "whatsapp" ? "Verification code sent to WhatsApp!" : "Verification code sent to Email!"));
@@ -1040,12 +1048,12 @@ export default function LoginPage() {
 
             <div style={{ textAlign: "left", marginBottom: "5px" }}>
               <label style={{ fontSize: "12.5px", fontWeight: "700", color: "#334155" }}>
-                Mobile Number or Email:
+                Gmail Address (User ID):
               </label>
             </div>
             <input
-              type="text"
-              placeholder="e.g. 9812345678 or student@gmail.com"
+              type="email"
+              placeholder="e.g. student@gmail.com"
               value={regIdentifier}
               onChange={(e) => setRegIdentifier(e.target.value)}
               style={inputStyle}

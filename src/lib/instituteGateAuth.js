@@ -87,7 +87,7 @@ export async function verifySharedGateCredentials(enteredUserId, enteredPassword
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: uid, password: pwd })
+      body: JSON.stringify({ username: uid, password: pwd, verifyOnly: true })
     });
     const data = await res.json();
     if (res.ok && data.user) {

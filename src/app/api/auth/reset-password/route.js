@@ -267,6 +267,18 @@ export async function POST(req) {
       }
 
       const chosenChannel = channel === 'email' ? 'email' : 'whatsapp';
+      // Always regenerate a fresh 6-digit verification code on each send/resend
+      const freshCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const updatedResetToken = await signToken({
+        purpose: 'password_reset',
+        userId: payload.userId,
+        username: payload.username,
+        role: payload.role,
+        code: freshCode,
+        phone: payload.phone || '',
+        email: payload.email || '',
+        name: payload.name || payload.username
+      });
 
       // ── CHANNEL A: WHATSAPP DISPATCH ──
       if (chosenChannel === 'whatsapp') {
@@ -279,10 +291,10 @@ export async function POST(req) {
           }, { status: 400 });
         }
 
-        const waMessage = `🔐 *ExamJK Password Reset Code*: *${payload.code}*\n\nHello *${payload.name || payload.username}*,\nYour 6-digit verification code to reset your ExamJK account password is:\n\n👉 *${payload.code}*\n\n⏱️ This code is valid for 15 minutes. Do not share this code with anyone.\n\n🌐 https://examjk.com`;
+        const waMessage = `🔐 *ExamJK Password Reset Code*: *${freshCode}*\n\nHello *${payload.name || payload.username}*,\nYour 6-digit verification code to reset your ExamJK account password is:\n\n👉 *${freshCode}*\n\n⏱️ This code is valid for 15 minutes. Do not share this code with anyone.\n\n🌐 https://examjk.com`;
 
         const whatsappUrl = `https://api.whatsapp.com/send?phone=${waNumber}&text=${encodeURIComponent(waMessage)}`;
-        const supportWhatsappUrl = `https://wa.me/9779768444902?text=${encodeURIComponent(`Hello ExamJK Support, please verify password reset for @${payload.username} (Code: ${payload.code})`)}`;
+        const supportWhatsappUrl = `https://wa.me/9779768444902?text=${encodeURIComponent(`Hello ExamJK Support, please verify password reset for @${payload.username} (Code: ${freshCode})`)}`;
 
         return NextResponse.json({
           success: true,
@@ -290,34 +302,37 @@ export async function POST(req) {
           maskedPhone: maskPhone(targetPhone),
           whatsappUrl,
           supportWhatsappUrl,
+          resetToken: updatedResetToken,
           message: `Verification code generated for WhatsApp delivery (+${waNumber.slice(0, 3)} ${maskPhone(waNumber.slice(3))})`
         });
       }
 
       // ── CHANNEL B: EMAIL DISPATCH ──
       if (chosenChannel === 'email') {
-        const targetEmail = (userProvidedEmail || payload.email || '').trim();
+        const registeredEmail = (payload.email || '').trim();
+        const targetEmail = registeredEmail || (userProvidedEmail || '').trim();
 
-        if (!targetEmail || !targetEmail.includes('@')) {
+        if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
           return NextResponse.json({
-            error: 'Please enter a valid email address to receive the verification code.'
+            error: 'Please enter a valid Gmail / email address to receive the verification code.'
           }, { status: 400 });
         }
 
-        const mailResult = await sendResetEmail({
+        await sendResetEmail({
           to: targetEmail,
           name: payload.name,
           username: payload.username,
-          code: payload.code
+          code: freshCode
         });
 
-        const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(`ExamJK Reset Code: ${payload.code}`)}&body=${encodeURIComponent(`Your ExamJK password reset code is: ${payload.code}`)}`;
+        const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(`ExamJK Reset Code: ${freshCode}`)}&body=${encodeURIComponent(`Your ExamJK password reset code is: ${freshCode}`)}`;
 
         return NextResponse.json({
           success: true,
           channel: 'email',
           maskedEmail: maskEmail(targetEmail),
           mailtoUrl,
+          resetToken: updatedResetToken,
           message: `Verification code sent to ${maskEmail(targetEmail)}! Please check your Inbox and Spam folder.`
         });
       }

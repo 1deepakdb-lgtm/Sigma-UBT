@@ -138,12 +138,21 @@ export default function AdminInstitutesPage() {
         }
         alert("✅ Institute updated successfully!");
       } else {
+        const rawLoginId = formData.username.trim();
+        const isGmailId = /^[^\s@]+@gmail\.com$/i.test(rawLoginId);
+        const phoneDigits = rawLoginId.replace(/[^0-9]/g, "");
+        const isPhoneId = !rawLoginId.includes("@") && !/[a-zA-Z]/.test(rawLoginId) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
+        if (!isGmailId && !isPhoneId) {
+          alert("❌ Institute Login ID must be a valid Gmail address (e.g. institute@gmail.com) or phone number.");
+          setLoading(false);
+          return;
+        }
         const res = await fetch("/api/admin/institutes", {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             name: formData.name,
-            username: formData.username.trim().toLowerCase(),
+            username: isGmailId ? rawLoginId.toLowerCase() : (phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits),
             password: formData.password,
             subscription: formData.subscription,
             examPackage: formData.examPackage,
@@ -352,7 +361,7 @@ export default function AdminInstitutesPage() {
               </div>
               <div>
                 <label style={{ display: "block", marginBottom: "5px", fontSize: "13px", fontWeight: "bold" }}>
-                  Username / Login ID
+                  Username / Login ID (Gmail or Phone Number)
                 </label>
                 <input
                   type="text"
@@ -362,7 +371,7 @@ export default function AdminInstitutesPage() {
                   disabled={!!editId}
                   required
                   style={inputStyle}
-                  placeholder="e.g. institute_id or phone number"
+                  placeholder="e.g. institute@gmail.com or 9812345678"
                 />
               </div>
               {!editId && (

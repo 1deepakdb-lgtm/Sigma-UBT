@@ -36,47 +36,35 @@ export async function POST(req) {
 
     if (!identifier || !identifier.trim()) {
       return NextResponse.json(
-        { error: 'Please enter your mobile phone number or email address.' },
+        { error: 'Please enter your Gmail address as your User ID.' },
         { status: 400 }
       );
     }
 
     const cleanInput = identifier.trim();
-    const isEmail = cleanInput.includes('@');
-    const digitsOnly = cleanInput.replace(/[^0-9]/g, '');
-    const isPhone = !isEmail && digitsOnly.length >= 6;
-
-    if (!password || password.length < 6) {
+    const isGmail = /^[^\s@]+@gmail\.com$/i.test(cleanInput);
+    if (!isGmail) {
       return NextResponse.json(
-        { error: 'Password must be at least 6 characters long.' },
+        { error: 'Please enter a valid Gmail address (e.g. example@gmail.com) as your User ID.' },
         { status: 400 }
       );
     }
 
-    // Determine primary username for the new account
-    let usernameClean = isEmail
-      ? cleanInput.toLowerCase()
-      : (digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly);
-
-    if (!usernameClean) {
-      usernameClean = cleanInput;
+    if (!password || password.length < 4) {
+      return NextResponse.json(
+        { error: 'Password must be at least 4 characters long.' },
+        { status: 400 }
+      );
     }
 
-    // Check if account already exists
-    const candidateTerms = Array.from(new Set([
-      usernameClean,
-      cleanInput,
-      cleanInput.toLowerCase(),
-      digitsOnly,
-      digitsOnly.slice(-10),
-      `+977${digitsOnly.slice(-10)}`
-    ].filter(Boolean)));
+    const usernameClean = cleanInput.toLowerCase();
 
+    // Check if account already exists
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
-          ...candidateTerms.map(t => ({ username: t })),
-          ...candidateTerms.map(t => ({ phone: t }))
+          { username: usernameClean },
+          { username: cleanInput }
         ]
       }
     });
@@ -105,7 +93,7 @@ export async function POST(req) {
         passwordHash,
         role: 'student',
         name: name.trim(),
-        phone: isPhone ? digitsOnly : (isEmail ? null : cleanInput),
+        phone: null,
         batch: validTrack === 'japanese' ? 'Japanese Student' : validTrack === 'korean' ? 'Korean Student' : 'Free Student Access',
         status: 'Active',
         language: validTrack,
@@ -141,12 +129,26 @@ export async function POST(req) {
       user: tokenPayload
     });
 
-    response.cookies.set('sigma_session', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+    const isHttps =
+      req.headers.get('x-forwarded-proto') === 'https' ||
+      req.nextUrl?.protocol === 'https:' ||
+      (typeof req.url === 'string' && req.url.startsWith('https:'));
+
+    const cookieOptions = {
+      secure: isHttps,
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 30, // 30 days
       path: '/'
+    };
+
+    response.cookies.set('sigma_session', token, {
+      ...cookieOptions,
+      httpOnly: true
+    });
+
+    response.cookies.set('sigma_token', token, {
+      ...cookieOptions,
+      httpOnly: false
     });
 
     return response;

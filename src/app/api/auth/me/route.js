@@ -294,9 +294,11 @@ export async function GET(req) {
         purchasedPackages: Array.from(new Set(serverPurchasedPackages)),
         expiryDate: isGoogleOrFree ? null : expiryDate,
         isFreeStudent: Boolean(isGoogleOrFree),
-        instituteLanguage: (user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
-          ? user.institute.language
-          : (user.language && user.language !== 'both' ? user.language : (user.institute?.language || user.language || 'both'))
+        instituteLanguage: (user.language && user.language !== 'both')
+          ? user.language
+          : ((user.role === 'student' && user.institute?.language && user.institute.language !== 'both')
+            ? user.institute.language
+            : (user.institute?.language || user.language || 'both'))
       }
     });
   } catch (err) {
