@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { hashPassword, signToken } from '@/lib/auth';
 import { getOrCreateOpenInstitute } from '@/lib/openInstitute';
 import { getRateLimitKey, checkRateLimit, recordFailedAttempt } from '@/lib/rateLimiter';
+import { sendEmail } from '@/lib/mailer';
 
 export async function POST(req) {
   try {
@@ -121,6 +122,28 @@ export async function POST(req) {
     };
 
     const token = await signToken(tokenPayload);
+
+    // Send Sign Up confirmation email to user's Gmail (best-effort)
+    sendEmail({
+      to: usernameClean,
+      subject: 'Welcome to ExamJK — Registration Confirmed',
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">
+          <h2 style="margin: 0 0 10px 0; color: #1e3a8a;">Welcome to ExamJK!</h2>
+          <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+            Hello <strong>${user.name}</strong>,<br/><br/>
+            Your ExamJK account has been successfully created.<br/>
+            <strong>User ID (Gmail):</strong> ${user.username}<br/>
+            <strong>Course Track:</strong> ${validTrack === 'japanese' ? 'Japanese' : validTrack === 'korean' ? 'Korean' : 'Korean & Japanese'}
+          </p>
+          <p style="font-size: 13px; color: #64748b; margin-top: 16px;">
+            You can sign in anytime at <a href="https://examjk.com" style="color: #2563eb;">https://examjk.com</a>. If you ever forget your password, use <strong>Forgot Password</strong> to receive a verification code on this Gmail.
+          </p>
+        </div>
+      `.trim()
+    }).catch((mailErr) => {
+      console.warn('Welcome email notice:', mailErr?.message);
+    });
 
     const response = NextResponse.json({
       success: true,
