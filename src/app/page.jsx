@@ -435,17 +435,54 @@ export default function LoginPage() {
       if (data.email) {
         setResetEmailInput(data.email);
       }
-      if (data.hasEmail) {
-        setResetChannel("email");
-      } else if (data.hasWhatsApp) {
-        setResetChannel("whatsapp");
-      }
       setResetCodeInput("");
-      setResetStep(2);
-      setCodeSent(false);
-      setSentNotice("");
       setWhatsappUrl("");
       setError("");
+
+      if (data.hasEmail) {
+        setResetChannel("email");
+        // Directly send 6-digit verification code to the user's Gmail
+        try {
+          const sendRes = await fetch("/api/auth/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "send_code",
+              resetToken: data.resetToken,
+              channel: "email",
+              email: data.email || undefined
+            })
+          });
+          const sendData = await sendRes.json();
+          if (sendRes.ok) {
+            if (sendData.resetToken) {
+              setResetAccountInfo(prev => prev ? { ...prev, resetToken: sendData.resetToken } : prev);
+            }
+            setCodeSent(true);
+            setResendTimer(60);
+            setSentNotice(sendData.message || `Verification code sent to ${data.maskedEmail || data.email}!`);
+            setResetStep(3);
+            setLoading(false);
+            return;
+          } else {
+            setError(sendData.error || "Failed to send verification code to Gmail.");
+          }
+        } catch (sendErr) {
+          console.warn("Direct email dispatch notice:", sendErr);
+        }
+        setResetStep(2);
+        setCodeSent(false);
+        setSentNotice("");
+      } else if (data.hasWhatsApp) {
+        setResetChannel("whatsapp");
+        setResetStep(2);
+        setCodeSent(false);
+        setSentNotice("");
+      } else {
+        setResetStep(2);
+        setCodeSent(false);
+        setSentNotice("");
+      }
     } catch (err) {
       console.error("Password reset lookup error:", err);
       setError("Failed to connect to server. Please check your network and try again.");
