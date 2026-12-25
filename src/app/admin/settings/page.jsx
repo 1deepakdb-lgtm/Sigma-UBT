@@ -35,6 +35,61 @@ export default function AdminSettings() {
   // ── Active tab ───────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('profile');
 
+  // ── Separate Email / OTP Sender Settings ─────────────────────────────────
+  const [smtpForm, setSmtpForm] = useState({ smtpHost: 'smtp.gmail.com', smtpPort: '465', smtpUser: '', smtpPass: '', testTo: '' });
+  const [smtpHasPass, setSmtpHasPass] = useState(false);
+  const [smtpMsg, setSmtpMsg] = useState({ text: '', isError: false });
+  const [savingSmtp, setSavingSmtp] = useState(false);
+  const [showSmtpPass, setShowSmtpPass] = useState(false);
+
+  const loadSmtpSettings = async () => {
+    try {
+      const res = await fetch('/api/admin/smtp-settings', { headers: getAuthHeaders(), cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        setSmtpForm(prev => ({
+          ...prev,
+          smtpHost: d.smtpHost || 'smtp.gmail.com',
+          smtpPort: String(d.smtpPort || 465),
+          smtpUser: d.smtpUser || '',
+          testTo: prev.testTo || d.smtpUser || ''
+        }));
+        setSmtpHasPass(Boolean(d.hasPassword));
+      }
+    } catch (_) {}
+  };
+
+  const handleSaveSmtp = async (e, sendTest = false) => {
+    if (e) e.preventDefault();
+    setSmtpMsg({ text: '', isError: false });
+    setSavingSmtp(true);
+    try {
+      const res = await fetch('/api/admin/smtp-settings', {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          smtpHost: smtpForm.smtpHost.trim(),
+          smtpPort: Number(smtpForm.smtpPort) || 465,
+          smtpUser: smtpForm.smtpUser.trim(),
+          smtpPass: smtpForm.smtpPass.trim(),
+          testTo: sendTest ? (smtpForm.testTo.trim() || smtpForm.smtpUser.trim()) : ''
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSmtpMsg({ text: data.error || 'Failed to save email settings.', isError: true });
+      } else {
+        setSmtpMsg({ text: data.message || 'Email settings saved!', isError: false });
+        setSmtpHasPass(true);
+        setSmtpForm(prev => ({ ...prev, smtpPass: '' }));
+      }
+    } catch (err) {
+      setSmtpMsg({ text: 'Network error while saving email settings.', isError: true });
+    } finally {
+      setSavingSmtp(false);
+    }
+  };
+
   // ── Git & cPanel Sync state ──────────────────────────────────────────────
   const [gitSyncing, setGitSyncing] = useState(false);
   const [gitLogs, setGitLogs] = useState([]);
@@ -503,6 +558,9 @@ export default function AdminSettings() {
           <button style={s.tab(activeTab === 'git')} onClick={() => setActiveTab('git')}>
             🚀 Git & cPanel Sync
           </button>
+          <button style={s.tab(activeTab === 'email')} onClick={() => { setActiveTab('email'); loadSmtpSettings(); }}>
+            📧 Email / OTP
+          </button>
           <button style={s.tab(activeTab === 'institutes')} onClick={() => setActiveTab('institutes')}>
             🗑️ Delete Institutes
           </button>
@@ -517,6 +575,94 @@ export default function AdminSettings() {
             🗑️ Delete UBT
           </button>
         </div>
+
+        {/* ── Email / OTP Sender Tab ──────────────────────────────────────── */}
+        {activeTab === 'email' && (
+          <div style={s.card}>
+            <h3 style={s.cardTitle}>📧 Separate Sender Email &amp; Password (For OTP &amp; Sign Up)</h3>
+            <div style={s.securityNote}>
+              Use a separate Gmail (with 16-letter Google App Password) or cPanel Email (e.g. <code>mail.examjk.com</code>) to send Sign Up and Forgot Password verification codes.
+            </div>
+            {smtpMsg.text && (
+              <div style={s.alert(smtpMsg.isError)}>{smtpMsg.text}</div>
+            )}
+            <form onSubmit={(e) => handleSaveSmtp(e, false)} autoComplete="off">
+              <div style={s.formGroup}>
+                <label style={s.label}>SMTP Host</label>
+                <input
+                  style={s.input}
+                  type="text"
+                  value={smtpForm.smtpHost}
+                  onChange={(e) => setSmtpForm({ ...smtpForm, smtpHost: e.target.value })}
+                  placeholder="smtp.gmail.com or mail.examjk.com"
+                  required
+                />
+              </div>
+              <div style={s.formGroup}>
+                <label style={s.label}>SMTP Port (TLS)</label>
+                <input
+                  style={s.input}
+                  type="number"
+                  value={smtpForm.smtpPort}
+                  onChange={(e) => setSmtpForm({ ...smtpForm, smtpPort: e.target.value })}
+                  placeholder="465"
+                  required
+                />
+              </div>
+              <div style={s.formGroup}>
+                <label style={s.label}>Sender Email Address</label>
+                <input
+                  style={s.input}
+                  type="email"
+                  value={smtpForm.smtpUser}
+                  onChange={(e) => setSmtpForm({ ...smtpForm, smtpUser: e.target.value })}
+                  placeholder="e.g. yourapp@gmail.com or noreply@examjk.com"
+                  required
+                />
+              </div>
+              <div style={s.formGroup}>
+                <label style={s.label}>
+                  Email / Google App Password {smtpHasPass ? '(Saved — leave blank to keep current)' : '*'}
+                </label>
+                <div style={s.passWrap}>
+                  <input
+                    style={s.input}
+                    type={showSmtpPass ? 'text' : 'password'}
+                    value={smtpForm.smtpPass}
+                    onChange={(e) => setSmtpForm({ ...smtpForm, smtpPass: e.target.value })}
+                    placeholder={smtpHasPass ? 'Enter new password to change' : '16-letter Google App Password or email password'}
+                  />
+                  <button type="button" style={s.eyeBtn} onClick={() => setShowSmtpPass(v => !v)}>
+                    {showSmtpPass ? '🙈' : '👁️'}
+                  </button>
+                </div>
+              </div>
+              <div style={s.formGroup}>
+                <label style={s.label}>Test Recipient Email (Optional)</label>
+                <input
+                  style={s.input}
+                  type="email"
+                  value={smtpForm.testTo}
+                  onChange={(e) => setSmtpForm({ ...smtpForm, testTo: e.target.value })}
+                  placeholder="Enter email to receive a test code"
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="submit" style={{ ...s.btn(savingSmtp), flex: 1 }} disabled={savingSmtp}>
+                  {savingSmtp ? 'Saving...' : 'Save Email Settings'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveSmtp(null, true)}
+                  style={{ ...s.btn(savingSmtp), flex: 1, backgroundColor: '#059669' }}
+                  disabled={savingSmtp}
+                >
+                  {savingSmtp ? 'Testing...' : 'Save & Send Test Email'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* ── Profile Tab ─────────────────────────────────────────────────── */}
         {activeTab === 'profile' && (

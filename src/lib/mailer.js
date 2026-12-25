@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import tls from 'tls';
+import prisma from '@/lib/prisma';
 
 /**
  * Zero-dependency SMTP over TLS (port 465) sender using Node's built-in `tls` module.
@@ -90,14 +91,20 @@ function sendSmtpTls({ host, port = 465, user, pass, from, to, subject, html }) 
 }
 
 /**
- * Send an HTML email via configured SMTP (Gmail / cPanel Mail) or local sendmail fallback.
+ * Send an HTML email via DB-configured SMTP (`SystemSetting.smtp_config`), `.env` SMTP, or local sendmail fallback.
  */
 export async function sendEmail({ to, subject, html }) {
-  const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER || '';
-  const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
-  const smtpHost = process.env.SMTP_HOST || (smtpUser ? 'smtp.gmail.com' : '');
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-  const fromAddr = process.env.SMTP_FROM || process.env.MAIL_FROM || smtpUser || 'noreply@examjk.com';
+  let dbCfg = {};
+  try {
+    const row = await prisma.systemSetting.findUnique({ where: { key: 'smtp_config' } });
+    if (row?.value) dbCfg = JSON.parse(row.value);
+  } catch (_) {}
+
+  const smtpUser = dbCfg.smtpUser || process.env.SMTP_USER || process.env.GMAIL_USER || '';
+  const smtpPass = dbCfg.smtpPass || process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
+  const smtpHost = dbCfg.smtpHost || process.env.SMTP_HOST || (smtpUser ? 'smtp.gmail.com' : '');
+  const smtpPort = Number(dbCfg.smtpPort || process.env.SMTP_PORT || 465);
+  const fromAddr = dbCfg.smtpFrom || process.env.SMTP_FROM || process.env.MAIL_FROM || smtpUser || 'noreply@examjk.com';
 
   if (smtpHost && smtpUser && smtpPass) {
     const smtpRes = await sendSmtpTls({
