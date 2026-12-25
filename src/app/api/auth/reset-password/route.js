@@ -45,10 +45,98 @@ function formatWhatsAppNumber(phone) {
 }
 
 /**
- * Send an email via SMTP (if configured) or local sendmail binary
+ * Minimal zero-dependency SMTP over TLS (port 465) sender using Node's built-in `tls` module.
+ */
+function sendSmtpTls({ host, port = 465, user, pass, from, to, subject, html }) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      try { socket.destroy(); } catch (_) {}
+      resolve(res);
+    };
+
+    const socket = tls.connect({ host, port: Number(port) || 465, rejectUnauthorized: false }, () => {});
+    socket.setEncoding('utf8');
+    socket.setTimeout(12000, () => finish({ success: false, error: 'SMTP connection timed out' }));
+
+    let buffer = '';
+    let step = 0;
+
+    const sendLine = (line) => {
+      socket.write(line + '\r\n');
+    };
+
+    const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
+
+    const msgData = [
+      `From: "ExamJK Security" <${from}>`,
+      `To: <${to}>`,
+      `Subject: ${subject}`,
+      `MIME-Version: 1.0`,
+      `Content-Type: text/html; charset=UTF-8`,
+      ``,
+      html,
+      `.`
+    ].join('\r\n');
+
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line || /^\d{3}-/.test(line)) continue;
+        const code = parseInt(line.slice(0, 3), 10);
+        if (isNaN(code)) continue;
+        if (code >= 400) {
+          return finish({ success: false, error: `SMTP error ${code}: ${line}` });
+        }
+        if (step === 0 && code === 220) {
+          step = 1;
+          sendLine(`EHLO examjk.com`);
+        } else if (step === 1 && code === 250) {
+          step = 2;
+          sendLine(`AUTH LOGIN`);
+        } else if (step === 2 && code === 334) {
+          step = 3;
+          sendLine(b64(user));
+        } else if (step === 3 && code === 334) {
+          step = 4;
+          sendLine(b64(pass));
+        } else if (step === 4 && code === 235) {
+          step = 5;
+          sendLine(`MAIL FROM:<${from}>`);
+        } else if (step === 5 && code === 250) {
+          step = 6;
+          sendLine(`RCPT TO:<${to}>`);
+        } else if (step === 6 && (code === 250 || code === 251)) {
+          step = 7;
+          sendLine(`DATA`);
+        } else if (step === 7 && code === 354) {
+          step = 8;
+          socket.write(msgData + '\r\n');
+        } else if (step === 8 && code === 250) {
+          step = 9;
+          sendLine(`QUIT`);
+          return finish({ success: true, method: 'smtp_tls' });
+        }
+      }
+    });
+
+    socket.on('error', (err) => finish({ success: false, error: err.message }));
+  });
+}
+
+/**
+ * Send an email via configured SMTP (Gmail / cPanel Mail) or local sendmail binary
  */
 async function sendResetEmail({ to, name, username, code }) {
-  const fromAddr = process.env.SMTP_FROM || process.env.MAIL_FROM || 'noreply@examjk.com';
+  const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER || '';
+  const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '';
+  const smtpHost = process.env.SMTP_HOST || (process.env.GMAIL_USER ? 'smtp.gmail.com' : '');
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+  const fromAddr = process.env.SMTP_FROM || process.env.MAIL_FROM || smtpUser || 'noreply@examjk.com';
   const subject = `ExamJK Password Reset Code: ${code}`;
 
   const html = `
@@ -86,9 +174,23 @@ async function sendResetEmail({ to, name, username, code }) {
 </html>
   `.trim();
 
-  const text = `Hello ${name || username},\n\nYour ExamJK password reset code is: ${code}\n\nThis code expires in 15 minutes. If you did not request this, please ignore.\n\nExamJK - https://examjk.com`;
+  // 1. Prefer authenticated SMTP over TLS (Gmail or cPanel SMTP)
+  if (smtpHost && smtpUser && smtpPass) {
+    const smtpRes = await sendSmtpTls({
+      host: smtpHost,
+      port: smtpPort,
+      user: smtpUser,
+      pass: smtpPass,
+      from: fromAddr,
+      to,
+      subject,
+      html
+    });
+    if (smtpRes.success) return smtpRes;
+    console.warn('SMTP TLS delivery failed, trying sendmail fallback:', smtpRes.error);
+  }
 
-  // 1. Try sendmail if available
+  // 2. Fallback to local sendmail if available
   return new Promise((resolve) => {
     try {
       const mailContent = [
@@ -105,21 +207,18 @@ async function sendResetEmail({ to, name, username, code }) {
       proc.stdin.write(mailContent);
       proc.stdin.end();
 
-      proc.on('close', (code) => {
-        if (code === 0) {
+      proc.on('close', (exitCode) => {
+        if (exitCode === 0) {
           resolve({ success: true, method: 'sendmail' });
         } else {
-          console.warn(`sendmail exited with code ${code}, message logged`);
-          resolve({ success: true, method: 'sendmail_queued', code: code });
+          resolve({ success: false, error: `sendmail exited with code ${exitCode}` });
         }
       });
 
       proc.on('error', (err) => {
-        console.warn('sendmail process error:', err.message);
         resolve({ success: false, error: err.message });
       });
     } catch (e) {
-      console.warn('sendmail invocation error:', e.message);
       resolve({ success: false, error: e.message });
     }
   });
@@ -318,12 +417,18 @@ export async function POST(req) {
           }, { status: 400 });
         }
 
-        await sendResetEmail({
+        const mailRes = await sendResetEmail({
           to: targetEmail,
           name: payload.name,
           username: payload.username,
           code: freshCode
         });
+
+        if (!mailRes?.success) {
+          return NextResponse.json({
+            error: `Could not send email right now (${mailRes?.error || 'SMTP not configured'}). Please configure GMAIL_USER / GMAIL_APP_PASSWORD or SMTP settings on the server.`
+          }, { status: 500 });
+        }
 
         const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(`ExamJK Reset Code: ${freshCode}`)}&body=${encodeURIComponent(`Your ExamJK password reset code is: ${freshCode}`)}`;
 
