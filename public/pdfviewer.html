@@ -809,7 +809,7 @@
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
         // Ultra-Sharp Immediate Clarity on Open & Zoom (4096px max edge keeps RAM safe on Smartboards & Mobile):
-        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
+        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 3.0), 3.5) : Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = isLargeScreen ? 8192 : 4096;
         var dimFallbacks = isLargeScreen ? [8192, 4096, 2560] : [4096, 2560, 1920];
@@ -923,7 +923,7 @@
           tileLayer.dataset.baseW = String(displayWidth);
           tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
 
-          var tilePx = 512;
+          var tilePx = 2048;
           var totalW = Math.round(fullScaledViewport.width);
           var totalH = Math.round(fullScaledViewport.height);
           var cssPerPxX = displayWidth / totalW;
@@ -1791,7 +1791,7 @@
           zoomLayer.style.willChange = 'auto';
 
           debouncedReRender();
-        }, 35);
+        }, 15);
       }
     }, { passive: false });
 
