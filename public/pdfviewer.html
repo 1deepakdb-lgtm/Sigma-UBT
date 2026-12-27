@@ -811,8 +811,8 @@
         // Ultra-Sharp Immediate Clarity on Open & Zoom (4096px max edge keeps RAM safe on Smartboards & Mobile):
         var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var primaryMaxDim = 4096;
-        var dimFallbacks = [primaryMaxDim, 2560, 1920];
+        var primaryMaxDim = isLargeScreen ? 8192 : 4096;
+        var dimFallbacks = isLargeScreen ? [8192, 4096, 2560] : [4096, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
@@ -956,11 +956,11 @@
           }
 
           tileJobs.sort(function(a, b) { return a.dist - b.dist; });
-          for (var tj = 0; tj < tileJobs.length; tj += 4) {
+          for (var tj = 0; tj < tileJobs.length; tj += 8) {
             if (renderingPageZoom.get(pageNum) !== zoomSig) {
               return false;
             }
-            var batch = tileJobs.slice(tj, tj + 4);
+            var batch = tileJobs.slice(tj, tj + 8);
             await Promise.all(batch.map(async function(job) {
               var tCanvas = document.createElement('canvas');
               tCanvas.width = job.tw;
@@ -983,9 +983,6 @@
                 tCanvas.height = 0;
               }
             }));
-            if (tj + 4 < tileJobs.length) {
-              await new Promise(function(r) { requestAnimationFrame(r); });
-            }
           }
           if (renderingPageZoom.get(pageNum) !== zoomSig) {
             return false;
@@ -1794,7 +1791,7 @@
           zoomLayer.style.willChange = 'auto';
 
           debouncedReRender();
-        }, 80);
+        }, 35);
       }
     }, { passive: false });
 
