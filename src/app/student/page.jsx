@@ -133,28 +133,15 @@ const StudentDashboard = () => {
   const location = { pathname, state: {} };
 
   const [activeTab, setActiveTab] = useState("home");
-  const isFirstTabMountRef = useRef(true);
+  const [mountedStudentTabs, setMountedStudentTabs] = useState({ vocab: false, listening: false });
 
   useEffect(() => {
-    if (isFirstTabMountRef.current) {
-      isFirstTabMountRef.current = false;
-      return;
+    if (activeTab === "vocab" && !mountedStudentTabs.vocab) {
+      setMountedStudentTabs(prev => ({ ...prev, vocab: true }));
+    } else if ((activeTab === "listening" || activeTab === "japaneseMock") && !mountedStudentTabs.listening) {
+      setMountedStudentTabs(prev => ({ ...prev, listening: true }));
     }
-    fetch("/api/student/exams", { headers: getAuthHeaders(), cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.sets && Array.isArray(data.sets) && data.sets.length > 0) {
-          setExamSets((prev) => {
-            const serverMap = new Map(data.sets.map((s) => [s.id, s]));
-            return prev.map((localSet) => {
-              const s = serverMap.get(localSet.id);
-              return s ? { ...localSet, ...s, questions: localSet.questions?.length ? localSet.questions : s.questions } : localSet;
-            });
-          });
-        }
-      })
-      .catch(() => {});
-  }, [activeTab]);
+  }, [activeTab, mountedStudentTabs.vocab, mountedStudentTabs.listening]);
   const [examSets, setExamSets] = useState([]);
   const [examPackages, setExamPackages] = useState([]);
   const [selectedPackageFilter, setSelectedPackageFilter] = useState("All");
@@ -3966,16 +3953,18 @@ const StudentDashboard = () => {
           </div>
         )}
 
-        {/* DICTIONARY TAB */}
-        {activeTab === "vocab" && (
-          <ClientErrorBoundary fallbackTitle="Unable to load Dictionary">
-            <DictionarySection instituteLanguage={instituteLanguage} userRole="student" />
-          </ClientErrorBoundary>
+        {/* DICTIONARY TAB (Kept mounted once visited to eliminate tab-switch blinking) */}
+        {(activeTab === "vocab" || mountedStudentTabs.vocab) && (
+          <div style={{ display: activeTab === "vocab" ? "block" : "none" }}>
+            <ClientErrorBoundary fallbackTitle="Unable to load Dictionary">
+              <DictionarySection instituteLanguage={instituteLanguage} userRole="student" />
+            </ClientErrorBoundary>
+          </div>
         )}
 
-        {/* STUDY MATERIALS & JAPANESE MOCK TEST TAB */}
-        {(activeTab === "listening" || activeTab === "japaneseMock") && (
-          <div style={{ marginTop: "10px", marginBottom: "30px" }}>
+        {/* STUDY MATERIALS & JAPANESE MOCK TEST TAB (Kept mounted once visited to eliminate tab-switch blinking) */}
+        {(activeTab === "listening" || activeTab === "japaneseMock" || mountedStudentTabs.listening) && (
+          <div style={{ display: (activeTab === "listening" || activeTab === "japaneseMock") ? "block" : "none", marginTop: "10px", marginBottom: "30px" }}>
             <ClientErrorBoundary fallbackTitle="Unable to load Study Materials">
               <EpsBookReader
                 mode="student"

@@ -192,21 +192,21 @@ export default function UniversalBackgroundSyncManager() {
     // Expose programmatic manual background sync to any component button
     window.triggerExamJKBackgroundSync = (force = true) => performBackgroundSync(force);
 
-    // Initial background sync check after page settles (2.5s initial warm-up)
+    // Initial background sync check after page settles (15s initial warm-up so startup is smooth)
     const initialTimer = setTimeout(() => {
       performBackgroundSync(false);
-    }, 2500);
+    }, 15000);
 
-    // Adaptive Polling Interval (Every 25 seconds when active)
+    // Adaptive Polling Interval (Every 60 seconds when active)
     const scheduleNextSync = () => {
       if (syncTimerRef.current) clearInterval(syncTimerRef.current);
 
-      // Low-RAM & Battery optimization: 25 seconds is ideal for real-time responsiveness without lag
+      // Low-RAM & Battery optimization: 60 seconds avoids UI jitter on startup/tab switches
       syncTimerRef.current = setInterval(() => {
         if (document.visibilityState === 'visible') {
           performBackgroundSync(false);
         }
-      }, 25000);
+      }, 60000);
     };
 
     scheduleNextSync();

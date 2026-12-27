@@ -102,8 +102,8 @@ export default function OfflineSyncManager() {
     }
   }
 
-  // Render subtle, elegant top pill status when offline or syncing pending queue
-  if (!showNotification && isOnline) {
+  // Only show pill when offline (keep background sync silent so page never flashes)
+  if (isOnline) {
     return null;
   }
 

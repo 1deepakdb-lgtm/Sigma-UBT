@@ -808,8 +808,8 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // Balanced Ultra-Sharp & Fast Engine (4096px max edge prevents 188MB/page GPU choke on Smartboards & Mobile):
-        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 1.5), 2.0) : Math.min(Math.max(dpr, 2.0), 2.5);
+        // Ultra-Sharp Immediate Clarity on Open & Zoom (4096px max edge keeps RAM safe on Smartboards & Mobile):
+        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
         var primaryMaxDim = 4096;
         var dimFallbacks = [primaryMaxDim, 2560, 1920];
@@ -817,7 +817,7 @@
         var newCanvas = null;
 
         // Crisp HD vector tiles when zoomed in
-        var tileBackingScale = Math.min(Math.max(dpr, 1.5), 1.75);
+        var tileBackingScale = Math.min(Math.max(dpr, 2.0), 2.5);
         var fullTargetScale = (displayWidth / baseViewport.width) * tileBackingScale;
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
         var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05);
@@ -1372,14 +1372,14 @@
     // Step Zoom In (+)
     function zoomIn(focalX, focalY) {
       var cur = (viewMode === 'custom') ? userZoom : 1.0;
-      smoothAnimateZoom(Math.min(4.0, cur + 0.3), focalX, focalY, 200);
+      smoothAnimateZoom(Math.min(4.0, cur + 0.3), focalX, focalY, 100);
     }
 
     // Step Zoom Out (-) - never smaller than 1.0 screen fit
     function zoomOut(focalX, focalY) {
       var cur = (viewMode === 'custom') ? userZoom : 1.0;
       if (cur <= 1.02) return;
-      smoothAnimateZoom(Math.max(1.0, cur - 0.3), focalX, focalY, 200);
+      smoothAnimateZoom(Math.max(1.0, cur - 0.3), focalX, focalY, 100);
     }
 
     // Reset Zoom to 100% Fit Width
@@ -1392,7 +1392,7 @@
         debouncedReRender();
         updateToolbarUI();
       } else {
-        smoothAnimateZoom(1.0, null, null, 220);
+        smoothAnimateZoom(1.0, null, null, 100);
       }
     }
 

@@ -981,7 +981,7 @@ const InstituteDashboard = () => {
 
   useEffect(() => {
     loadData();
-  }, [activeTab, instituteName, activeBookFolder]);
+  }, [instituteName, activeBookFolder]);
 
   // Silent background updates from UniversalBackgroundSyncManager (Zero Page Reload)
   useEffect(() => {
