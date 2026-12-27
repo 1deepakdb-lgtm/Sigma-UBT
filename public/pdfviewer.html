@@ -820,10 +820,10 @@
         var tileBackingScale = Math.min(Math.max(dpr, 2.0), 2.5);
         var fullTargetScale = (displayWidth / baseViewport.width) * tileBackingScale;
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
-        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 1.05);
+        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 2.2);
 
-        // If returning to 1.0x screen-fit and base canvas is already rendered at this exact fit-width signature, 0ms instant swap!
-        if (!needsTiledHdZoom && existingCanvas && (existingCanvas.dataset.zoomSig === zoomSig || (viewMode === 'fit-width' && existingCanvas.dataset.baseFitW === String(screenW)))) {
+        // Up to 2.2x zoom, the 3.0x-3.5x HD base canvas already exceeds screen pixel density -> 0ms instant GPU scaling!
+        if (!needsTiledHdZoom && existingCanvas && (existingCanvas.dataset.zoomSig === zoomSig || existingCanvas.dataset.baseFitW === String(screenW))) {
           var staleTileLayer = wrapper.querySelector('.pdf-tile-layer');
           if (staleTileLayer && staleTileLayer.parentNode === wrapper) {
             wrapper.removeChild(staleTileLayer);
@@ -923,7 +923,7 @@
           tileLayer.dataset.baseW = String(displayWidth);
           tileLayer.style.cssText = 'position:absolute;top:0;left:0;width:' + displayWidth + 'px;height:' + displayHeight + 'px;pointer-events:none;overflow:hidden;';
 
-          var tilePx = 2048;
+          var tilePx = 4096;
           var totalW = Math.round(fullScaledViewport.width);
           var totalH = Math.round(fullScaledViewport.height);
           var cssPerPxX = displayWidth / totalW;
