@@ -1019,6 +1019,10 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       : localKoreanSuggestions(cleanQ);
     setSearchSuggestions(localSugs);
 
+    if (searchAbortRef.current) {
+      try { searchAbortRef.current.abort(); } catch (_) {}
+    }
+
     const localMatches = activeLang === 'ja'
       ? localSearchJapanese(cleanQ, japaneseFilter).slice(0, 120)
       : localSearchKorean(cleanQ).slice(0, 120);
@@ -1026,13 +1030,31 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     if (localMatches.length > 0) {
       setResults(localMatches);
       setSelectedWord(localMatches[0]);
+    } else if (typeof window !== 'undefined') {
+      try {
+        const cachedRaw = localStorage.getItem(`offline_dict_cache_${activeLang}`);
+        if (cachedRaw) {
+          const list = JSON.parse(cachedRaw);
+          const ql = cleanQ.toLowerCase();
+          const fastCached = list.filter(w =>
+            (w.korean || '').toLowerCase().includes(ql) ||
+            (w.japanese || '').toLowerCase().includes(ql) ||
+            (w.nepali || '').toLowerCase().includes(ql) ||
+            (w.english || '').toLowerCase().includes(ql)
+          ).slice(0, 120);
+          if (fastCached.length > 0) {
+            setResults(fastCached);
+            setSelectedWord(fastCached[0]);
+          }
+        }
+      } catch (_) {}
     }
 
     const hasStrongLocalMatch = localMatches.length > 0 && (localMatches[0]._searchScore || 0) >= 180;
-    // 2. Fast background API sync (60ms) so exact Google Translate / Romanized Nepali words appear immediately while typing
+    // 2. Superfast background API sync (15-40ms) so exact Google Translate / Romanized Nepali words appear immediately
     searchDebounceRef.current = setTimeout(() => {
       fetchDictionary(cleanQ, activeLang, japaneseFilter, { silent: localMatches.length > 0 });
-    }, hasStrongLocalMatch ? 120 : 60);
+    }, hasStrongLocalMatch ? 40 : 15);
   }
 
   function handleSearch(e) {

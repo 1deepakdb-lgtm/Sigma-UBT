@@ -29,7 +29,7 @@
     "files": [
       "static/chunks/2573-360d07ef35f98215.js",
       "static/chunks/9246-88d87818845da661.js",
-      "static/chunks/2547-15f32fe2d0f6f5bc.js",
+      "static/chunks/2547-023417e0edb7ee4a.js",
       "static/chunks/495.f810eae414355c9e.js"
     ]
   },
@@ -71,7 +71,7 @@
     "files": [
       "static/chunks/2573-360d07ef35f98215.js",
       "static/chunks/9246-88d87818845da661.js",
-      "static/chunks/2547-15f32fe2d0f6f5bc.js"
+      "static/chunks/2547-023417e0edb7ee4a.js"
     ]
   },
   "app/student/page.jsx -> @/components/EpsBookReader": {

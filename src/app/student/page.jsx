@@ -2161,6 +2161,8 @@ const StudentDashboard = () => {
           }}
         >
           <button onClick={() => setActiveTab("home")} style={getNavBtnStyle("home")}>Dashboard</button>
+          <button onClick={() => setActiveTab("listening")} style={getNavBtnStyle("listening")}>Study Materials</button>
+          <button onClick={() => setActiveTab("vocab")} style={getNavBtnStyle("vocab")}>Dictionary</button>
           {showUbtExam && (
             <button
               onClick={() => {
@@ -2192,8 +2194,6 @@ const StudentDashboard = () => {
           <button onClick={() => setActiveTab("buyExam")} style={getNavBtnStyle("buyExam")}>
             Packages
           </button>
-          <button onClick={() => setActiveTab("vocab")} style={getNavBtnStyle("vocab")}>Dictionary</button>
-          <button onClick={() => setActiveTab("listening")} style={getNavBtnStyle("listening")}>Study Materials</button>
           <button onClick={() => setActiveTab("news")} style={getNavBtnStyle("news")}>Notice</button>
           <button onClick={() => setActiveTab("notify")} style={getNavBtnStyle("notify")}>Messages</button>
           <button onClick={() => setActiveTab("results")} style={getNavBtnStyle("results")}>Performance</button>
@@ -2340,6 +2340,22 @@ const StudentDashboard = () => {
               <span>Dashboard</span>
             </button>
 
+            <button
+              onClick={() => { setActiveTab("listening"); setMobileMenuOpen(false); }}
+              style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "listening" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "listening" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "listening" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
+            >
+              <span>🎧</span>
+              <span>Study Materials</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveTab("vocab"); setMobileMenuOpen(false); }}
+              style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "vocab" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "vocab" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "vocab" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
+            >
+              <span>📖</span>
+              <span>Dictionary</span>
+            </button>
+
             {showUbtExam && (
               <button
                 onClick={() => {
@@ -2376,22 +2392,6 @@ const StudentDashboard = () => {
             >
               <span>💎</span>
               <span>Packages</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab("vocab"); setMobileMenuOpen(false); }}
-              style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "vocab" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "vocab" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "vocab" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
-            >
-              <span>📖</span>
-              <span>Dictionary</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab("listening"); setMobileMenuOpen(false); }}
-              style={{ padding: "12px 10px", borderRadius: "0", backgroundColor: "transparent", color: activeTab === "listening" ? "#60a5fa" : "#f8fafc", fontWeight: activeTab === "listening" ? 800 : 600, fontSize: "14.5px", border: "none", borderBottom: "1px solid rgba(255,255,255,0.09)", borderLeft: activeTab === "listening" ? "3px solid #3b82f6" : "3px solid transparent", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px" }}
-            >
-              <span>🎧</span>
-              <span>Study Materials</span>
             </button>
 
             <button
@@ -4633,7 +4633,53 @@ const StudentDashboard = () => {
           <span style={{ fontSize: "11px", fontWeight: activeTab === "home" ? 800 : 600, marginTop: "2px" }}>Dashboard</span>
         </button>
 
-        {/* 2. Exams / Mock */}
+        {/* 2. Study / Books (EPS Book, Meaning Book, Grammar Book) */}
+        <button
+          onClick={() => setActiveTab("listening")}
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: "4px 0",
+            color: activeTab === "listening" ? "#0f3b82" : "#64748b"
+          }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={activeTab === "listening" ? "#0f3b82" : "#64748b"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <span style={{ fontSize: "11px", fontWeight: activeTab === "listening" ? 800 : 600, marginTop: "2px" }}>Books</span>
+        </button>
+
+        {/* 3. Dictionary (Vocabulary) */}
+        <button
+          onClick={() => setActiveTab("vocab")}
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: "4px 0",
+            color: activeTab === "vocab" ? "#0f3b82" : "#64748b"
+          }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={activeTab === "vocab" ? "#0f3b82" : "#64748b"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span style={{ fontSize: "11px", fontWeight: activeTab === "vocab" ? 800 : 600, marginTop: "2px" }}>Dictionary</span>
+        </button>
+
+        {/* 4. Exams / Mock */}
         <button
           onClick={() => {
             setActiveTab("exams");
@@ -4661,52 +4707,6 @@ const StudentDashboard = () => {
           <span style={{ fontSize: "11px", fontWeight: activeTab === "exams" ? 800 : 600, marginTop: "2px" }}>
             {isPureJapaneseStudent ? "Mock" : "Exams"}
           </span>
-        </button>
-
-        {/* 3. Dictionary (Vocabulary) */}
-        <button
-          onClick={() => setActiveTab("vocab")}
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "4px 0",
-            color: activeTab === "vocab" ? "#0f3b82" : "#64748b"
-          }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={activeTab === "vocab" ? "#0f3b82" : "#64748b"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-          </svg>
-          <span style={{ fontSize: "11px", fontWeight: activeTab === "vocab" ? 800 : 600, marginTop: "2px" }}>Dictionary</span>
-        </button>
-
-        {/* 4. Study / Books (EPS Book, Meaning Book, Grammar Book) */}
-        <button
-          onClick={() => setActiveTab("listening")}
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "4px 0",
-            color: activeTab === "listening" ? "#0f3b82" : "#64748b"
-          }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={activeTab === "listening" ? "#0f3b82" : "#64748b"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-          </svg>
-          <span style={{ fontSize: "11px", fontWeight: activeTab === "listening" ? 800 : 600, marginTop: "2px" }}>Books</span>
         </button>
 
         {/* 5. More / Menu */}
