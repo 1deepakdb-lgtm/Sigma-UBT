@@ -9,6 +9,7 @@ import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import { getAuthHeaders } from '@/lib/clientAuth';
 import { searchDictionary as localSearchKorean, getSearchSuggestions as localKoreanSuggestions } from '@/lib/dictionaryData';
+import { KOREAN_40_LETTERS, KOREAN_ANTONYMS_LIST, KOREAN_SYNONYMS_LIST, matchesKoreanLetter } from '@/lib/koreanRelationsData';
 import { searchJapaneseDictionary as localSearchJapanese, getJapaneseSearchSuggestions as localJapaneseSuggestions } from '@/lib/japaneseDictionaryData';
 
 /**
@@ -1816,7 +1817,32 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     }
   }
 
-  const filteredWords = results;
+  const [koreanMode, setKoreanMode] = useState('all'); // 'all' | 'antonym' | 'synonym'
+  const [selectedKoreanLetter, setSelectedKoreanLetter] = useState('');
+
+  const filteredWords = (() => {
+    if (activeLang === 'ko' && (koreanMode === 'antonym' || koreanMode === 'synonym')) {
+      const sourceList = koreanMode === 'antonym' ? KOREAN_ANTONYMS_LIST : KOREAN_SYNONYMS_LIST;
+      const qLower = (searchQuery || '').trim().toLowerCase();
+      return sourceList.filter((item) => {
+        if (selectedKoreanLetter && !matchesKoreanLetter(item.korean, selectedKoreanLetter) && !matchesKoreanLetter(item.pairKorean, selectedKoreanLetter)) {
+          return false;
+        }
+        if (!qLower) return true;
+        return (
+          item.korean.toLowerCase().includes(qLower) ||
+          item.pairKorean.toLowerCase().includes(qLower) ||
+          item.nepali.toLowerCase().includes(qLower) ||
+          item.pairNepali.toLowerCase().includes(qLower) ||
+          item.english.toLowerCase().includes(qLower) ||
+          item.pairEnglish.toLowerCase().includes(qLower) ||
+          item.koreanRomanized.toLowerCase().includes(qLower) ||
+          item.pairRomanized.toLowerCase().includes(qLower)
+        );
+      });
+    }
+    return results;
+  })();
   const currentActiveWord = selectedWord || (results.length > 0 ? results[0] : null);
   const currentFemaleVoices = activeLang === 'ja' ? JAPANESE_FEMALE_VOICE_MODELS : KOREAN_FEMALE_VOICE_MODELS;
   const currentMaleVoices = activeLang === 'ja' ? JAPANESE_MALE_VOICE_MODELS : KOREAN_MALE_VOICE_MODELS;
@@ -2690,6 +2716,91 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       {/* SEARCHABLE VOCABULARY WORDS GALLERY & AUDIO PLAYERS */}
       {!showAiStudio ? (
         <div style={{ marginBottom: "28px" }}>
+          {/* Korean Dictionary Mode Tabs (All / फान्देमाल / फिसुदमाल) + 40 Korean Letters Strip */}
+          {activeLang === 'ko' && (
+            <div style={{ marginBottom: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                {[
+                  { key: 'all', label: '📚 सबै शब्द (All)' },
+                  { key: 'antonym', label: `↔️ फान्देमाल (반대말 · ${KOREAN_ANTONYMS_LIST.length})` },
+                  { key: 'synonym', label: `≈ फिसुदमाल (비슷한말 · ${KOREAN_SYNONYMS_LIST.length})` }
+                ].map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setKoreanMode(t.key)}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: "20px",
+                      border: koreanMode === t.key ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
+                      backgroundColor: koreanMode === t.key ? "#2563eb" : "#ffffff",
+                      color: koreanMode === t.key ? "#ffffff" : "#334155",
+                      fontSize: "12px",
+                      fontWeight: "800",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+                {selectedKoreanLetter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedKoreanLetter('');
+                      if (koreanMode === 'all') handleInstantSearchChange('');
+                    }}
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: "20px",
+                      border: "1px solid #fca5a5",
+                      backgroundColor: "#fef2f2",
+                      color: "#b91c1c",
+                      fontSize: "11.5px",
+                      fontWeight: "800",
+                      cursor: "pointer"
+                    }}
+                  >
+                    ✕ Clear ({selectedKoreanLetter})
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap", backgroundColor: "#f8fafc", padding: "6px 8px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <span style={{ fontSize: "11px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>४० अक्षर:</span>
+                {KOREAN_40_LETTERS.map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => {
+                      const next = selectedKoreanLetter === ch ? '' : ch;
+                      setSelectedKoreanLetter(next);
+                      if (koreanMode === 'all') {
+                        handleInstantSearchChange(next);
+                      }
+                    }}
+                    style={{
+                      minWidth: "26px",
+                      height: "26px",
+                      padding: "0 5px",
+                      borderRadius: "5px",
+                      border: selectedKoreanLetter === ch ? "1.5px solid #1d4ed8" : "1px solid #cbd5e1",
+                      backgroundColor: selectedKoreanLetter === ch ? "#1d4ed8" : "#ffffff",
+                      color: selectedKoreanLetter === ch ? "#ffffff" : "#1e293b",
+                      fontSize: "12.5px",
+                      fontWeight: "800",
+                      cursor: "pointer",
+                      lineHeight: 1
+                    }}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Search Results indicator if searching (fits long sentences on mobile portrait) */}
         {searchQuery && (
           <div style={{ marginBottom: "12px", width: "100%", boxSizing: "border-box" }}>
@@ -2995,6 +3106,30 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                           }}
                         >
                           ({word.english})
+                        </span>
+                      )}
+
+                      {word.pairKorean && (
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            backgroundColor: koreanMode === 'antonym' ? "#fef2f2" : "#f0fdf4",
+                            border: koreanMode === 'antonym' ? "1px solid #fecaca" : "1px solid #bbf7d0",
+                            color: koreanMode === 'antonym' ? "#991b1b" : "#166534",
+                            padding: "2px 8px",
+                            borderRadius: "6px",
+                            fontSize: "12px",
+                            fontWeight: "800",
+                            marginLeft: "4px"
+                          }}
+                        >
+                          <span>{koreanMode === 'antonym' ? '↔️ 반대말:' : '≈ 비슷한말:'}</span>
+                          <span>{word.pairKorean}</span>
+                          <span style={{ fontWeight: "700", fontSize: "11.5px" }}>
+                            ({word.pairNepali} / {word.pairEnglish})
+                          </span>
                         </span>
                       )}
 

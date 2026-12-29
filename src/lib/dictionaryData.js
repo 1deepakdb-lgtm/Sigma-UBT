@@ -7,6 +7,13 @@
  * - Bidirectional multi-lingual search
  */
 
+import {
+  KOREAN_40_LETTERS,
+  DEVANAGARI_LETTER_TO_KOREAN,
+  matchesKoreanLetter,
+  KOREAN_HOMONYMS_EXTRA
+} from '@/lib/koreanRelationsData';
+
 const CHOSEONG = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const JUNGSEONG = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
 const JONGSEONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
@@ -719,9 +726,12 @@ export function editDistance(a, b, maxDist = 2) {
  */
 export function searchDictionary(query) {
   if (!query || !query.trim()) return [];
-  const q = query.trim().toLowerCase();
+  const rawTrim = query.trim();
+  const q = rawTrim.toLowerCase();
   const qNorm = normalizeRomanQuery(q);
   let romanNepaliTarget = ROMAN_NEPALI_MAP[q] || ROMAN_NEPALI_MAP[qNorm];
+  const isSingleKoreanJamo = KOREAN_40_LETTERS.includes(rawTrim);
+  const devanagariMappedTargets = DEVANAGARI_LETTER_TO_KOREAN[rawTrim] || null;
 
   // Fuzzy auto-correct Romanized Nepali key if not exact
   if (!romanNepaliTarget && qNorm.length >= 3) {
@@ -739,19 +749,41 @@ export function searchDictionary(query) {
   }
 
   const scored = [];
+  const seenKeys = new Set();
   const maxFuzzyDist = q.length >= 7 ? 2 : 1;
+  const combinedList = [...KOREAN_HOMONYMS_EXTRA, ...VOCABULARY_LIST];
 
-  for (const item of VOCABULARY_LIST) {
+  for (const item of combinedList) {
+    const dedupeKey = `${item.korean}|${item.nepali}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
     let score = 0;
     const ko = item.korean.toLowerCase();
     const en = item.english.toLowerCase();
     const ne = item.nepali.toLowerCase();
 
-    // 1. Korean Exact / Prefix match
+    // 0. 40 Korean Letters (ㄱ..ㅎ, ㅏ..ㅢ) & Devanagari single-letter ('ई', 'अ', etc.) instant match
+    if (isSingleKoreanJamo && matchesKoreanLetter(item.korean, rawTrim)) {
+      score += 350;
+    }
+    if (devanagariMappedTargets) {
+      for (const kTarget of devanagariMappedTargets) {
+        if (ko === kTarget) {
+          score += 420;
+          break;
+        } else if (ko.startsWith(kTarget) || matchesKoreanLetter(item.korean, kTarget)) {
+          score += 320;
+          break;
+        }
+      }
+    }
+
+    // 1. Korean Exact / Prefix match (boost exact homonyms together at top)
     if (ko === q) {
-      score += 250;
+      score += 400;
     } else if (ko.startsWith(q)) {
-      score += 150;
+      score += 180;
     } else if (ko.includes(q)) {
       score += 70;
     }
