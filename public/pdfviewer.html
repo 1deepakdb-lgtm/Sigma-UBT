@@ -123,7 +123,6 @@
     text-rendering: optimizeLegibility;
     image-rendering: -webkit-optimize-contrast;
     image-rendering: crisp-edges;
-    image-rendering: auto;
     vertical-align: top;
   }
   #loading-view {
@@ -808,22 +807,22 @@
         var dpr = window.devicePixelRatio || 1;
         var screenW = container.clientWidth || window.innerWidth || 1000;
         var isLargeScreen = screenW >= 1024;
-        // Ultra-Sharp Immediate Clarity on Open & Zoom (4096px max edge keeps RAM safe on Smartboards & Mobile):
-        var backingScale = isLargeScreen ? Math.min(Math.max(dpr, 3.0), 3.5) : Math.min(Math.max(dpr, 2.5), 3.0);
+        // Superfast Ultra-HD Engine (6144px on Smartboards/Desktop avoids 8192px GPU stall while keeping full 2.5x-3.0x sharpness):
+        var backingScale = Math.min(Math.max(dpr, 2.5), 3.0);
         var isTouchOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        var primaryMaxDim = isLargeScreen ? 8192 : 4096;
-        var dimFallbacks = isLargeScreen ? [8192, 4096, 2560] : [4096, 2560, 1920];
+        var primaryMaxDim = isLargeScreen ? 6144 : 4096;
+        var dimFallbacks = isLargeScreen ? [6144, 4096, 2560] : [4096, 2560, 1920];
         var existingCanvas = wrapper.querySelector('canvas.pdf-base-canvas') || wrapper.querySelector('canvas');
         var newCanvas = null;
 
-        // Crisp HD vector tiles when zoomed in
+        // Crisp HD vector tiles when deep-zoomed beyond 2.5x
         var tileBackingScale = Math.min(Math.max(dpr, 2.0), 2.5);
         var fullTargetScale = (displayWidth / baseViewport.width) * tileBackingScale;
         var fullScaledViewport = page.getViewport({ scale: fullTargetScale });
-        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 2.2);
+        var needsTiledHdZoom = Boolean(existingCanvas) && (viewMode === 'custom' && userZoom > 2.5);
 
-        // Up to 2.2x zoom, the 3.0x-3.5x HD base canvas already exceeds screen pixel density -> 0ms instant GPU scaling!
-        if (!needsTiledHdZoom && existingCanvas && (existingCanvas.dataset.zoomSig === zoomSig || existingCanvas.dataset.baseFitW === String(screenW))) {
+        // Up to 2.5x zoom, the 2.5x-3.0x HD base canvas already exceeds screen pixel density -> true 0ms instant GPU scaling!
+        if (!needsTiledHdZoom && existingCanvas && (existingCanvas.dataset.zoomSig === zoomSig || (existingCanvas.dataset.baseFitW && Math.abs(Number(existingCanvas.dataset.baseFitW) - screenW) <= 24))) {
           var staleTileLayer = wrapper.querySelector('.pdf-tile-layer');
           if (staleTileLayer && staleTileLayer.parentNode === wrapper) {
             wrapper.removeChild(staleTileLayer);
