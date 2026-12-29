@@ -1874,7 +1874,7 @@
         loadingParams.url = pdfSource;
         loadingParams.disableRange = false;
         loadingParams.disableStream = false;
-        loadingParams.rangeChunkSize = isSlowNet ? 131072 : 524288;
+        loadingParams.rangeChunkSize = isSlowNet ? 131072 : 262144;
         loadingParams.disableAutoFetch = true;
       } else {
         var dataArray = pdfSource instanceof Uint8Array ? pdfSource : new Uint8Array(pdfSource);

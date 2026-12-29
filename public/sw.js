@@ -1,7 +1,7 @@
 // ExamJK Advanced Progressive Web App & Offline Sync Service Worker
 // Automatically caches core assets, API data, PDF viewer, dictionary, and media for seamless offline usage
 
-const STATIC_CACHE = 'examjk-static-v216';
+const STATIC_CACHE = 'examjk-static-v217';
 const MEDIA_CACHE = 'examjk-media-permanent-v1';
 
 const STATIC_ASSETS = [
@@ -156,7 +156,7 @@ self.addEventListener('fetch', (event) => {
   // 3. Navigation requests (Page reloads, visiting /student, etc.)
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetchWithTimeout(request, 6000)
+      fetchWithTimeout(request, 2500)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -230,33 +230,48 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 5. Do NOT store non-book APIs offline (keep only Book/Study Material offline)
+  // 5. Cache Books / Study Materials APIs offline (Network-First 2.5s timeout -> Cache fallback); skip other APIs
+  if (url.pathname.startsWith('/api/books')) {
+    event.respondWith(
+      fetchWithTimeout(request, 2500)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(MEDIA_CACHE).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.open(MEDIA_CACHE).then((cache) => cache.match(request)))
+    );
+    return;
+  }
+
   if (url.pathname.startsWith('/api/')) {
     return;
   }
 
   // 6. Next.js Static Chunks & Immutable Build Assets (/_next/static/...)
-  // Network-First when online to ensure newly deployed bundles take effect immediately,
-  // falling back to cache when offline
+  // Cache-First: filenames are content-hashed per build, so cached chunks load in 0ms both online & offline
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
-      fetchWithTimeout(request, 5000)
-        .then((networkResponse) => {
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetchWithTimeout(request, 4000).then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
           }
           return networkResponse;
-        })
-        .catch(() => caches.match(request).then((c) => c || fetch(request)))
+        });
+      })
     );
     return;
   }
 
-  // 7. PDF Viewer HTML: Network-First when online, ignoreSearch cache fallback when offline
+  // 7. PDF Viewer HTML: Fast Network-First (2s timeout) with instant offline cache fallback
   if (url.pathname === '/pdfviewer.html') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
+      fetchWithTimeout(new Request(request.url, { cache: 'no-cache' }), 2000)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
