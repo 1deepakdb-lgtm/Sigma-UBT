@@ -174,15 +174,15 @@ export function prefetchBatch(items = [], lang = 'ko', gender = 'female', option
     return buildStandardTtsUrl(clean || raw, lang, gender, options);
   }).filter(Boolean);
 
-  // Deduplicate and prefetch in controlled chunks of 6 so browser/server never stalls
+  // Deduplicate and prefetch in controlled chunks of 12 so visible words warm up 3x faster
   const uniqueUrls = Array.from(new Set(urls));
   let idx = 0;
   const nextChunk = () => {
-    const slice = uniqueUrls.slice(idx, idx + 6);
+    const slice = uniqueUrls.slice(idx, idx + 12);
     if (slice.length === 0) return;
-    idx += 6;
+    idx += 12;
     Promise.allSettled(slice.map((u) => prefetchAudio(u))).then(() => {
-      if (idx < uniqueUrls.length) setTimeout(nextChunk, 50);
+      if (idx < uniqueUrls.length) setTimeout(nextChunk, 10);
     });
   };
   nextChunk();
@@ -263,7 +263,7 @@ export async function playInstantAudio({
   // 1. FAST PATH (< 1 millisecond): Web Audio buffer already decoded in RAM
   if (ctx && audioBufferCache.has(finalUrl)) {
     try {
-      if (ctx.state === 'suspended') await ctx.resume();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const source = ctx.createBufferSource();
       source.buffer = audioBufferCache.get(finalUrl);
       source.connect(ctx.destination);
@@ -331,6 +331,7 @@ export async function playInstantAudio({
       } catch (_) {}
     }
     const audio = new Audio(playSrc);
+    audio.preload = 'auto';
     activeHtmlAudio = audio;
 
     let hasStarted = false;
@@ -338,6 +339,8 @@ export async function playInstantAudio({
       hasStarted = true;
       notifyStateChange(audioId, true, false);
       if (onStart) onStart();
+      // Cache & decode into RAM after playback starts (avoids duplicate parallel network fetch)
+      prefetchAudio(finalUrl);
     };
     audio.onended = () => {
       if (activeHtmlAudio === audio) {
@@ -354,9 +357,6 @@ export async function playInstantAudio({
         if (onError) onError();
       }
     };
-
-    // Trigger prefetch for future instant clicks
-    prefetchAudio(finalUrl);
 
     try {
       await audio.play();

@@ -27,7 +27,7 @@
   "app/institute/page.jsx -> @/components/DictionarySection": {
     "id": 82547,
     "files": [
-      "static/chunks/2573-138d0a25245433b8.js",
+      "static/chunks/2573-ec47bf2f7d7fd8a0.js",
       "static/chunks/9246-88d87818845da661.js",
       "static/chunks/2547-67958daaa7395aa0.js",
       "static/chunks/495.f810eae414355c9e.js"
@@ -36,7 +36,7 @@
   "app/institute/page.jsx -> @/components/EpsBookReader": {
     "id": 73296,
     "files": [
-      "static/chunks/2573-138d0a25245433b8.js",
+      "static/chunks/2573-ec47bf2f7d7fd8a0.js",
       "static/chunks/6081-5d25999ea1e952cb.js",
       "static/chunks/5203-a79d3dbb3f60968c.js",
       "static/chunks/3296-fccda907f240bb60.js"
@@ -69,7 +69,7 @@
   "app/student/page.jsx -> @/components/DictionarySection": {
     "id": 82547,
     "files": [
-      "static/chunks/2573-138d0a25245433b8.js",
+      "static/chunks/2573-ec47bf2f7d7fd8a0.js",
       "static/chunks/9246-88d87818845da661.js",
       "static/chunks/2547-67958daaa7395aa0.js"
     ]
@@ -77,7 +77,7 @@
   "app/student/page.jsx -> @/components/EpsBookReader": {
     "id": 73296,
     "files": [
-      "static/chunks/2573-138d0a25245433b8.js",
+      "static/chunks/2573-ec47bf2f7d7fd8a0.js",
       "static/chunks/6081-5d25999ea1e952cb.js",
       "static/chunks/5203-a79d3dbb3f60968c.js",
       "static/chunks/3296-fccda907f240bb60.js"
