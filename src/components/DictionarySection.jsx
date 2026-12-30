@@ -871,8 +871,8 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
   async function fetchDictionary(q, langOverride, filterOverride, options = {}) {
     const targetLang = langOverride !== undefined ? langOverride : activeLang;
     const targetFilter = filterOverride !== undefined ? filterOverride : japaneseFilter;
-    const fetchLimit = targetLang === 'ja' ? 3500 : 120;
     const cleanQ = (q || '').trim();
+    const fetchLimit = !cleanQ ? 120 : (targetLang === 'ja' ? 300 : 120);
     const cacheKey = `${targetLang}|${targetFilter}|${cleanQ.toLowerCase()}`;
     const silent = Boolean(options.silent);
 

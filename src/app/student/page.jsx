@@ -947,12 +947,12 @@ const StudentDashboard = () => {
     };
 
     syncStatus();
-    // Adaptive polling: 15s when tab is visible, pause when hidden to save battery & CPU on 2GB devices
+    // Adaptive polling: 45s when tab is visible, pause when hidden to save battery & CPU on 2GB devices
     const interval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
         syncStatus();
       }
-    }, 15000);
+    }, 45000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
