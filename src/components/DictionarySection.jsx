@@ -3076,36 +3076,26 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                         </span>
                       )}
 
-                      {word.pairKorean && (
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "5px",
-                            backgroundColor: koreanMode === 'antonym' ? "#fef2f2" : "#f0fdf4",
-                            border: koreanMode === 'antonym' ? "1px solid #fecaca" : "1px solid #bbf7d0",
-                            color: koreanMode === 'antonym' ? "#991b1b" : "#166534",
-                            padding: "2px 8px",
-                            borderRadius: "6px",
-                            fontSize: "12px",
-                            fontWeight: "800",
-                            marginLeft: "4px"
-                          }}
-                        >
-                          <span>{koreanMode === 'antonym' ? '↔️ 반대말:' : '≈ 비슷한말:'}</span>
-                          <span>{word.pairKorean}</span>
-                          <span style={{ fontWeight: "700", fontSize: "11.5px" }}>
-                            ({word.pairNepali} / {word.pairEnglish})
-                          </span>
-                        </span>
-                      )}
-
-                      {activeLang === 'ko' && !word.pairKorean && (() => {
+                      {activeLang === 'ko' && (() => {
                         const rel = getKoreanWordRelations(word, results);
-                        if (rel.antonyms.length === 0 && rel.synonyms.length === 0) return null;
+                        const antonyms = [...rel.antonyms];
+                        const synonyms = [...rel.synonyms];
+                        if (word.pairKorean) {
+                          const pairObj = {
+                            korean: word.pairKorean,
+                            nepali: word.pairNepali || '',
+                            english: word.pairEnglish || ''
+                          };
+                          if (koreanMode === 'antonym' && !antonyms.some((a) => a.korean === pairObj.korean)) {
+                            antonyms.unshift(pairObj);
+                          } else if (koreanMode === 'synonym' && !synonyms.some((s) => s.korean === pairObj.korean)) {
+                            synonyms.unshift(pairObj);
+                          }
+                        }
+                        if (antonyms.length === 0 && synonyms.length === 0) return null;
                         return (
                           <>
-                            {rel.antonyms.map((ant, aIdx) => (
+                            {antonyms.map((ant, aIdx) => (
                               <span
                                 key={`ant-${aIdx}`}
                                 style={{
@@ -3131,7 +3121,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                                 )}
                               </span>
                             ))}
-                            {rel.synonyms.map((syn, sIdx) => (
+                            {synonyms.map((syn, sIdx) => (
                               <span
                                 key={`syn-${sIdx}`}
                                 style={{
