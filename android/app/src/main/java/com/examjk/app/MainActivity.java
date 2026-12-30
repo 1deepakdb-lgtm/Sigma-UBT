@@ -336,9 +336,12 @@ public class MainActivity extends AppCompatActivity {
         // Calibrate responsive viewport and vector zoom to match web on phones, tablets & Smartboards
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
-        settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            settings.setOffscreenPreRaster(true);
+        }
 
         // Append ExamJK Android user agent identifier
         String defaultUA = settings.getUserAgentString();
@@ -361,10 +364,10 @@ public class MainActivity extends AppCompatActivity {
 
             @android.webkit.JavascriptInterface
             public void setPdfOpen(final boolean open) {
-                isPdfOpen = open;
-                runOnUiThread(() -> {
-                    enforceNonOverlappingStatusBar();
-                });
+                if (isPdfOpen != open) {
+                    isPdfOpen = open;
+                    runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
+                }
             }
 
             @android.webkit.JavascriptInterface
@@ -374,48 +377,40 @@ public class MainActivity extends AppCompatActivity {
 
             @android.webkit.JavascriptInterface
             public void showStatusBar() {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
+                // Status bar is already maintained non-overlapping on resume/page load
             }
 
             @android.webkit.JavascriptInterface
             public void hideStatusBar() {
-                // Keep native status bar outside WebView so icons never overlap exam header
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
+                // Keep native status bar outside WebView without layout thrashing on touch
             }
 
             @android.webkit.JavascriptInterface
             public void setStatusBarVisible(final boolean visible) {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void setStatusBarOverlay(final boolean overlay) {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void setImmersiveFullscreen(final boolean enabled) {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void setFullscreen(final boolean enabled) {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void enterFullscreen() {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void enterFullScreen() {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface
             public void enableImmersiveMode() {
-                runOnUiThread(MainActivity.this::enforceNonOverlappingStatusBar);
             }
 
             @android.webkit.JavascriptInterface

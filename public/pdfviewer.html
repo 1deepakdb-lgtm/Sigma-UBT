@@ -1178,7 +1178,6 @@
         singleTouchStartY = e.touches[0].clientY;
         singleTouchStartX = e.touches[0].clientX;
       }
-      syncNativeBridges(true);
     }
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
@@ -1194,7 +1193,6 @@
       var t = (e.touches && e.touches.length > 0) ? e.touches[0] : e;
       dragStartY = t.clientY || 0;
       dragStartX = t.clientX || 0;
-      syncNativeBridges(true);
     }
 
     function recordDragEnd() {
@@ -1508,7 +1506,7 @@
         container.style.touchAction = 'pan-x pan-y';
 
         var finalZoom = Math.min(5.0, Math.max(1.0, currentPinchScale));
-        if (pinchStartZoom <= 1.01 && finalZoom <= 1.01) {
+        if (pinchStartZoom <= 1.02 && finalZoom <= 1.02) {
           // Already at screen-fit and did not zoom in: do nothing (no re-render, no scroll jump)
           viewMode = 'fit-width';
           userZoom = 1.0;
@@ -1527,10 +1525,10 @@
         var dx = pinchLastMidX - pinchStartMidX;
         var dy = pinchLastMidY - pinchStartMidY;
 
-        var targetScrollLeft = (finalZoom <= 1.01) ? 0 : Math.max(0, Math.round(pinchNormDocX * finalZoom - (startVx + dx)));
+        var targetScrollLeft = (finalZoom <= 1.02) ? 0 : Math.max(0, Math.round(pinchNormDocX * finalZoom - (startVx + dx)));
         var targetScrollTop = Math.max(0, Math.round(pinchNormDocY * finalZoom - (startVy + dy)));
 
-        if (finalZoom <= 1.01) {
+        if (finalZoom <= 1.02) {
           viewMode = 'fit-width';
           userZoom = 1.0;
           container.style.overflowX = 'hidden';
