@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { VOCABULARY_LIST, searchDictionary, getSearchSuggestions, romanizeKorean, romanizeNepali, getKoreanPronunciationWithBatchim, koreanToNepaliRomanized } from '@/lib/dictionaryData';
 import { JAPANESE_VOCABULARY, ALL_JAPANESE_DICTIONARY, JAPANESE_KANJI_LIST, searchJapaneseDictionary, getJapaneseSearchSuggestions, romajiToNepaliPhonetic } from '@/lib/japaneseDictionaryData';
+import { getKoreanWordRelations } from '@/lib/koreanRelationsData';
 
 export const dynamic = 'force-dynamic';
 
@@ -165,6 +166,86 @@ async function fetchGoogleTranslate(text, sl = 'auto', tl = 'ne') {
   } catch {}
 
   return '';
+}
+
+/**
+ * Dynamically fetch antonyms (फान्देमाल / 반대말) and synonyms (फिसुदमाल / 비슷한말)
+ * for any searchable Korean word using local relations + Datamuse + Google Translate.
+ */
+async function fetchDatamuseWord(relType, englishWord) {
+  if (!englishWord) return '';
+  try {
+    const url = `https://api.datamuse.com/words?${relType}=${encodeURIComponent(englishWord)}&max=3`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(1200) });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        for (const row of data) {
+          const w = (row?.word || '').trim();
+          if (w && w.toLowerCase() !== englishWord.toLowerCase() && /^[a-zA-Z\s-]+$/.test(w)) {
+            return w;
+          }
+        }
+      }
+    }
+  } catch {}
+  return '';
+}
+
+async function enrichKoreanRelations(item) {
+  if (!item || !item.korean) return item;
+  const localRel = getKoreanWordRelations(item);
+  const antonyms = [...localRel.antonyms];
+  const synonyms = [...localRel.synonyms];
+
+  if (antonyms.length > 0 && synonyms.length > 0) {
+    return { ...item, antonyms, synonyms };
+  }
+
+  const rawEn = (item.english || '').split(/[\/,;]/)[0].trim();
+  const primaryEn = rawEn.replace(/^to\s+/i, '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+  if (!primaryEn || !/^[a-zA-Z\s-]+$/.test(primaryEn)) {
+    return { ...item, antonyms, synonyms };
+  }
+
+  try {
+    const [antEn, synEn] = await Promise.all([
+      antonyms.length === 0 ? fetchDatamuseWord('rel_ant', primaryEn) : Promise.resolve(''),
+      synonyms.length === 0 ? fetchDatamuseWord('rel_syn', primaryEn) : Promise.resolve('')
+    ]);
+
+    const baseKo = item.korean.trim();
+    const tasks = [];
+    if (antEn) {
+      tasks.push(
+        Promise.all([
+          fetchGoogleTranslate(antEn, 'en', 'ko'),
+          fetchGoogleTranslate(antEn, 'en', 'ne')
+        ]).then(([ko, ne]) => {
+          if (ko && ko.trim() && ko.trim() !== baseKo) {
+            antonyms.push({ korean: ko.trim(), nepali: ne ? ne.trim() : antEn, english: antEn });
+          }
+        })
+      );
+    }
+    if (synEn) {
+      tasks.push(
+        Promise.all([
+          fetchGoogleTranslate(synEn, 'en', 'ko'),
+          fetchGoogleTranslate(synEn, 'en', 'ne')
+        ]).then(([ko, ne]) => {
+          if (ko && ko.trim() && ko.trim() !== baseKo && !antonyms.some((a) => a.korean === ko.trim())) {
+            synonyms.push({ korean: ko.trim(), nepali: ne ? ne.trim() : synEn, english: synEn });
+          }
+        })
+      );
+    }
+    if (tasks.length > 0) {
+      await Promise.all(tasks);
+    }
+  } catch {}
+
+  return { ...item, antonyms, synonyms };
 }
 
 /**
@@ -376,9 +457,13 @@ export async function GET(request) {
   const matches = searchDictionary(cleanQuery);
   const koSuggestions = getSearchSuggestions(cleanQuery);
 
-  // If high-confidence exact/whole-token local matches exist, return them IMMEDIATELY (0ms instant response)
+  // If high-confidence exact/whole-token local matches exist, return them IMMEDIATELY
   if (matches.length > 0 && (matches[0]._searchScore || 0) >= 180) {
-    const results = matches.slice(0, limit).map(buildAudioLinks);
+    const sliced = matches.slice(0, limit);
+    const enrichedTop = await Promise.all(
+      sliced.map((m, idx) => (idx < 3 ? enrichKoreanRelations(m) : Promise.resolve(m)))
+    );
+    const results = enrichedTop.map(buildAudioLinks);
     const payload = { success: true, count: results.length, results, suggestions: koSuggestions };
     setCachedQueryResult(cacheKey, payload);
     return NextResponse.json(payload);
@@ -469,7 +554,8 @@ export async function GET(request) {
       category: 'General'
     };
 
-    const finalResults = [buildAudioLinks(dynamicEntry)];
+    const enrichedDynamic = await enrichKoreanRelations(dynamicEntry);
+    const finalResults = [buildAudioLinks(enrichedDynamic)];
 
     // If there were lower-scored local matches, append non-duplicate ones
     if (matches.length > 0) {

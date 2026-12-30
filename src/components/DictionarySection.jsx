@@ -1830,7 +1830,9 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       for (const w of results) {
         if (!w || !w.korean) continue;
         const rel = getKoreanWordRelations(w, results);
-        const relList = koreanMode === 'antonym' ? rel.antonyms : rel.synonyms;
+        const relList = koreanMode === 'antonym'
+          ? [...(Array.isArray(w.antonyms) ? w.antonyms : []), ...rel.antonyms]
+          : [...(Array.isArray(w.synonyms) ? w.synonyms : []), ...rel.synonyms];
         if (relList && relList.length > 0) {
           const kKey = w.korean.trim();
           if (!seenKorean.has(kKey)) {
@@ -3078,8 +3080,14 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
 
                       {activeLang === 'ko' && (() => {
                         const rel = getKoreanWordRelations(word, results);
-                        const antonyms = [...rel.antonyms];
-                        const synonyms = [...rel.synonyms];
+                        const antonyms = [...(Array.isArray(word.antonyms) ? word.antonyms : [])];
+                        for (const a of rel.antonyms) {
+                          if (!antonyms.some((x) => x.korean === a.korean)) antonyms.push(a);
+                        }
+                        const synonyms = [...(Array.isArray(word.synonyms) ? word.synonyms : [])];
+                        for (const s of rel.synonyms) {
+                          if (!synonyms.some((x) => x.korean === s.korean)) synonyms.push(s);
+                        }
                         if (word.pairKorean) {
                           const pairObj = {
                             korean: word.pairKorean,
