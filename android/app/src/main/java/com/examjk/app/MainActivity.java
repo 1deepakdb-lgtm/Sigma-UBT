@@ -336,12 +336,9 @@ public class MainActivity extends AppCompatActivity {
         // Calibrate responsive viewport and vector zoom to match web on phones, tablets & Smartboards
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
-        settings.setSupportZoom(true);
-        settings.setBuiltInZoomControls(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            settings.setOffscreenPreRaster(true);
-        }
 
         // Append ExamJK Android user agent identifier
         String defaultUA = settings.getUserAgentString();
