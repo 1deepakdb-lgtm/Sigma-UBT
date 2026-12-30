@@ -1818,16 +1818,36 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
   }
 
   const [koreanMode, setKoreanMode] = useState('all'); // 'all' | 'antonym' | 'synonym'
-  const [selectedKoreanLetter, setSelectedKoreanLetter] = useState('');
 
   const filteredWords = (() => {
     if (activeLang === 'ko' && (koreanMode === 'antonym' || koreanMode === 'synonym')) {
       const sourceList = koreanMode === 'antonym' ? KOREAN_ANTONYMS_LIST : KOREAN_SYNONYMS_LIST;
       const qLower = (searchQuery || '').trim().toLowerCase();
-      return sourceList.filter((item) => {
-        if (selectedKoreanLetter && !matchesKoreanLetter(item.korean, selectedKoreanLetter) && !matchesKoreanLetter(item.pairKorean, selectedKoreanLetter)) {
-          return false;
+      const dynamicMatches = [];
+      const seenKorean = new Set();
+
+      // 1. Include all searchable dictionary words that have an antonym/synonym
+      for (const w of results) {
+        if (!w || !w.korean) continue;
+        const rel = getKoreanWordRelations(w, results);
+        const relList = koreanMode === 'antonym' ? rel.antonyms : rel.synonyms;
+        if (relList && relList.length > 0) {
+          const kKey = w.korean.trim();
+          if (!seenKorean.has(kKey)) {
+            seenKorean.add(kKey);
+            dynamicMatches.push({
+              ...w,
+              pairKorean: relList[0].korean,
+              pairNepali: relList[0].nepali,
+              pairEnglish: relList[0].english
+            });
+          }
         }
+      }
+
+      // 2. Include matching static pairs not already in dynamicMatches
+      const staticMatches = sourceList.filter((item) => {
+        if (seenKorean.has((item.korean || '').trim())) return false;
         if (!qLower) return true;
         return (
           item.korean.toLowerCase().includes(qLower) ||
@@ -1840,6 +1860,8 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
           item.pairRomanized.toLowerCase().includes(qLower)
         );
       });
+
+      return [...dynamicMatches, ...staticMatches];
     }
     return results;
   })();
@@ -2716,88 +2738,33 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
       {/* SEARCHABLE VOCABULARY WORDS GALLERY & AUDIO PLAYERS */}
       {!showAiStudio ? (
         <div style={{ marginBottom: "28px" }}>
-          {/* Korean Dictionary Mode Tabs (All / फान्देमाल / फिसुदमाल) + 40 Korean Letters Strip */}
+          {/* Korean Dictionary Mode Tabs (All / फान्देमाल / फिसुदमाल) */}
           {activeLang === 'ko' && (
-            <div style={{ marginBottom: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                {[
-                  { key: 'all', label: '📚 सबै शब्द (All)' },
-                  { key: 'antonym', label: `↔️ फान्देमाल (반대말 · ${KOREAN_ANTONYMS_LIST.length})` },
-                  { key: 'synonym', label: `≈ फिसुदमाल (비슷한말 · ${KOREAN_SYNONYMS_LIST.length})` }
-                ].map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setKoreanMode(t.key)}
-                    style={{
-                      padding: "6px 12px",
-                      borderRadius: "20px",
-                      border: koreanMode === t.key ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
-                      backgroundColor: koreanMode === t.key ? "#2563eb" : "#ffffff",
-                      color: koreanMode === t.key ? "#ffffff" : "#334155",
-                      fontSize: "12px",
-                      fontWeight: "800",
-                      cursor: "pointer",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-                {selectedKoreanLetter && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedKoreanLetter('');
-                      if (koreanMode === 'all') handleInstantSearchChange('');
-                    }}
-                    style={{
-                      padding: "5px 10px",
-                      borderRadius: "20px",
-                      border: "1px solid #fca5a5",
-                      backgroundColor: "#fef2f2",
-                      color: "#b91c1c",
-                      fontSize: "11.5px",
-                      fontWeight: "800",
-                      cursor: "pointer"
-                    }}
-                  >
-                    ✕ Clear ({selectedKoreanLetter})
-                  </button>
-                )}
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: "4px", flexWrap: "wrap", backgroundColor: "#f8fafc", padding: "6px 8px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-                <span style={{ fontSize: "11px", fontWeight: "800", color: "#475569", marginRight: "4px" }}>४० अक्षर:</span>
-                {KOREAN_40_LETTERS.map((ch) => (
-                  <button
-                    key={ch}
-                    type="button"
-                    onClick={() => {
-                      const next = selectedKoreanLetter === ch ? '' : ch;
-                      setSelectedKoreanLetter(next);
-                      if (koreanMode === 'all') {
-                        handleInstantSearchChange(next);
-                      }
-                    }}
-                    style={{
-                      minWidth: "26px",
-                      height: "26px",
-                      padding: "0 5px",
-                      borderRadius: "5px",
-                      border: selectedKoreanLetter === ch ? "1.5px solid #1d4ed8" : "1px solid #cbd5e1",
-                      backgroundColor: selectedKoreanLetter === ch ? "#1d4ed8" : "#ffffff",
-                      color: selectedKoreanLetter === ch ? "#ffffff" : "#1e293b",
-                      fontSize: "12.5px",
-                      fontWeight: "800",
-                      cursor: "pointer",
-                      lineHeight: 1
-                    }}
-                  >
-                    {ch}
-                  </button>
-                ))}
-              </div>
+            <div style={{ marginBottom: "12px", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+              {[
+                { key: 'all', label: '📚 सबै शब्द (All)' },
+                { key: 'antonym', label: '↔️ फान्देमाल (반대말)' },
+                { key: 'synonym', label: '≈ फिसुदमाल (비슷한말)' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setKoreanMode(t.key)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: "20px",
+                    border: koreanMode === t.key ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
+                    backgroundColor: koreanMode === t.key ? "#2563eb" : "#ffffff",
+                    color: koreanMode === t.key ? "#ffffff" : "#334155",
+                    fontSize: "12px",
+                    fontWeight: "800",
+                    cursor: "pointer",
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
           )}
 
