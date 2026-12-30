@@ -9,7 +9,7 @@ import { VOICE_PROFILES } from '@/lib/elevenlabsConfig';
 import { playInstantAudio, prefetchBatch } from '@/lib/instantAudioEngine';
 import { getAuthHeaders } from '@/lib/clientAuth';
 import { searchDictionary as localSearchKorean, getSearchSuggestions as localKoreanSuggestions } from '@/lib/dictionaryData';
-import { KOREAN_40_LETTERS, KOREAN_ANTONYMS_LIST, KOREAN_SYNONYMS_LIST, matchesKoreanLetter } from '@/lib/koreanRelationsData';
+import { KOREAN_40_LETTERS, KOREAN_ANTONYMS_LIST, KOREAN_SYNONYMS_LIST, matchesKoreanLetter, getKoreanWordRelations } from '@/lib/koreanRelationsData';
 import { searchJapaneseDictionary as localSearchJapanese, getJapaneseSearchSuggestions as localJapaneseSuggestions } from '@/lib/japaneseDictionaryData';
 
 /**
@@ -3132,6 +3132,67 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                           </span>
                         </span>
                       )}
+
+                      {activeLang === 'ko' && !word.pairKorean && (() => {
+                        const rel = getKoreanWordRelations(word, results);
+                        if (rel.antonyms.length === 0 && rel.synonyms.length === 0) return null;
+                        return (
+                          <>
+                            {rel.antonyms.map((ant, aIdx) => (
+                              <span
+                                key={`ant-${aIdx}`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  backgroundColor: "#fef2f2",
+                                  border: "1px solid #fecaca",
+                                  color: "#991b1b",
+                                  padding: "2px 7px",
+                                  borderRadius: "6px",
+                                  fontSize: "11.5px",
+                                  fontWeight: "800",
+                                  marginLeft: "4px"
+                                }}
+                              >
+                                <span>↔️ फान्देमाल (반대말):</span>
+                                <span>{ant.korean}</span>
+                                {ant.nepali && (
+                                  <span style={{ fontWeight: "700", fontSize: "11px" }}>
+                                    ({ant.nepali})
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                            {rel.synonyms.map((syn, sIdx) => (
+                              <span
+                                key={`syn-${sIdx}`}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  backgroundColor: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  color: "#166534",
+                                  padding: "2px 7px",
+                                  borderRadius: "6px",
+                                  fontSize: "11.5px",
+                                  fontWeight: "800",
+                                  marginLeft: "4px"
+                                }}
+                              >
+                                <span>≈ फिसुदमाल (비슷한말):</span>
+                                <span>{syn.korean}</span>
+                                {syn.nepali && (
+                                  <span style={{ fontWeight: "700", fontSize: "11px" }}>
+                                    ({syn.nepali})
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </>
+                        );
+                      })()}
 
                       {customVoiceForWord && (
                         <span

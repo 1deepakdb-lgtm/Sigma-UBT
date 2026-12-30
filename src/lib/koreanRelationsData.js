@@ -127,7 +127,46 @@ export const KOREAN_ANTONYMS_LIST = [
   { korean: '안', koreanRomanized: 'an', nepali: 'भित्र', english: 'Inside', pairKorean: '밖', pairRomanized: 'bak', pairNepali: 'बाहिर', pairEnglish: 'Outside' },
   { korean: '왼쪽', koreanRomanized: 'oen-jjok', nepali: 'बायाँ', english: 'Left', pairKorean: '오른쪽', pairRomanized: 'o-reun-jjok', pairNepali: 'दायाँ', pairEnglish: 'Right' },
   { korean: '기쁘다', koreanRomanized: 'gi-ppeu-da', nepali: 'खुसी हुनु', english: 'Happy / Glad', pairKorean: '슬프다', pairRomanized: 'seul-peu-da', pairNepali: 'दुःखी हुनु', pairEnglish: 'Sad' },
-  { korean: '유명하다', koreanRomanized: 'yu-myeong-ha-da', nepali: 'प्रसिद्ध हुनु', english: 'Famous', pairKorean: '평범하다', pairRomanized: 'pyeong-beom-ha-da', pairNepali: 'साधारण हुनु', pairEnglish: 'Ordinary' }
+  { korean: '유명하다', koreanRomanized: 'yu-myeong-ha-da', nepali: 'प्रसिद्ध हुनु', english: 'Famous', pairKorean: '평범하다', pairRomanized: 'pyeong-beom-ha-da', pairNepali: 'साधारण हुनु', pairEnglish: 'Ordinary' },
+  { korean: '새롭다', koreanRomanized: 'sae-rop-da', nepali: 'नयाँ हुनु', english: 'New', pairKorean: '오래되다', pairRomanized: 'o-rae-doe-da', pairNepali: 'पुरानो हुनु', pairEnglish: 'Old' },
+  { korean: '깨다', koreanRomanized: 'kkae-da', nepali: 'फुट्नु / बिउँझनु', english: 'Break / Wake up', pairKorean: '자다', pairRomanized: 'ja-da', pairNepali: 'सुत्नु', pairEnglish: 'Sleep' },
+  { korean: '일어나다', koreanRomanized: 'i-reo-na-da', nepali: 'उठ्नु', english: 'Get up', pairKorean: '눕다', pairRomanized: 'nup-da', pairNepali: 'पल्टनु / सुत्नु', pairEnglish: 'Lie down' },
+  { korean: '앉다', koreanRomanized: 'an-da', nepali: 'बस्नु', english: 'Sit', pairKorean: '서다', pairRomanized: 'seo-da', pairNepali: 'उभिनु', pairEnglish: 'Stand' },
+  { korean: '웃다', koreanRomanized: 'ut-da', nepali: 'हाँस्नु', english: 'Laugh', pairKorean: '울다', pairRomanized: 'ul-da', pairNepali: 'रुनु', pairEnglish: 'Cry' },
+  { korean: '입다', koreanRomanized: 'ip-da', nepali: 'लगाउनु (कपडा)', english: 'Wear', pairKorean: '벗다', pairRomanized: 'beot-da', pairNepali: 'फुकाल्नु', pairEnglish: 'Take off' },
+  { korean: '신다', koreanRomanized: 'sin-da', nepali: 'लगाउनु (जुत्ता)', english: 'Put on shoes', pairKorean: '벗다', pairRomanized: 'beot-da', pairNepali: 'फुकाल्नु', pairEnglish: 'Take off' },
+  { korean: '타다', koreanRomanized: 'ta-da', nepali: 'चढ्नु (गाडी)', english: 'Get on / Ride', pairKorean: '내리다', pairRomanized: 'nae-ri-da', pairNepali: 'ओर्लनु', pairEnglish: 'Get off' },
+  { korean: '출발하다', koreanRomanized: 'chul-bal-ha-da', nepali: 'प्रस्थान गर्नु', english: 'Depart', pairKorean: '도착하다', pairRomanized: 'do-chak-ha-da', pairNepali: 'पुग्नु', pairEnglish: 'Arrive' },
+  { korean: '빌리다', koreanRomanized: 'bil-li-da', nepali: 'सापटी लिनु', english: 'Borrow', pairKorean: '빌려주다', pairRomanized: 'bil-lyeo-ju-da', pairNepali: 'सापटी दिनु', pairEnglish: 'Lend' },
+  { korean: '묻다', koreanRomanized: 'mut-da', nepali: 'सोध्नु', english: 'Ask', pairKorean: '대답하다', pairRomanized: 'dae-dap-ha-da', pairNepali: 'जवाफ दिनु', pairEnglish: 'Answer' },
+  { korean: '잊다', koreanRomanized: 'it-da', nepali: 'बिर्सनु', english: 'Forget', pairKorean: '기억하다', pairRomanized: 'gi-eok-ha-da', pairNepali: 'सम्झनु', pairEnglish: 'Remember' },
+  { korean: '이기다', koreanRomanized: 'i-gi-da', nepali: 'जित्नु', english: 'Win', pairKorean: '지다', pairRomanized: 'ji-da', pairNepali: 'हार्नु', pairEnglish: 'Lose' },
+  { korean: '성공하다', koreanRomanized: 'seong-gong-ha-da', nepali: 'सफल हुनु', english: 'Succeed', pairKorean: '실패하다', pairRomanized: 'sil-pae-ha-da', pairNepali: 'असफल हुनु', pairEnglish: 'Fail' },
+  { korean: '안전하다', koreanRomanized: 'an-jeon-ha-da', nepali: 'सुरक्षित हुनु', english: 'Safe', pairKorean: '위험하다', pairRomanized: 'wi-heom-ha-da', pairNepali: 'खतरनाक हुनु', pairEnglish: 'Dangerous' },
+  { korean: '편리하다', koreanRomanized: 'pyeol-li-ha-da', nepali: 'सुविधाजनक हुनु', english: 'Convenient', pairKorean: '불편하다', pairRomanized: 'bul-pyeon-ha-da', pairNepali: 'असुविधाजनक हुनु', pairEnglish: 'Inconvenient' },
+  { korean: '복잡하다', koreanRomanized: 'bok-jap-ha-da', nepali: 'भीडभाड / जटिल हुनु', english: 'Crowded / Complex', pairKorean: '한가하다', pairRomanized: 'han-ga-ha-da', pairNepali: 'फुर्सदिलो / शान्त हुनु', pairEnglish: 'Free / Quiet' },
+  { korean: '시끄럽다', koreanRomanized: 'si-kkeu-reop-da', nepali: 'हल्ला हुनु', english: 'Noisy', pairKorean: '조용하다', pairRomanized: 'jo-yong-ha-da', pairNepali: 'शान्त हुनु', pairEnglish: 'Quiet' },
+  { korean: '맛있다', koreanRomanized: 'ma-sit-da', nepali: 'मीठो हुनु', english: 'Delicious', pairKorean: '맛없다', pairRomanized: 'ma-deop-da', pairNepali: 'नमीठो हुनु', pairEnglish: 'Tasteless' },
+  { korean: '재미있다', koreanRomanized: 'jae-mi-it-da', nepali: 'रमाइलो हुनु', english: 'Interesting / Fun', pairKorean: '재미없다', pairRomanized: 'jae-mi-eop-da', pairNepali: 'बोरिङ हुनु', pairEnglish: 'Boring' },
+  { korean: '건강하다', koreanRomanized: 'geon-gang-ha-da', nepali: 'स्वस्थ हुनु', english: 'Healthy', pairKorean: '아프다', pairRomanized: 'a-peu-da', pairNepali: 'बिरामी हुनु', pairEnglish: 'Sick' },
+  { korean: '바쁘다', koreanRomanized: 'ba-ppeu-da', nepali: 'व्यस्त हुनु', english: 'Busy', pairKorean: '한가하다', pairRomanized: 'han-ga-ha-da', pairNepali: 'फुर्सदिलो हुनु', pairEnglish: 'Free' },
+  { korean: '부지런하다', koreanRomanized: 'bu-ji-reon-ha-da', nepali: 'मेहनती हुनु', english: 'Diligent', pairKorean: '게으르다', pairRomanized: 'ge-eu-reu-da', pairNepali: 'अल्छी हुनु', pairEnglish: 'Lazy' },
+  { korean: '친절하다', koreanRomanized: 'chin-jeol-ha-da', nepali: 'दयालु / मिलनसार हुनु', english: 'Kind', pairKorean: '불친절하다', pairRomanized: 'bul-chin-jeol-ha-da', pairNepali: 'अशिष्ट हुनु', pairEnglish: 'Unkind' },
+  { korean: '남자', koreanRomanized: 'nam-ja', nepali: 'पुरुष', english: 'Man', pairKorean: '여자', pairRomanized: 'yeo-ja', pairNepali: 'महिला', pairEnglish: 'Woman' },
+  { korean: '낮', koreanRomanized: 'nat', nepali: 'दिउँसो', english: 'Daytime', pairKorean: '밤', pairRomanized: 'bam', pairNepali: 'राति', pairEnglish: 'Night' },
+  { korean: '아침', koreanRomanized: 'a-chim', nepali: 'बिहान', english: 'Morning', pairKorean: '저녁', pairRomanized: 'jeo-nyeok', pairNepali: 'साँझ', pairEnglish: 'Evening' },
+  { korean: '어제', koreanRomanized: 'eo-je', nepali: 'हिजो', english: 'Yesterday', pairKorean: '내일', pairRomanized: 'nae-il', pairNepali: 'भोलि', pairEnglish: 'Tomorrow' },
+  { korean: '과거', koreanRomanized: 'gwa-geo', nepali: 'भूतकाल / विगत', english: 'Past', pairKorean: '미래', pairRomanized: 'mi-rae', pairNepali: 'भविष्य', pairEnglish: 'Future' },
+  { korean: '여름', koreanRomanized: 'yeo-reum', nepali: 'गर्मीयाम', english: 'Summer', pairKorean: '겨울', pairRomanized: 'gyeo-ul', pairNepali: 'जाडोयाम', pairEnglish: 'Winter' },
+  { korean: '봄', koreanRomanized: 'bom', nepali: 'वसन्त ऋतु', english: 'Spring', pairKorean: '가을', pairRomanized: 'ga-eul', pairNepali: 'शरद ऋतु', pairEnglish: 'Autumn' },
+  { korean: '모으다', koreanRomanized: 'mo-eu-da', nepali: 'जम्मा गर्नु', english: 'Collect / Save', pairKorean: '쓰다', pairRomanized: 'sseu-da', pairNepali: 'खर्च गर्नु', pairEnglish: 'Spend' },
+  { korean: '켜지다', koreanRomanized: 'kyeo-ji-da', nepali: 'बल्नु / अन हुनु', english: 'Turn on', pairKorean: '꺼지다', pairRomanized: 'kkeo-ji-da', pairNepali: 'निभ्नु / अफ हुनु', pairEnglish: 'Turn off' },
+  { korean: '출근하다', koreanRomanized: 'chul-geun-ha-da', nepali: 'काममा जानु', english: 'Go to work', pairKorean: '퇴근하다', pairRomanized: 'toe-geun-ha-da', pairNepali: 'कामबाट फर्कनु', pairEnglish: 'Leave work' },
+  { korean: '입국하다', koreanRomanized: 'ip-guk-ha-da', nepali: 'देश प्रवेश गर्नु', english: 'Enter country', pairKorean: '출국하다', pairRomanized: 'chul-guk-ha-da', pairNepali: 'देश छोड्नु', pairEnglish: 'Depart country' },
+  { korean: '늘다', koreanRomanized: 'neul-da', nepali: 'बढ्नु / सुधार हुनु', english: 'Increase / Improve', pairKorean: '줄다', pairRomanized: 'jul-da', pairNepali: 'घट्नु', pairEnglish: 'Decrease' },
+  { korean: '올리다', koreanRomanized: 'ol-li-da', nepali: 'बढाउनु / माथि उठाउनु', english: 'Raise / Upload', pairKorean: '내리다', pairRomanized: 'nae-ri-da', pairNepali: 'घटाउनु / झार्नु', pairEnglish: 'Lower' },
+  { korean: '칭찬하다', koreanRomanized: 'ching-chan-ha-da', nepali: 'प्रशंसा गर्नु', english: 'Praise', pairKorean: '꾸중하다', pairRomanized: 'kku-jung-ha-da', pairNepali: 'गाली गर्नु', pairEnglish: 'Scold' },
+  { korean: '찬성하다', koreanRomanized: 'chan-seong-ha-da', nepali: 'समर्थन गर्नु', english: 'Agree', pairKorean: '반대하다', pairRomanized: 'ban-dae-ha-da', pairNepali: 'विरोध गर्नु', pairEnglish: 'Oppose' }
 ];
 
 // फिसुदमाल (비슷한말 - Synonyms / Similar Words)
@@ -156,5 +195,100 @@ export const KOREAN_SYNONYMS_LIST = [
   { korean: '직장', koreanRomanized: 'jik-jang', nepali: 'कार्यस्थल', english: 'Workplace', pairKorean: '일터', pairRomanized: 'il-teo', pairNepali: 'काम गर्ने ठाउँ', pairEnglish: 'Worksite' },
   { korean: '동료', koreanRomanized: 'dong-nyo', nepali: 'सहकर्मी', english: 'Colleague', pairKorean: '직장 동료', pairRomanized: 'jik-jang dong-nyo', pairNepali: 'अफिसको साथी', pairEnglish: 'Coworker' },
   { korean: '이사하다', koreanRomanized: 'i-sa-ha-da', nepali: 'घर सर्नु', english: 'Move house', pairKorean: '옮기다', pairRomanized: 'olm-gi-da', pairNepali: 'सार्नु / बदल्नु', pairEnglish: 'Move / Transfer' },
-  { korean: '보내다', koreanRomanized: 'bo-nae-da', nepali: 'पठाउनु', english: 'Send', pairKorean: '부치다', pairRomanized: 'bu-chi-da', pairNepali: 'हुलाक/पार्सल पठाउनु', pairEnglish: 'Mail / Ship' }
+  { korean: '보내다', koreanRomanized: 'bo-nae-da', nepali: 'पठाउनु', english: 'Send', pairKorean: '부치다', pairRomanized: 'bu-chi-da', pairNepali: 'हुलाक/पार्सल पठाउनु', pairEnglish: 'Mail / Ship' },
+  { korean: '사다', koreanRomanized: 'sa-da', nepali: 'किन्नु', english: 'Buy', pairKorean: '구입하다', pairRomanized: 'gu-ip-ha-da', pairNepali: 'खरिद गर्नु', pairEnglish: 'Purchase' },
+  { korean: '팔다', koreanRomanized: 'pal-da', nepali: 'बेच्नु', english: 'Sell', pairKorean: '판매하다', pairRomanized: 'pan-mae-ha-da', pairNepali: 'बिक्री गर्नु', pairEnglish: 'Sell / Market' },
+  { korean: '일하다', koreanRomanized: 'il-ha-da', nepali: 'काम गर्नु', english: 'Work', pairKorean: '근무하다', pairRomanized: 'geun-mu-ha-da', pairNepali: 'सेवा/काम गर्नु', pairEnglish: 'Be on duty / Work' },
+  { korean: '쉬다', koreanRomanized: 'swi-da', nepali: 'आराम गर्नु', english: 'Rest', pairKorean: '휴식하다', pairRomanized: 'hyu-sik-ha-da', pairNepali: 'विश्राम गर्नु', pairEnglish: 'Take a rest' },
+  { korean: '다치다', koreanRomanized: 'da-chi-da', nepali: 'चोट लाग्नु', english: 'Get hurt', pairKorean: '부상을 입다', pairRomanized: 'bu-sang-eul ip-da', pairNepali: 'घाइते हुनु', pairEnglish: 'Be injured' },
+  { korean: '낫다', koreanRomanized: 'nat-da', nepali: 'निको हुनु / राम्रो हुनु', english: 'Recover / Better', pairKorean: '회복하다', pairRomanized: 'hoe-bok-ha-da', pairNepali: 'स्वास्थ्य लाभ हुनु', pairEnglish: 'Recover' },
+  { korean: '만나다', koreanRomanized: 'man-na-da', nepali: 'भेट्नु', english: 'Meet', pairKorean: '모이다', pairRomanized: 'mo-i-da', pairNepali: 'भेला हुनु', pairEnglish: 'Gather' },
+  { korean: '싸우다', koreanRomanized: 'ssa-u-da', nepali: 'झगडा गर्नु', english: 'Fight', pairKorean: '다투다', pairRomanized: 'da-tu-da', pairNepali: 'विवाद गर्नु', pairEnglish: 'Argue / Quarrel' },
+  { korean: '기쁘다', koreanRomanized: 'gi-ppeu-da', nepali: 'खुसी हुनु', english: 'Happy', pairKorean: '즐겁다', pairRomanized: 'jeul-geop-da', pairNepali: 'आनन्दित हुनु', pairEnglish: 'Joyful' },
+  { korean: '슬프다', koreanRomanized: 'seul-peu-da', nepali: 'दुःखी हुनु', english: 'Sad', pairKorean: '우울하다', pairRomanized: 'u-ul-ha-da', pairNepali: 'उदास हुनु', pairEnglish: 'Depressed / Gloomy' },
+  { korean: '화나다', koreanRomanized: 'hwa-na-da', nepali: 'रिसाउनु', english: 'Get angry', pairKorean: '짜증나다', pairRomanized: 'jja-jeung-na-da', pairNepali: 'झर्को लाग्नु', pairEnglish: 'Get irritated' },
+  { korean: '어렵다', koreanRomanized: 'eo-ryeop-da', nepali: 'गाह्रो हुनु', english: 'Difficult', pairKorean: '힘들다', pairRomanized: 'him-deul-da', pairNepali: 'कठिन हुनु', pairEnglish: 'Hard / Tiring' },
+  { korean: '쉽다', koreanRomanized: 'swip-da', nepali: 'सजिलो हुनु', english: 'Easy', pairKorean: '간단하다', pairRomanized: 'gan-dan-ha-da', pairNepali: 'सरल हुनु', pairEnglish: 'Simple' },
+  { korean: '크다', koreanRomanized: 'keu-da', nepali: 'ठूलो हुनु', english: 'Big', pairKorean: '거대하다', pairRomanized: 'geo-dae-ha-da', pairNepali: 'विशाल हुनु', pairEnglish: 'Huge' },
+  { korean: '작다', koreanRomanized: 'jak-da', nepali: 'सानो हुनु', english: 'Small', pairKorean: '조그맣다', pairRomanized: 'jo-geu-ma-ta', pairNepali: 'सानोतिनो हुनु', pairEnglish: 'Tiny' },
+  { korean: '많다', koreanRomanized: 'man-ta', nepali: 'धेरै हुनु', english: 'Many', pairKorean: '풍부하다', pairRomanized: 'pung-bu-ha-da', pairNepali: 'प्रचुर हुनु', pairEnglish: 'Abundant' },
+  { korean: '적다', koreanRomanized: 'jeok-da', nepali: 'थोरै हुनु', english: 'Few', pairKorean: '부족하다', pairRomanized: 'bu-jok-ha-da', pairNepali: 'अपुग हुनु', pairEnglish: 'Insufficient' },
+  { korean: '빠르다', koreanRomanized: 'ppa-reu-da', nepali: 'छिटो हुनु', english: 'Fast', pairKorean: '신속하다', pairRomanized: 'sin-sok-ha-da', pairNepali: 'द्रुत हुनु', pairEnglish: 'Rapid / Quick' },
+  { korean: '느리다', koreanRomanized: 'neu-ri-da', nepali: 'ढिलो हुनु', english: 'Slow', pairKorean: '천천히', pairRomanized: 'cheon-cheon-hi', pairNepali: 'बिस्तारै', pairEnglish: 'Slowly' },
+  { korean: '깨끗하다', koreanRomanized: 'kkae-kkeut-ha-da', nepali: 'सफा हुनु', english: 'Clean', pairKorean: '청결하다', pairRomanized: 'cheong-gyeol-ha-da', pairNepali: 'स्वच्छ हुनु', pairEnglish: 'Hygienic / Clean' },
+  { korean: '위험하다', koreanRomanized: 'wi-heom-ha-da', nepali: 'खतरनाक हुनु', english: 'Dangerous', pairKorean: '위태롭다', pairRomanized: 'wi-tae-rop-da', pairNepali: 'जोखिमपूर्ण हुनु', pairEnglish: 'Risky' },
+  { korean: '월급날', koreanRomanized: 'wol-geup-nal', nepali: 'तलब पाउने दिन', english: 'Payday', pairKorean: '급여일', pairRomanized: 'geup-yeo-il', pairNepali: 'पारिश्रमिक दिन', pairEnglish: 'Salary day' },
+  { korean: '약속', koreanRomanized: 'yak-sok', nepali: 'बाचा / भेटघाटको समय', english: 'Promise / Appointment', pairKorean: '예약', pairRomanized: 'ye-yak', pairNepali: 'बुकिङ / अग्रिम समय', pairEnglish: 'Reservation' },
+  { korean: '신청하다', koreanRomanized: 'sin-cheong-ha-da', nepali: 'आवेदन दिनु', english: 'Apply', pairKorean: '접수하다', pairRomanized: 'jeop-su-ha-da', pairNepali: 'दर्ता गर्नु', pairEnglish: 'Submit / Register' },
+  { korean: '확인하다', koreanRomanized: 'hwa-gin-ha-da', nepali: 'जाँच गर्नु / यकिन गर्नु', english: 'Confirm / Check', pairKorean: '점검하다', pairRomanized: 'jeom-geom-ha-da', pairNepali: 'निरीक्षण गर्नु', pairEnglish: 'Inspect' },
+  { korean: '사용하다', koreanRomanized: 'sa-yong-ha-da', nepali: 'प्रयोग गर्नु', english: 'Use', pairKorean: '이용하다', pairRomanized: 'i-yong-ha-da', pairNepali: 'उपयोग गर्नु', pairEnglish: 'Utilize' },
+  { korean: '취소하다', koreanRomanized: 'chwi-so-ha-da', nepali: 'रद्द गर्नु', english: 'Cancel', pairKorean: '포기하다', pairRomanized: 'po-gi-ha-da', pairNepali: 'त्याग्नु / छोड्नु', pairEnglish: 'Give up' },
+  { korean: '바꾸다', koreanRomanized: 'ba-kku-da', nepali: 'साट्नु / बदल्नु', english: 'Change / Exchange', pairKorean: '교환하다', pairRomanized: 'gyo-hwan-ha-da', pairNepali: 'आदानप्रदान गर्नु', pairEnglish: 'Exchange' }
 ];
+
+let _antonymMap = null;
+let _synonymMap = null;
+
+function ensureRelationMaps() {
+  if (_antonymMap && _synonymMap) return;
+  _antonymMap = new Map();
+  _synonymMap = new Map();
+
+  const addBidirectional = (map, a, b) => {
+    const keyA = (a.korean || '').trim();
+    const keyB = (b.korean || '').trim();
+    if (!keyA || !keyB || keyA === keyB) return;
+    if (!map.has(keyA)) map.set(keyA, []);
+    if (!map.get(keyA).some((x) => x.korean === keyB)) map.get(keyA).push(b);
+    if (!map.has(keyB)) map.set(keyB, []);
+    if (!map.get(keyB).some((x) => x.korean === keyA)) map.get(keyB).push(a);
+  };
+
+  for (const item of KOREAN_ANTONYMS_LIST) {
+    addBidirectional(
+      _antonymMap,
+      { korean: item.korean, nepali: item.nepali, english: item.english },
+      { korean: item.pairKorean, nepali: item.pairNepali, english: item.pairEnglish }
+    );
+  }
+  for (const item of KOREAN_SYNONYMS_LIST) {
+    addBidirectional(
+      _synonymMap,
+      { korean: item.korean, nepali: item.nepali, english: item.english },
+      { korean: item.pairKorean, nepali: item.pairNepali, english: item.pairEnglish }
+    );
+  }
+}
+
+export function getKoreanWordRelations(wordObj, searchableWords = []) {
+  if (!wordObj || !wordObj.korean) return { antonyms: [], synonyms: [] };
+  ensureRelationMaps();
+  const key = wordObj.korean.trim();
+  const antonyms = [...(_antonymMap.get(key) || [])];
+  const synonyms = [...(_synonymMap.get(key) || [])];
+
+  // Dynamic fallback: find synonyms from searchable dictionary words sharing exact primary English/Nepali meaning
+  if (synonyms.length === 0 && Array.isArray(searchableWords) && searchableWords.length > 1) {
+    const primaryEn = (wordObj.english || '').split(/[\/,;]/)[0].trim().toLowerCase();
+    if (primaryEn && primaryEn.length >= 3) {
+      for (const candidate of searchableWords) {
+        if (!candidate || !candidate.korean) continue;
+        const candKey = candidate.korean.trim();
+        if (candKey === key) continue;
+        const candEn = (candidate.english || '').split(/[\/,;]/)[0].trim().toLowerCase();
+        if (candEn && candEn === primaryEn && !antonyms.some((a) => a.korean === candKey)) {
+          if (!synonyms.some((s) => s.korean === candKey)) {
+            synonyms.push({
+              korean: candKey,
+              nepali: candidate.nepali || '',
+              english: candidate.english || ''
+            });
+            if (synonyms.length >= 2) break;
+          }
+        }
+      }
+    }
+  }
+
+  return { antonyms, synonyms };
+}
