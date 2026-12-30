@@ -241,7 +241,10 @@ async function enrichKoreanRelations(item) {
       );
     }
     if (tasks.length > 0) {
-      await Promise.all(tasks);
+      await Promise.race([
+        Promise.all(tasks),
+        new Promise((resolve) => setTimeout(resolve, 650))
+      ]);
     }
   } catch {}
 
@@ -457,11 +460,11 @@ export async function GET(request) {
   const matches = searchDictionary(cleanQuery);
   const koSuggestions = getSearchSuggestions(cleanQuery);
 
-  // If high-confidence exact/whole-token local matches exist, return them IMMEDIATELY
+  // If high-confidence exact/whole-token local matches exist, return them superfast
   if (matches.length > 0 && (matches[0]._searchScore || 0) >= 180) {
     const sliced = matches.slice(0, limit);
     const enrichedTop = await Promise.all(
-      sliced.map((m, idx) => (idx < 3 ? enrichKoreanRelations(m) : Promise.resolve(m)))
+      sliced.map((m, idx) => (idx === 0 ? enrichKoreanRelations(m) : Promise.resolve(m)))
     );
     const results = enrichedTop.map(buildAudioLinks);
     const payload = { success: true, count: results.length, results, suggestions: koSuggestions };

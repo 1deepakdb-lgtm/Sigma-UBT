@@ -942,14 +942,18 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
               });
             }
           } else {
-            data.results.slice(0, 8).forEach(item => {
-              const wordText = item.japanese || item.korean || '';
-              if (wordText) {
-                const langCode = 'ko';
-                const fUrl = `/api/tts?text=${encodeURIComponent(wordText)}&lang=${langCode}&gender=female&voice=${encodeURIComponent(selectedFemaleModel?.voice || 'ko-KR-SunHiNeural')}`;
-                prefetchAudio(fUrl);
-              }
-            });
+            const activeKoModel = (selectedVoiceModel?.lang !== 'ja' ? selectedVoiceModel : null) || selectedFemaleModel || KOREAN_FEMALE_VOICE_MODELS[0];
+            const isKoMale = activeKoModel?.gender === 'male';
+            const koWarmItems = data.results
+              .slice(0, 12)
+              .map(item => item.koreanSpoken || item.spoken || item.korean || '')
+              .filter(Boolean);
+            if (koWarmItems.length > 0) {
+              prefetchBatch(koWarmItems, 'ko', isKoMale ? 'male' : 'female', {
+                voice: activeKoModel?.voice || (isKoMale ? 'ko-KR-InJoonNeural' : 'ko-KR-SunHiNeural'),
+                model: activeKoModel?.voiceProfileId || (isKoMale ? 'ko-male-1' : 'ko-female-1'),
+              });
+            }
           }
         }
       } else {
@@ -1031,6 +1035,30 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     if (localMatches.length > 0) {
       setResults(localMatches);
       setSelectedWord(localMatches[0]);
+      // Immediately pre-warm Web Audio buffers for top searched words so Play is 0ms real-time
+      if (typeof window !== 'undefined') {
+        if (activeLang === 'ja') {
+          const activeJaM = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
+          const isJaM = activeJaM?.gender === 'male';
+          const warmJa = localMatches.slice(0, 6).map(m => m.japaneseSpoken || m.spoken || m.japanese || '').filter(Boolean);
+          if (warmJa.length > 0) {
+            prefetchBatch(warmJa, 'ja', isJaM ? 'male' : 'female', {
+              voice: activeJaM?.voice || (isJaM ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural'),
+              model: activeJaM?.voiceProfileId || (isJaM ? 'ja-male-1' : 'ja-female-1'),
+            });
+          }
+        } else {
+          const activeKoM = (selectedVoiceModel?.lang !== 'ja' ? selectedVoiceModel : null) || selectedFemaleModel || KOREAN_FEMALE_VOICE_MODELS[0];
+          const isKoM = activeKoM?.gender === 'male';
+          const warmKo = localMatches.slice(0, 6).map(m => m.koreanSpoken || m.spoken || m.korean || '').filter(Boolean);
+          if (warmKo.length > 0) {
+            prefetchBatch(warmKo, 'ko', isKoM ? 'male' : 'female', {
+              voice: activeKoM?.voice || (isKoM ? 'ko-KR-InJoonNeural' : 'ko-KR-SunHiNeural'),
+              model: activeKoM?.voiceProfileId || (isKoM ? 'ko-male-1' : 'ko-female-1'),
+            });
+          }
+        }
+      }
     } else if (typeof window !== 'undefined') {
       try {
         const cachedRaw = localStorage.getItem(`offline_dict_cache_${activeLang}`);
