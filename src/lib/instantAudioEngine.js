@@ -84,16 +84,22 @@ export function buildStandardTtsUrl(text, lang = 'ko', gender = 'female', option
   const clean = String(text || '').trim().replace(/[#*`_~]/g, '');
   if (!clean) return '';
 
-  const isJa = lang === 'ja' || /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(clean);
+  const isJa = lang === 'ja' || (!lang && /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(clean));
+  const isNe = lang === 'ne' || (!lang && /[\u0900-\u097F]/.test(clean));
+  const isEn = lang === 'en';
   const isMale = gender === 'male';
 
-  const langCode = isJa ? 'ja' : 'ko';
+  const langCode = isJa ? 'ja' : (isNe ? 'ne' : (isEn ? 'en' : 'ko'));
   const defaultVoice = isJa
     ? (isMale ? 'ja-JP-KeitaNeural' : 'ja-JP-NanamiNeural')
+    : isNe
+    ? (isMale ? 'ne-NP-SagarNeural' : 'ne-NP-HemkalaNeural')
+    : isEn
+    ? (isMale ? 'en-US-ChristopherNeural' : 'en-US-JennyNeural')
     : (isMale ? 'ko-KR-InJoonNeural' : 'ko-KR-SunHiNeural');
   const defaultModel = isJa
     ? (isMale ? 'ja-male-1' : 'ja-female-1')
-    : (isMale ? 'ko-male-1' : 'ko-female-1');
+    : (isMale ? `${langCode}-male-1` : `${langCode}-female-1`);
 
   const voice = options.voice || defaultVoice;
   const model = options.model || defaultModel;
@@ -335,14 +341,23 @@ export async function playInstantAudio({
     activeHtmlAudio = audio;
 
     let hasStarted = false;
+    const poorNetTimer = setTimeout(() => {
+      if (!hasStarted && activeHtmlAudio === audio) {
+        try { audio.pause(); } catch (_) {}
+        activeHtmlAudio = null;
+        fallbackSpeech(text, lang || (isJa ? 'ja' : 'ko'), isMale, audioId, onStart, onEnd, onError);
+      }
+    }, 1800);
     audio.onplay = () => {
       hasStarted = true;
+      clearTimeout(poorNetTimer);
       notifyStateChange(audioId, true, false);
       if (onStart) onStart();
       // Cache & decode into RAM after playback starts (avoids duplicate parallel network fetch)
       prefetchAudio(finalUrl);
     };
     audio.onended = () => {
+      clearTimeout(poorNetTimer);
       if (activeHtmlAudio === audio) {
         activeHtmlAudio = null;
         notifyStateChange(null, false, false);
@@ -350,8 +365,9 @@ export async function playInstantAudio({
       }
     };
     audio.onerror = () => {
+      clearTimeout(poorNetTimer);
       if (!hasStarted) {
-        fallbackSpeech(text, isJa ? 'ja' : 'ko', isMale, audioId, onStart, onEnd, onError);
+        fallbackSpeech(text, lang || (isJa ? 'ja' : 'ko'), isMale, audioId, onStart, onEnd, onError);
       } else {
         stopAllAudio();
         if (onError) onError();

@@ -62,6 +62,7 @@ public class MainActivity extends AppCompatActivity {
     private long backPressedTime = 0;
     private SharedPreferences prefs;
     private volatile boolean isPdfOpen = false;
+    private boolean retriedWithCache = false;
 
     // Activity Result Launcher for file upload chooser
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
@@ -292,6 +293,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadExamJK() {
+        retriedWithCache = false;
         offlineView.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
         if (isNetworkConnected()) {
@@ -468,13 +470,16 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    // If offline, attempt to serve cached page without kicking user out
-                    if (!isNetworkConnected()) {
+                    // On poor/flaky network or offline, keep rendered content or fall back to cache before showing offline screen
+                    if (view.getContentHeight() > 0) {
+                        progressBar.setVisibility(View.GONE);
+                        return;
+                    }
+                    if (!retriedWithCache) {
+                        retriedWithCache = true;
                         view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-                        if (view.getContentHeight() > 0) {
-                            progressBar.setVisibility(View.GONE);
-                            return;
-                        }
+                        view.reload();
+                        return;
                     }
                     progressBar.setVisibility(View.GONE);
                     webView.setVisibility(View.GONE);

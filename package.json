@@ -15,7 +15,9 @@
     "desktop:dist:mac": "electron-builder --mac",
     "desktop:dist:win": "electron-builder --win",
     "desktop:dist:all": "electron-builder -mw",
-    "android:build": "cd android && export JAVA_HOME=/Users/deepakbhatt/development/jdk-17/Contents/Home && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../public/downloads/ExamJK.apk",
+    "android:build": "cd android && export JAVA_HOME=/Users/deepakbhatt/.gradle/jdks/eclipse_adoptium-__-x86_64-os_x.2/jdk-17.0.21.1+2/Contents/Home && unset ANDROID_PREFS_ROOT && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../public/downloads/ExamJK.apk",
+    "android:bundle": "cd android && export JAVA_HOME=/Users/deepakbhatt/.gradle/jdks/eclipse_adoptium-__-x86_64-os_x.2/jdk-17.0.21.1+2/Contents/Home && unset ANDROID_PREFS_ROOT && ./gradlew bundleRelease",
+    "android:release": "cd android && export JAVA_HOME=/Users/deepakbhatt/.gradle/jdks/eclipse_adoptium-__-x86_64-os_x.2/jdk-17.0.21.1+2/Contents/Home && unset ANDROID_PREFS_ROOT && ./gradlew bundleRelease assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../public/ExamJK.apk && cp app/build/outputs/apk/release/app-release.apk ../public/downloads/ExamJK.apk",
     "android:clean": "cd android && ./gradlew clean"
   },
   "build": {

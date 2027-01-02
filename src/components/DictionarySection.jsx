@@ -892,6 +892,11 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
     }
     const controller = new AbortController();
     searchAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      try { controller.abort(); } catch (_) {}
+    }, 4500);
 
     if (!silent) setLoading(true);
     try {
@@ -899,6 +904,10 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
         `/api/dictionary?q=${encodeURIComponent(cleanQ)}&lang=${targetLang}&filter=${encodeURIComponent(targetFilter)}&limit=${fetchLimit}`,
         { signal: controller.signal }
       );
+      clearTimeout(timeoutId);
+      if (!res.ok) {
+        throw new Error(`Dictionary HTTP ${res.status}`);
+      }
       const data = await res.json();
       if (controller.signal.aborted) return;
       if (Array.isArray(data.suggestions)) {
@@ -960,8 +969,20 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
         setResults([]);
       }
     } catch (err) {
-      if (err && err.name === 'AbortError') return;
+      clearTimeout(timeoutId);
+      if (err && err.name === 'AbortError' && !timedOut) return;
       console.warn('Network fetch failed, attempting offline dictionary fallback:', err);
+      if (cleanQ) {
+        const localFallback = targetLang === 'ja'
+          ? localSearchJapanese(cleanQ, targetFilter).slice(0, 120)
+          : localSearchKorean(cleanQ).slice(0, 120);
+        if (localFallback.length > 0) {
+          setResults(localFallback);
+          setSelectedWord(localFallback[0]);
+          setLoading(false);
+          return;
+        }
+      }
       try {
         const cachedRaw = localStorage.getItem(`offline_dict_cache_${targetLang}`);
         if (cachedRaw) {
@@ -2976,9 +2997,46 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                   );
                 });
 
+                const koRel = activeLang === 'ko' ? getKoreanWordRelations(word, results) : { antonyms: [], synonyms: [] };
+                const koAntonyms = activeLang === 'ko' ? [...(Array.isArray(word.antonyms) ? word.antonyms : [])] : [];
+                for (const a of koRel.antonyms) {
+                  if (!koAntonyms.some((x) => x.korean === a.korean)) koAntonyms.push(a);
+                }
+                const koSynonyms = activeLang === 'ko' ? [...(Array.isArray(word.synonyms) ? word.synonyms : [])] : [];
+                for (const s of koRel.synonyms) {
+                  if (!koSynonyms.some((x) => x.korean === s.korean)) koSynonyms.push(s);
+                }
+                if (activeLang === 'ko' && word.pairKorean) {
+                  const pairObj = {
+                    korean: word.pairKorean,
+                    nepali: word.pairNepali || '',
+                    english: word.pairEnglish || ''
+                  };
+                  if (koreanMode === 'antonym' && !koAntonyms.some((a) => a.korean === pairObj.korean)) {
+                    koAntonyms.unshift(pairObj);
+                  } else if (koreanMode === 'synonym' && !koSynonyms.some((s) => s.korean === pairObj.korean)) {
+                    koSynonyms.unshift(pairObj);
+                  }
+                }
+                const hasKoRelations = activeLang === 'ko' && (koAntonyms.length > 0 || koSynonyms.length > 0);
+
                 return (
                   <div
                     key={`${primaryWord}-${idx}`}
+                    style={{
+                      backgroundColor: isPlayingAny
+                        ? (activeLang === 'ja' ? "#faf5ff" : "#eff6ff")
+                        : isSelected
+                        ? (activeLang === 'ja' ? "#f5f3ff" : "#f0f9ff")
+                        : (idx % 2 === 0 ? "#ffffff" : "#fcfcfc"),
+                      borderLeft: isPlayingAny
+                        ? (activeLang === 'ja' ? "3.5px solid #9333ea" : "3.5px solid #2563eb")
+                        : "3.5px solid transparent",
+                      borderBottom: "1px solid #f1f5f9",
+                      width: "100%"
+                    }}
+                  >
+                  <div
                     onMouseEnter={() => {
                       if (activeLang === 'ja') {
                         const activeJa = (selectedVoiceModel?.lang === 'ja' ? selectedVoiceModel : null) || JAPANESE_FEMALE_VOICE_MODELS[0];
@@ -2986,6 +3044,13 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                         prefetchBatch([spokenWord || primaryWord], 'ja', isJaM ? 'male' : 'female', {
                           voice: activeJa?.voice,
                           model: activeJa?.voiceProfileId,
+                        });
+                      } else {
+                        const activeKo = (selectedVoiceModel?.lang !== 'ja' ? selectedVoiceModel : null) || selectedFemaleModel || KOREAN_FEMALE_VOICE_MODELS[0];
+                        const isKoM = activeKo?.gender === 'male';
+                        prefetchBatch([spokenWord || primaryWord], 'ko', isKoM ? 'male' : 'female', {
+                          voice: activeKo?.voice,
+                          model: activeKo?.voiceProfileId,
                         });
                       }
                     }}
@@ -2997,6 +3062,13 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                           voice: activeJa?.voice,
                           model: activeJa?.voiceProfileId,
                         });
+                      } else {
+                        const activeKo = (selectedVoiceModel?.lang !== 'ja' ? selectedVoiceModel : null) || selectedFemaleModel || KOREAN_FEMALE_VOICE_MODELS[0];
+                        const isKoM = activeKo?.gender === 'male';
+                        prefetchBatch([spokenWord || primaryWord], 'ko', isKoM ? 'male' : 'female', {
+                          voice: activeKo?.voice,
+                          model: activeKo?.voiceProfileId,
+                        });
                       }
                     }}
                     onClick={() => {
@@ -3005,16 +3077,7 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                     }}
                     className="dict-word-row"
                     style={{
-                      backgroundColor: isPlayingAny
-                        ? (activeLang === 'ja' ? "#faf5ff" : "#eff6ff")
-                        : isSelected
-                        ? (activeLang === 'ja' ? "#f5f3ff" : "#f0f9ff")
-                        : (idx % 2 === 0 ? "#ffffff" : "#fcfcfc"),
-                      borderLeft: isPlayingAny
-                        ? (activeLang === 'ja' ? "3.5px solid #9333ea" : "3.5px solid #2563eb")
-                        : "3.5px solid transparent",
-                      cursor: "pointer",
-                      borderBottom: "1px solid #f1f5f9"
+                      cursor: "pointer"
                     }}
                   >
                     {/* LEFT PART: Word in Original Script (Korean / Japanese) */}
@@ -3106,87 +3169,6 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                         </span>
                       )}
 
-                      {activeLang === 'ko' && (() => {
-                        const rel = getKoreanWordRelations(word, results);
-                        const antonyms = [...(Array.isArray(word.antonyms) ? word.antonyms : [])];
-                        for (const a of rel.antonyms) {
-                          if (!antonyms.some((x) => x.korean === a.korean)) antonyms.push(a);
-                        }
-                        const synonyms = [...(Array.isArray(word.synonyms) ? word.synonyms : [])];
-                        for (const s of rel.synonyms) {
-                          if (!synonyms.some((x) => x.korean === s.korean)) synonyms.push(s);
-                        }
-                        if (word.pairKorean) {
-                          const pairObj = {
-                            korean: word.pairKorean,
-                            nepali: word.pairNepali || '',
-                            english: word.pairEnglish || ''
-                          };
-                          if (koreanMode === 'antonym' && !antonyms.some((a) => a.korean === pairObj.korean)) {
-                            antonyms.unshift(pairObj);
-                          } else if (koreanMode === 'synonym' && !synonyms.some((s) => s.korean === pairObj.korean)) {
-                            synonyms.unshift(pairObj);
-                          }
-                        }
-                        if (antonyms.length === 0 && synonyms.length === 0) return null;
-                        return (
-                          <>
-                            {antonyms.map((ant, aIdx) => (
-                              <span
-                                key={`ant-${aIdx}`}
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "4px",
-                                  backgroundColor: "#fef2f2",
-                                  border: "1px solid #fecaca",
-                                  color: "#991b1b",
-                                  padding: "2px 7px",
-                                  borderRadius: "6px",
-                                  fontSize: "11.5px",
-                                  fontWeight: "800",
-                                  marginLeft: "4px"
-                                }}
-                              >
-                                <span>↔️ फान्देमाल (반대말):</span>
-                                <span>{ant.korean}</span>
-                                {ant.nepali && (
-                                  <span style={{ fontWeight: "700", fontSize: "11px" }}>
-                                    ({ant.nepali})
-                                  </span>
-                                )}
-                              </span>
-                            ))}
-                            {synonyms.map((syn, sIdx) => (
-                              <span
-                                key={`syn-${sIdx}`}
-                                style={{
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "4px",
-                                  backgroundColor: "#f0fdf4",
-                                  border: "1px solid #bbf7d0",
-                                  color: "#166534",
-                                  padding: "2px 7px",
-                                  borderRadius: "6px",
-                                  fontSize: "11.5px",
-                                  fontWeight: "800",
-                                  marginLeft: "4px"
-                                }}
-                              >
-                                <span>≈ फिसुदमाल (비슷한말):</span>
-                                <span>{syn.korean}</span>
-                                {syn.nepali && (
-                                  <span style={{ fontWeight: "700", fontSize: "11px" }}>
-                                    ({syn.nepali})
-                                  </span>
-                                )}
-                              </span>
-                            ))}
-                          </>
-                        );
-                      })()}
-
                       {customVoiceForWord && (
                         <span
                           title="Custom voice available"
@@ -3274,6 +3256,112 @@ export default function DictionarySection({ title = "", instituteLanguage: propI
                         </svg>
                       )}
                     </button>
+                  </div>
+
+                  {hasKoRelations && (
+                    <div
+                      style={{
+                        width: "100%",
+                        padding: "0 14px 10px 14px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                        boxSizing: "border-box"
+                      }}
+                    >
+                      {koAntonyms.length > 0 && (
+                        <div
+                          style={{
+                            width: "100%",
+                            backgroundColor: "#fef2f2",
+                            border: "1px solid #fecaca",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "4px"
+                          }}
+                        >
+                          <div style={{ fontSize: "12px", fontWeight: "800", color: "#991b1b" }}>
+                            ↔️ फान्दे माल (반대말 — उल्टो अर्थ)
+                          </div>
+                          {koAntonyms.map((ant, aIdx) => (
+                            <div
+                              key={`ant-full-${aIdx}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePlayAudio(null, `ant-${primaryWord}-${aIdx}`, ant.korean, 'ko', 'female');
+                              }}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                cursor: "pointer",
+                                padding: "3px 0",
+                                fontSize: "13px",
+                                color: "#7f1d1d"
+                              }}
+                            >
+                              <span>
+                                <strong>{ant.korean}</strong>
+                                {(ant.nepali || ant.english) ? ` — ${ant.nepali || ant.english}` : ''}
+                              </span>
+                              <span style={{ fontSize: "12px", fontWeight: "700", color: "#b91c1c", whiteSpace: "nowrap" }}>
+                                🔊 सुन्नुहोस्
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {koSynonyms.length > 0 && (
+                        <div
+                          style={{
+                            width: "100%",
+                            backgroundColor: "#f0fdf4",
+                            border: "1px solid #bbf7d0",
+                            borderRadius: "8px",
+                            padding: "8px 12px",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "4px"
+                          }}
+                        >
+                          <div style={{ fontSize: "12px", fontWeight: "800", color: "#166534" }}>
+                            ≈ फिसुत माल (비슷한말 — उस्तै अर्थ)
+                          </div>
+                          {koSynonyms.map((syn, sIdx) => (
+                            <div
+                              key={`syn-full-${sIdx}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePlayAudio(null, `syn-${primaryWord}-${sIdx}`, syn.korean, 'ko', 'female');
+                              }}
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                cursor: "pointer",
+                                padding: "3px 0",
+                                fontSize: "13px",
+                                color: "#14532d"
+                              }}
+                            >
+                              <span>
+                                <strong>{syn.korean}</strong>
+                                {(syn.nepali || syn.english) ? ` — ${syn.nepali || syn.english}` : ''}
+                              </span>
+                              <span style={{ fontSize: "12px", fontWeight: "700", color: "#15803d", whiteSpace: "nowrap" }}>
+                                🔊 सुन्नुहोस्
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   </div>
                 );
               })}
