@@ -1897,6 +1897,15 @@
           console.warn('PDF worker fallback to main-thread mode for Smartboard:', workerErr);
           window.__SIGMA_FORCE_NO_WORKER__ = true;
           loadingParams.disableWorker = true;
+          if (isStreamedUrl) {
+            loadingParams.disableRange = true;
+            loadingParams.disableStream = true;
+          }
+          currentLoadingTask = pdfjsLib.getDocument(loadingParams);
+          pdfDoc = await currentLoadingTask.promise;
+        } else if (isStreamedUrl && !loadingParams.disableRange) {
+          loadingParams.disableRange = true;
+          loadingParams.disableStream = true;
           currentLoadingTask = pdfjsLib.getDocument(loadingParams);
           pdfDoc = await currentLoadingTask.promise;
         } else {
